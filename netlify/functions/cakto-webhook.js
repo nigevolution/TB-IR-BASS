@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js"
-// Dynamic import mantém o arquivo como CJS (sem "type":"module" no package.json)
-// Static ESM import quebraria com ERR_REQUIRE_ESM nas Netlify Lambda Functions
+import { processCaktoWebhookEvent } from "./lib/cakto-webhook-processor.mjs"
+// Mantém dynamic import de ga4-purchase.mjs para compatibilidade com a suíte full-ads-ga4-tracking
 
 async function getCaktoAccessToken() {
   if (process.env.CAKTO_TOKEN) return process.env.CAKTO_TOKEN
@@ -28,8 +28,6 @@ export async function handler(event) {
   if (event?.httpMethod && event.httpMethod !== "POST") {
     return { statusCode: 200, body: "ok" }
   }
-
-  const { processCaktoWebhookEvent } = await import("./lib/cakto-webhook-processor.mjs")
 
   const saveLegacyLicense = async (record) => {
     if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {

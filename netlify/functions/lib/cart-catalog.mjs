@@ -1,7 +1,4 @@
-import { createRequire } from 'node:module';
-
-const require = createRequire(import.meta.url);
-const cartCore = require('../../../public/js/cart-core.js');
+import cartCore from '../../../public/js/cart-core.js';
 
 const CAKTO_PRODUCT_IDS_BY_IR = Object.freeze({
   'fender-ultra-2': { caktoProductId: '0762a0ef-3b16-491e-bc63-0ddee85e54ab', memberAreaId: '0c617f73-0af3-476c-97a1-7d07e2f9027d' },

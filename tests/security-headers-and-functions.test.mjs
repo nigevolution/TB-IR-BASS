@@ -53,3 +53,25 @@ test("security: production functions must pass syntax check", () => {
     assert.equal(check.status, 0, `Syntax error in ${file}: ${check.stderr.toString()}`)
   }
 })
+
+test("security & bundling: functions usam ESM explícito, esbuild e import estático para bundle Netlify", async () => {
+  const netlifyToml = fs.readFileSync(NETLIFY_TOML, "utf-8")
+  assert.match(netlifyToml, /\[functions\][\s\S]*?node_bundler\s*=\s*"esbuild"/)
+
+  const fnPkgPath = path.join(FUNCTIONS_DIR, "package.json")
+  assert.equal(fs.existsSync(fnPkgPath), true, "netlify/functions/package.json must exist")
+  const fnPkg = JSON.parse(fs.readFileSync(fnPkgPath, "utf-8"))
+  assert.equal(fnPkg.type, "module")
+
+  const cartCatalogSrc = fs.readFileSync(path.join(FUNCTIONS_DIR, "lib", "cart-catalog.mjs"), "utf-8")
+  assert.doesNotMatch(cartCatalogSrc, /createRequire/, "cart-catalog.mjs must not rely on runtime createRequire")
+  assert.match(cartCatalogSrc, /import\s+cartCore\s+from\s+['"]\.\.\/\.\.\/\.\.\/public\/js\/cart-core\.js['"]/)
+
+  const webhookSrc = fs.readFileSync(path.join(FUNCTIONS_DIR, "cakto-webhook.js"), "utf-8")
+  assert.match(webhookSrc, /^import\s+\{\s*processCaktoWebhookEvent\s*\}\s+from\s+["']\.\/lib\/cakto-webhook-processor\.mjs["']/m)
+
+  const checkoutMod = await import(path.join(FUNCTIONS_DIR, "create-cart-checkout.mjs"))
+  assert.equal(typeof checkoutMod.default, "function")
+  const webhookMod = await import(path.join(FUNCTIONS_DIR, "cakto-webhook.js"))
+  assert.equal(typeof webhookMod.handler, "function")
+})
