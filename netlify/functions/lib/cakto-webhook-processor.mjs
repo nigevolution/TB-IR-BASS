@@ -1,0 +1,364 @@
+import crypto from 'node:crypto';
+import {
+  IR_CATALOG_BY_ID,
+  getCartParentProductId,
+  resolveStaticIrIdsForProduct,
+  resolveMemberAreasForIrIds
+} from './cart-catalog.mjs';
+import {
+  getEnv,
+  getSqlClient,
+  ensureCartSchema,
+  findOrderItemsByOfferId,
+  findOrderItemsByProductId,
+  claimWebhookOrder,
+  markWebhookOrderResult
+} from './db.mjs';
+import {
+  getCaktoAccessToken,
+  fetchCaktoOrder,
+  enrollEmailInMemberArea
+} from './cakto-client.mjs';
+import { sendGa4Purchase } from './ga4-purchase.mjs';
+
+const MAX_CLOCK_SKEW_SECONDS = 300;
+
+function safeTimingEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function getHeaderCaseInsensitive(headers, name) {
+  if (!headers || typeof headers !== 'object') return undefined;
+  const target = String(name).toLowerCase();
+  for (const [key, value] of Object.entries(headers)) {
+    if (String(key).toLowerCase() === target) {
+      return Array.isArray(value) ? value[0] : value;
+    }
+  }
+  return undefined;
+}
+
+function decodeEventBody(event) {
+  if (event?.body == null) return '{}';
+  if (typeof event.body !== 'string') return JSON.stringify(event.body);
+  if (event.isBase64Encoded) {
+    return Buffer.from(event.body, 'base64').toString('utf8');
+  }
+  return event.body;
+}
+
+/**
+ * Valida a autenticidade de eventos enviados pela Cakto via HMAC v1 (com janela de 300s)
+ * ou fallback seguro para o campo `secret` no payload.
+ */
+export function verifyCaktoWebhookOrigin({
+  rawBody = '',
+  headers = {},
+  payload = {},
+  secret = '',
+  nowSeconds
+} = {}) {
+  const normalizedSecret = String(secret || '').trim();
+  if (!normalizedSecret) return false;
+
+  const timestampRaw = getHeaderCaseInsensitive(headers, 'x-cakto-timestamp');
+  const signatureRaw = getHeaderCaseInsensitive(headers, 'x-cakto-signature');
+
+  if (timestampRaw !== undefined || signatureRaw !== undefined) {
+    if (!timestampRaw || !signatureRaw) return false;
+    const timestampNum = Number(timestampRaw);
+    if (!Number.isFinite(timestampNum)) return false;
+
+    const now = Number.isFinite(nowSeconds)
+      ? nowSeconds
+      : Math.floor(Date.now() / 1000);
+    if (Math.abs(now - timestampNum) > MAX_CLOCK_SKEW_SECONDS) return false;
+
+    const expectedSig = `v1=${crypto
+      .createHmac('sha256', normalizedSecret)
+      .update(`${timestampRaw}.${rawBody}`)
+      .digest('hex')}`;
+
+    const candidates = String(signatureRaw)
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean);
+    return candidates.some((candidate) => safeTimingEqual(candidate, expectedSig));
+  }
+
+  return typeof payload?.secret === 'string' && safeTimingEqual(payload.secret, normalizedSecret);
+}
+
+function buildResolvedItems(irIds, order) {
+  if (!Array.isArray(irIds) || irIds.length === 0) return [];
+  return irIds.map((irId) => {
+    const catalogItem = IR_CATALOG_BY_ID[irId];
+    return {
+      item_id: irId,
+      item_name: catalogItem?.nome || order?.product?.name || irId,
+      listPrice: Number(catalogItem?.preco || 0)
+    };
+  });
+}
+
+function resolveAreaIds(irIds, memberMapOverride) {
+  if (!Array.isArray(irIds) || irIds.length === 0) return [];
+  if (memberMapOverride && typeof memberMapOverride === 'object') {
+    return [...new Set(irIds.map((id) => memberMapOverride[id]).filter(Boolean))];
+  }
+  return resolveMemberAreasForIrIds(irIds);
+}
+
+function extractOfferIdFromUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  try {
+    const pathname = new URL(rawUrl).pathname.replace(/^\/+|\/+$/g, '');
+    const lastSeg = pathname.split('/').pop() || '';
+    const clean = lastSeg.replace(/^checkout\//i, '').split('_')[0].trim();
+    return /^[A-Za-z0-9]+$/.test(clean) ? clean : '';
+  } catch {
+    return '';
+  }
+}
+
+async function resolveIrIdsForOrder({ sql, order, entry, findOrderItems, findOrderItemsByOffer }) {
+  const candidateOfferIds = [...new Set([
+    entry?.offer?.id,
+    order?.offer?.id,
+    extractOfferIdFromUrl(entry?.checkoutUrl),
+    extractOfferIdFromUrl(order?.checkoutUrl)
+  ]
+    .map((v) => String(v || '').trim())
+    .filter(Boolean))];
+
+  const candidateProductIds = [
+    order?.product?.id,
+    entry?.product?.id,
+    order?.offer?.product?.id
+  ]
+    .map((v) => String(v || '').trim())
+    .filter(Boolean);
+
+  const primaryProductId = candidateProductIds[0] || '';
+
+  if (sql && findOrderItemsByOffer) {
+    for (const offerId of candidateOfferIds) {
+      const offerItems = await findOrderItemsByOffer(sql, offerId);
+      if (Array.isArray(offerItems) && offerItems.length > 0) {
+        return { productId: primaryProductId, irIds: offerItems };
+      }
+    }
+  }
+
+  const sharedParentId = getCartParentProductId();
+  for (const productId of candidateProductIds) {
+    if (sql && productId !== sharedParentId) {
+      const dbItems = await findOrderItems(sql, productId);
+      if (Array.isArray(dbItems) && dbItems.length > 0) {
+        return { productId, irIds: dbItems };
+      }
+    }
+    const staticItems = resolveStaticIrIdsForProduct(productId);
+    if (staticItems.length > 0) {
+      return { productId, irIds: staticItems };
+    }
+  }
+
+  return { productId: primaryProductId, irIds: [] };
+}
+
+/**
+ * Processa eventos do webhook da Cakto com validação de origem, idempotência no Postgres,
+ * matrícula automática na Cakto Members V3 e disparo de compra multi-item no GA4.
+ */
+export async function processCaktoWebhookEvent(event = {}, deps = {}) {
+  if (event?.httpMethod && String(event.httpMethod).toUpperCase() !== 'POST') {
+    return { statusCode: 200, body: 'ok' };
+  }
+
+  const rawBody = decodeEventBody(event);
+  let payload;
+  try {
+    payload = JSON.parse(rawBody || '{}');
+  } catch {
+    return { statusCode: 400, body: 'invalid_json' };
+  }
+
+  const secret = deps.secret ?? getEnv('CAKTO_WEBHOOK_SECRET');
+  const originValid = verifyCaktoWebhookOrigin({
+    rawBody,
+    headers: event?.headers || {},
+    payload,
+    secret,
+    nowSeconds: deps.nowSeconds
+  });
+  if (!originValid) {
+    return { statusCode: 401, body: 'unauthorized' };
+  }
+
+  const eventName = String(payload?.event || '').trim();
+  if (eventName && eventName !== 'purchase_approved') {
+    return { statusCode: 200, body: 'ignored_event' };
+  }
+
+  const entries = Array.isArray(payload?.data)
+    ? payload.data
+    : (payload?.data && typeof payload.data === 'object' ? [payload.data] : []);
+  if (entries.length === 0) {
+    return { statusCode: 200, body: 'ignored' };
+  }
+
+  const getSql = deps.getSql || (() => {
+    if (!getEnv('NETLIFY_DATABASE_URL') && !getEnv('NETLIFY_DB_URL')) return null;
+    return getSqlClient();
+  });
+  const ensureSchema = deps.ensureSchema || ensureCartSchema;
+  const getAccessToken = deps.getAccessToken || getCaktoAccessToken;
+  const fetchOrder = deps.fetchOrder || fetchCaktoOrder;
+  const findOrderItems = deps.findOrderItems || findOrderItemsByProductId;
+  const findOrderItemsByOffer = deps.findOrderItemsByOffer || findOrderItemsByOfferId;
+  const claimOrder = deps.claimOrder || claimWebhookOrder;
+  const markOrderResult = deps.markOrderResult || markWebhookOrderResult;
+  const enrollInArea = deps.enrollInArea || enrollEmailInMemberArea;
+  const saveLegacyLicense = deps.saveLegacyLicense || null;
+  const sendGa4 = deps.sendGa4 || sendGa4Purchase;
+  const memberMapOverride = deps.memberMapOverride || null;
+
+  const sql = getSql();
+  if (sql) {
+    await ensureSchema(sql);
+  }
+
+  let caktoToken = null;
+  const getTokenOnce = async () => {
+    if (!caktoToken) {
+      caktoToken = await getAccessToken();
+    }
+    return caktoToken;
+  };
+
+  let hadPaidOrder = false;
+  let hadPendingOnly = true;
+
+  for (const entry of entries) {
+    const entryOrderId = entry?.id;
+    if (!entryOrderId) continue;
+
+    const token = await getTokenOnce();
+    let order;
+    try {
+      order = await fetchOrder(token, entryOrderId);
+    } catch {
+      return { statusCode: 502, body: 'cakto_order_error' };
+    }
+
+    if (order?.status !== 'paid') {
+      continue;
+    }
+
+    hadPaidOrder = true;
+    hadPendingOnly = false;
+
+    const rawEmail = String(order?.customer?.email || '').trim().toLowerCase();
+    const fallbackEmail = rawEmail || 'cliente@tbbassir.com.br';
+    const canonicalOrderId = String(order?.id || entryOrderId);
+
+    const { productId, irIds } = await resolveIrIdsForOrder({
+      sql,
+      order,
+      entry,
+      findOrderItems,
+      findOrderItemsByOffer
+    });
+
+    if (sql) {
+      const claimed = await claimOrder(sql, {
+        orderId: canonicalOrderId,
+        customerEmail: fallbackEmail,
+        caktoProductId: productId || null,
+        itemIds: irIds
+      });
+      if (!claimed) {
+        continue;
+      }
+    }
+
+    const areaIds = resolveAreaIds(irIds, memberMapOverride);
+    const enrolledAreas = [];
+    const enrollmentErrors = [];
+
+    if (rawEmail && areaIds.length > 0) {
+      for (const areaId of areaIds) {
+        try {
+          await enrollInArea(token, areaId, rawEmail);
+          enrolledAreas.push(areaId);
+        } catch (err) {
+          enrollmentErrors.push({
+            areaId,
+            message: err?.message || 'enrollment_failed'
+          });
+        }
+      }
+    }
+
+    const resolvedItems = buildResolvedItems(irIds, order);
+
+    if (saveLegacyLicense) {
+      const productLabel = resolvedItems.length > 0
+        ? resolvedItems.map((item) => item.item_name).join(', ')
+        : (order?.product?.name || order?.items?.map((i) => i.name).join(', ') || 'IR Combo');
+      await saveLegacyLicense({
+        email: fallbackEmail,
+        product: productLabel,
+        token: crypto.randomUUID(),
+        used: false,
+        expires_at: new Date(Date.now() + 1000 * 60 * 30).toISOString()
+      });
+    }
+
+    let ga4Sent = false;
+    try {
+      const ga4Payload = resolvedItems.length > 0
+        ? { ...order, resolvedItems }
+        : order;
+      const ga4Res = await sendGa4(ga4Payload);
+      ga4Sent = Boolean(ga4Res && (ga4Res.ok || !ga4Res.skipped));
+      if (ga4Res && !ga4Res.skipped && !ga4Res.ok) {
+        ga4Sent = false;
+        console.error('GA4 purchase failed', {
+          orderId: canonicalOrderId,
+          status: ga4Res.status
+        });
+      }
+    } catch (err) {
+      console.error('GA4 purchase error', {
+        orderId: canonicalOrderId,
+        message: err?.message || 'unknown'
+      });
+    }
+
+    if (sql) {
+      const resultStatus = enrollmentErrors.length > 0
+        ? 'partial_error'
+        : (enrolledAreas.length > 0 ? 'enrolled_v3' : 'legacy_only');
+      await markOrderResult(sql, canonicalOrderId, {
+        enrollmentStatus: {
+          status: resultStatus,
+          enrolledAreas,
+          errors: enrollmentErrors
+        },
+        ga4Sent
+      });
+    }
+  }
+
+  if (!hadPaidOrder && hadPendingOnly && entries.some((e) => e?.id)) {
+    return { statusCode: 200, body: 'pending' };
+  }
+
+  return { statusCode: 200, body: 'ok' };
+}

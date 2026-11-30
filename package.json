@@ -2,6 +2,8 @@
   "name": "tb-ir-bass",
   "version": "1.0.0",
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "@netlify/database": "^2.0.4",
     "@supabase/supabase-js": "^2.39.5"
   }
 }

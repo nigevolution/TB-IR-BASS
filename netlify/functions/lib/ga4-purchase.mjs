@@ -56,13 +56,48 @@ function productInfo(order, params, value) {
   };
 }
 
+function resolvePurchaseItems(order, params, value) {
+  const resolved = order?.resolvedItems;
+  if (!Array.isArray(resolved) || resolved.length === 0) {
+    return [productInfo(order, params, value)];
+  }
+
+  const totalCents = Math.max(0, Math.round(value * 100));
+  const weights = resolved.map((item) => {
+    const w = asNumber(item?.listPrice ?? item?.price);
+    return w != null && w > 0 ? w : 1;
+  });
+  const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+
+  let remainingCents = totalCents;
+  return resolved.map((item, idx) => {
+    const isLast = idx === resolved.length - 1;
+    const allocatedCents = isLast
+      ? remainingCents
+      : Math.min(
+          remainingCents,
+          totalWeight > 0
+            ? Math.round((totalCents * weights[idx]) / totalWeight)
+            : Math.round(totalCents / resolved.length)
+        );
+    remainingCents -= allocatedCents;
+
+    return {
+      item_id: nonEmpty(item?.item_id || item?.id) || 'tb-bass-ir',
+      item_name: nonEmpty(item?.item_name || item?.name || item?.title) || 'TB-BASS IR',
+      price: Number((allocatedCents / 100).toFixed(2)),
+      quantity: Math.max(1, asNumber(item?.quantity) || 1)
+    };
+  });
+}
+
 export function buildGa4PurchasePayload(order = {}) {
   const params = checkoutParams(order);
   const clientId = first(order, params, 'ga_client_id') || syntheticClientId(order.id || order.refId);
   const sessionRaw = first(order, params, 'ga_session_id');
   const sessionId = /^\d+$/.test(sessionRaw || '') ? Number(sessionRaw) : undefined;
   const value = purchaseValue(order);
-  const item = productInfo(order, params, value);
+  const items = resolvePurchaseItems(order, params, value);
 
   const campaign = {
     source: first(order, params, 'utm_source'),
@@ -79,7 +114,7 @@ export function buildGa4PurchasePayload(order = {}) {
     transaction_id: String(order.id || order.refId || 'cakto-order'),
     currency: 'BRL',
     value,
-    items: [item],
+    items,
     engagement_time_msec: 1
   };
   if (sessionId) purchaseParams.session_id = sessionId;

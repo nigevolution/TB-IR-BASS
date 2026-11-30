@@ -40,6 +40,7 @@ test("security: netlify.toml must define security defense headers", () => {
 test("security: production functions must pass syntax check", () => {
   const validProductionFunctions = [
     "cakto-webhook.js",
+    "create-cart-checkout.mjs",
     "mp_webhook.js",
     "vault.mjs",
     "l.mjs"
