@@ -2126,12 +2126,24 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px 14px;
+      padding: 10px 12px;
       border-radius: 12px;
       border: 1px solid var(--line);
       background: #141724;
     }
+    .tb-cart-item-thumb {
+      width: 64px;
+      height: 36px;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-radius: 7px;
+      background: #080a10;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
+    }
     .tb-cart-item-info {
+      flex: 1 1 auto;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       gap: 3px;
@@ -2139,6 +2151,7 @@
     .tb-cart-item-name {
       font-size: 13.5px;
       color: #fff;
+      overflow-wrap: break-word;
     }
     .tb-cart-item-price {
       font-family: var(--font-mono);
@@ -2216,6 +2229,103 @@
       font-size: 12.5px;
       color: #fda4af;
       text-align: center;
+    }
+    .tb-cart-payment-note {
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--text-muted);
+      text-align: center;
+    }
+    html.tb-has-cart-bar {
+      scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+    }
+    html.tb-has-cart-bar #whats-menu-wrap {
+      bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    }
+    .tb-cart-sticky-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 9998;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px max(16px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+      background: rgba(13, 15, 23, 0.96);
+      border-top: 1px solid rgba(255, 148, 54, 0.38);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55);
+    }
+    .tb-cart-sticky-bar[hidden] { display: none; }
+    .tb-cart-sticky-inner {
+      width: min(100%, 1180px);
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: nowrap;
+    }
+    .tb-cart-sticky-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .tb-cart-sticky-summary {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #ffd3a6;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tb-cart-sticky-total {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .tb-cart-sticky-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .tb-cart-sticky-view {
+      min-height: 38px;
+      padding: 0 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tb-cart-sticky-go {
+      min-height: 38px;
+      padding: 0 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent-gradient);
+      color: #08080a;
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .tb-cart-sticky-go:disabled { opacity: 0.55; cursor: not-allowed; }
+    @media (pointer: coarse) {
+      .tb-cart-remove-btn,
+      .tb-cart-close-btn,
+      .tb-cart-sticky-view,
+      .tb-cart-sticky-go {
+        min-block-size: 44px;
+      }
     }
     dialog.tb-wa-test-dialog {
       width: min(92vw, 480px);
@@ -2861,16 +2971,31 @@ function trackTBBassWhatsappClick(contact){
     <button type="button" id="tbCartCloseBtn" class="tb-cart-close-btn" autofocus aria-label="Fechar carrinho">Fechar</button>
   </div>
   <div id="tbCartHint" class="tb-cart-hint">Adicione 2 IRs para liberar 10% OFF ou 3+ IRs para 20% OFF.</div>
-  <ul id="tbCartItems" class="tb-cart-items"></ul>
+  <ul id="tbCartItems" class="tb-cart-items" role="list"></ul>
   <div class="tb-cart-foot">
     <div class="tb-cart-summary-row"><span>Subtotal</span><span id="tbCartSubtotal">R$ 0,00</span></div>
     <div class="tb-cart-summary-row is-discount"><span id="tbCartDiscountLabel">Desconto progressivo</span><span id="tbCartDiscount">R$ 0,00</span></div>
     <div class="tb-cart-summary-row is-total"><span>Total</span><span id="tbCartTotal">R$ 0,00</span></div>
+    <p class="tb-cart-payment-note">Valor à vista no PIX ou parcele em até 12x no Cartão de Crédito (com acréscimo de juros da operadora no checkout). Entrega imediata via Cakto.</p>
     <p id="tbCartError" class="tb-cart-error" role="status" aria-live="polite"></p>
     <button type="button" id="tbCartCheckoutBtn" class="tb-cart-checkout-btn" disabled>Finalizar Pedido</button>
     <button type="button" id="tbCartClearBtn" class="tb-cart-clear-btn" hidden>Limpar carrinho</button>
   </div>
 </dialog>
+
+<aside id="tbCartStickyBar" class="tb-cart-sticky-bar" aria-label="Resumo do carrinho" hidden>
+  <div class="tb-cart-sticky-inner">
+    <div class="tb-cart-sticky-meta">
+      <span id="tbCartStickySummary" class="tb-cart-sticky-summary">1 IR no kit • Adicione +1 para 10% OFF</span>
+      <span id="tbCartStickyTotal" class="tb-cart-sticky-total">R$ 0,00</span>
+    </div>
+    <div class="tb-cart-sticky-actions">
+      <button type="button" id="tbCartStickyViewBtn" class="tb-cart-sticky-view">Ver carrinho</button>
+      <button type="button" id="tbCartStickyCheckoutBtn" class="tb-cart-sticky-go">Finalizar</button>
+    </div>
+  </div>
+</aside>
+<div id="tbCartLiveRegion" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
 <dialog id="irWhatsAppTestDialog" class="tb-wa-test-dialog" closedby="any" aria-labelledby="irWaModalTitle">
   <div class="tb-wa-test-head">
@@ -2898,7 +3023,7 @@ function trackTBBassWhatsappClick(contact){
 <script src="js/browser-ir-demo.js?v=all20-browser-demo-20260907"></script>
 <script src="js/cart-core.js?v=20261130-10-20"></script>
 <script src="js/store.js?v=studio-rack-20261130-v3"></script>
-<script src="js/cart-ui.js?v=20261130-studio-v2"></script>
+<script src="js/cart-ui.js?v=20261130-ux-v3"></script>
 
 <!-- HERO TOP 3 STAGE AUTO-SWITCHER -->
 <script>

@@ -42,3 +42,165 @@ test('cart-ui.js usa DOM seguro sem innerHTML dinâmico, separa .add-to-cart-btn
   assert.match(ui, /window\.location\.href\s*=/);
   assert.doesNotMatch(ui, /window\.open\s*\(/);
 });
+
+test('carrinho inclui aviso PIX/juros, miniaturas studio-v2, barra fixa, live region e páginas SEO', () => {
+  const html = fs.readFileSync(publicHtmlPath, 'utf8');
+  const ui = fs.readFileSync(cartUiPath, 'utf8');
+
+  assert.match(html, /id="tbCartLiveRegion"[^>]*aria-live="polite"/);
+  assert.match(html, /id="tbCartStickyBar"[^>]*hidden/);
+  assert.match(html, /class="tb-cart-payment-note"[^>]*>[\s\S]*acréscimo de juros/);
+  assert.match(html, /<ul[^>]*id="tbCartItems"[^>]*role="list"/);
+  assert.match(html, /tb-has-cart-bar[\s\S]*scroll-padding-bottom/);
+
+  assert.match(ui, /AbortController/);
+  assert.match(ui, /pageshow/);
+  assert.match(ui, /tb-cart-item-thumb/);
+  assert.match(ui, /studio-v2/);
+  assert.match(ui, /tbCartStickyBar/);
+  assert.match(ui, /tbCartLiveRegion/);
+  assert.match(ui, /data-cart-ir-id/);
+
+  const seoPage = fs.readFileSync(path.join(root, 'public', 'ir', 'fender-ultra-2', 'index.html'), 'utf8');
+  const hubPage = fs.readFileSync(path.join(root, 'public', 'ir-para-baixo', 'index.html'), 'utf8');
+  assert.match(seoPage, /id="tbCartDialog"/);
+  assert.match(seoPage, /data-cart-ir-id="fender-ultra-2"/);
+  assert.match(seoPage, /\/js\/cart-ui\.js/);
+  assert.match(hubPage, /id="tbCartDialog"/);
+  assert.match(hubPage, /data-cart-ir-id="fender-ultra-2"/);
+});
+
+test('runtime: submitCheckout só dispara gtag após checkoutUrl válida e toggleItem não abre dialog ao adicionar', async () => {
+  const vm = await import('node:vm');
+  const core = fs.readFileSync(path.join(root, 'public', 'js', 'cart-core.js'), 'utf8');
+  const ui = fs.readFileSync(cartUiPath, 'utf8');
+
+  const els = new Map();
+  const makeClassList = () => {
+    const set = new Set();
+    return {
+      toggle: (k, force) => (force === undefined ? (set.has(k) ? (set.delete(k), false) : (set.add(k), true)) : (force ? (set.add(k), true) : (set.delete(k), false))),
+      add: (...ks) => ks.forEach((k) => set.add(k)),
+      remove: (...ks) => ks.forEach((k) => set.delete(k)),
+      contains: (k) => set.has(k)
+    };
+  };
+  const makeEl = (tag = 'div', id = '') => {
+    const listeners = new Map();
+    const attrs = new Map();
+    const el = {
+      tagName: tag.toUpperCase(),
+      id,
+      className: '',
+      textContent: '',
+      hidden: false,
+      disabled: false,
+      open: false,
+      returnValue: '',
+      dataset: {},
+      children: [],
+      classList: makeClassList(),
+      addEventListener: (t, fn) => {
+        if (!listeners.has(t)) listeners.set(t, []);
+        listeners.get(t).push(fn);
+      },
+      dispatchEvent: (ev) => (listeners.get(ev.type) || []).forEach((fn) => fn(ev)),
+      setAttribute: (k, v) => attrs.set(k, String(v)),
+      getAttribute: (k) => attrs.get(k) ?? null,
+      appendChild: (c) => (el.children.push(c), c),
+      replaceChildren: (...cs) => { el.children = cs; },
+      showModal: () => { el.open = true; },
+      close: () => { el.open = false; el.dispatchEvent({ type: 'close' }); },
+      insertAdjacentElement: () => {},
+      querySelector: () => null,
+      click: async () => {
+        for (const fn of (listeners.get('click') || [])) {
+          await fn({ type: 'click', target: el });
+        }
+      }
+    };
+    if (id) els.set(id, el);
+    return el;
+  };
+
+  for (const id of [
+    'tbCartHeaderBtn', 'tbCartDialog', 'tbCartCount', 'tbCartItems', 'tbCartHint',
+    'tbCartSubtotal', 'tbCartDiscountLabel', 'tbCartDiscount', 'tbCartTotal',
+    'tbCartError', 'tbCartCheckoutBtn', 'tbCartClearBtn', 'tbCartCloseBtn',
+    'tbCartStickyBar', 'tbCartStickySummary', 'tbCartStickyTotal', 'tbCartStickyViewBtn',
+    'tbCartStickyCheckoutBtn', 'tbCartLiveRegion'
+  ]) makeEl('div', id);
+
+  const cardBtn1 = makeEl('button');
+  cardBtn1.dataset.cartIrId = 'fodera';
+  const cardBtn2 = makeEl('button');
+  cardBtn2.dataset.cartIrId = 'mtd';
+  const docListeners = new Map();
+  const gtagCalls = [];
+  const storage = new Map();
+  let fetchMode = 'fail';
+
+  const ctx = {
+    URL,
+    URLSearchParams,
+    AbortController,
+    setTimeout,
+    clearTimeout,
+    HTMLDialogElement: function () {},
+    gtag: (...args) => gtagCalls.push(args),
+    localStorage: {
+      getItem: (k) => storage.get(k) ?? null,
+      setItem: (k, v) => storage.set(k, String(v))
+    },
+    sessionStorage: { getItem: () => null },
+    fetch: async () => {
+      if (fetchMode === 'fail') {
+        return { ok: false, status: 500, json: async () => ({ error: 'Falha teste' }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ checkoutUrl: 'https://pay.cakto.com.br/ok99' }) };
+    },
+    document: {
+      readyState: 'complete',
+      documentElement: makeEl('html'),
+      getElementById: (id) => els.get(id) || null,
+      querySelectorAll: (sel) => (sel.includes('data-cart-ir-id') ? [cardBtn1, cardBtn2] : []),
+      createElement: (tag) => makeEl(tag),
+      addEventListener: (t, fn) => {
+        if (!docListeners.has(t)) docListeners.set(t, []);
+        docListeners.get(t).push(fn);
+      }
+    }
+  };
+  ctx.HTMLDialogElement.prototype = { closedBy: 'any' };
+  ctx.window = {
+    location: { href: 'https://tbbassir.com.br/', search: '', pathname: '/' },
+    localStorage: ctx.localStorage,
+    sessionStorage: ctx.sessionStorage,
+    gtag: ctx.gtag,
+    addEventListener: () => {}
+  };
+  ctx.globalThis = ctx;
+
+  vm.runInNewContext(core, ctx);
+  ctx.window.TBBassCartCore = ctx.TBBassCartCore;
+  vm.runInNewContext(ui, ctx);
+
+  await cardBtn1.click();
+  assert.equal(els.get('tbCartDialog').open, false, 'adicionar 1º item não deve abrir modal bloqueante');
+  assert.equal(els.get('tbCartStickyBar').hidden, false, 'barra fixa deve aparecer com item no carrinho');
+  assert.match(els.get('tbCartLiveRegion').textContent, /Fodera IR/);
+
+  await cardBtn2.click();
+  assert.equal(els.get('tbCartDialog').open, false, 'adicionar 2º item não deve abrir modal bloqueante');
+  assert.equal(els.get('tbCartCount').textContent, '2');
+
+  await els.get('tbCartCheckoutBtn').click();
+  assert.equal(gtagCalls.length, 0, 'não deve disparar conversão/begin_checkout quando create-cart-checkout falha');
+  assert.match(els.get('tbCartError').textContent, /Falha teste/);
+  assert.equal(els.get('tbCartCheckoutBtn').disabled, false);
+
+  fetchMode = 'ok';
+  await els.get('tbCartCheckoutBtn').click();
+  assert.equal(gtagCalls.length, 2, 'deve disparar begin_checkout + conversion apenas após resposta ok');
+  assert.equal(ctx.window.location.href, 'https://pay.cakto.com.br/ok99');
+});

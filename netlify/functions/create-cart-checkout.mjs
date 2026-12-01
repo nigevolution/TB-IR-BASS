@@ -12,6 +12,8 @@ import {
   syncProductToWebhook
 } from './lib/cakto-client.mjs';
 
+const syncedWebhookProducts = new Set();
+
 const ALLOWED_TRACKING_KEYS = new Set([
   'gclid',
   'gbraid',
@@ -113,9 +115,15 @@ export async function createCartCheckoutHandler(req, deps = {}) {
   const token = await getToken();
   const meta = buildDynamicOfferMetadata(quote);
   const created = await createOffer(token, meta);
-  await syncWebhook(token, webhookId, created.productId);
+  const syncKey = `${webhookId}:${created.productId}`;
+  if (deps.syncWebhook || !syncedWebhookProducts.has(syncKey)) {
+    await syncWebhook(token, webhookId, created.productId);
+    if (!deps.syncWebhook) {
+      syncedWebhookProducts.add(syncKey);
+    }
+  }
 
-  await saveCached(sql, {
+  const saved = await saveCached(sql, {
     cartKey: quote.cartKey,
     priceCents: quote.priceCents,
     caktoProductId: created.productId,
@@ -124,12 +132,14 @@ export async function createCartCheckoutHandler(req, deps = {}) {
     itemIds: quote.itemIds
   });
 
+  const persistedUrl = saved?.checkout_url || saved?.checkoutUrl || created.checkoutUrl;
+
   return jsonResponse({
     mode: 'dynamic',
     cached: false,
     discountPercent: quote.discountPercent,
     total: quote.finalTotal,
-    checkoutUrl: appendTrackingParams(created.checkoutUrl, body?.tracking)
+    checkoutUrl: appendTrackingParams(persistedUrl, body?.tracking)
   }, 200);
 }
 

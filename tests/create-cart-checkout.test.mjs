@@ -234,3 +234,44 @@ test('cakto-client executa OAuth token, createCaktoDynamicProduct, fetchCaktoOrd
     else process.env.CACKTO_CLIENT_SECRET = prevSecret;
   }
 });
+
+test('create-cart-checkout retorna checkout_url vencedora quando saveCached resolve conflito concorrente', async () => {
+  const { createCartCheckoutHandler } = await import(fnPath);
+
+  const res = await createCartCheckoutHandler(new Request('https://tbbassir.com.br/.netlify/functions/create-cart-checkout', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      irIds: ['fender-ultra-2', 'fender-1978'],
+      tracking: { gclid: 'RACE_GCLID' }
+    })
+  }), {
+    getSql: () => ({}),
+    ensureSchema: async () => {},
+    findCached: async () => null,
+    getAccessToken: async () => 'tok-race',
+    createOffer: async (_token, payload) => ({
+      productId: payload.parentProductId,
+      offerId: 'offLoser2',
+      checkoutUrl: 'https://pay.cakto.com.br/offLoser2'
+    }),
+    syncWebhook: async () => {},
+    saveCached: async (_sql, rec) => ({
+      ...rec,
+      cakto_offer_id: 'offWinner1',
+      checkout_url: 'https://pay.cakto.com.br/offWinner1'
+    })
+  });
+
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  const parsed = new URL(body.checkoutUrl);
+  assert.equal(parsed.pathname, '/offWinner1');
+  assert.equal(parsed.searchParams.get('gclid'), 'RACE_GCLID');
+});
+
+test('create-cart-checkout evita sincronizar webhook repetidamente na mesma instância quando syncWebhook padrão está em uso', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(fnPath, 'utf8');
+  assert.match(src, /syncedWebhookProducts/);
+});

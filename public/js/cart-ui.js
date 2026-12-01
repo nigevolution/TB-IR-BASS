@@ -2,6 +2,7 @@
   'use strict';
 
   const CHECKOUT_ENDPOINT = '/.netlify/functions/create-cart-checkout';
+  const CHECKOUT_TIMEOUT_MS = 20000;
   const TRACKING_KEYS = [
     'gclid',
     'gbraid',
@@ -28,6 +29,12 @@
       style: 'currency',
       currency: 'BRL'
     });
+  }
+
+  function getThumbUrl(irId) {
+    return irId === 'sadowsky-nyc'
+      ? '/assets/instruments/studio-v2/sadowsky-nyc.jpg?v=20261130-full'
+      : `/assets/instruments/studio-v2/${irId}.jpg`;
   }
 
   function collectTrackingParams() {
@@ -107,6 +114,18 @@
     const li = document.createElement('li');
     li.className = 'tb-cart-item';
 
+    const thumb = document.createElement('img');
+    thumb.className = 'tb-cart-item-thumb';
+    thumb.src = getThumbUrl(item.irId);
+    thumb.alt = '';
+    thumb.width = 64;
+    thumb.height = 36;
+    thumb.loading = 'lazy';
+    thumb.decoding = 'async';
+    thumb.addEventListener('error', () => {
+      thumb.hidden = true;
+    });
+
     const info = document.createElement('div');
     info.className = 'tb-cart-item-info';
 
@@ -128,16 +147,29 @@
     removeBtn.textContent = 'Remover';
     removeBtn.addEventListener('click', () => onRemove(item.irId));
 
+    li.appendChild(thumb);
     li.appendChild(info);
     li.appendChild(removeBtn);
     return li;
   }
 
+  function syncAddButton(btn, irId, state) {
+    if (btn.dataset.cartBound !== '1') {
+      btn.dataset.cartBound = '1';
+      btn.addEventListener('click', () => state.toggleItem(irId));
+    }
+    const inCart = state.hasItem(irId);
+    btn.setAttribute('aria-pressed', inCart ? 'true' : 'false');
+    btn.classList.toggle('is-added', inCart);
+    btn.textContent = inCart ? '✓ No carrinho (ver)' : '+ Adicionar ao carrinho';
+  }
+
   function attachCardButtons(cartCore, state) {
+    const catalogIds = new Set(cartCore.IR_CATALOG_ITEMS.map((item) => item.irId));
     const cards = document.querySelectorAll('#produtos .card[data-item-id]');
     cards.forEach((card) => {
       const irId = card.dataset.itemId;
-      if (!irId || !cartCore.IR_CATALOG_ITEMS.some((item) => item.irId === irId)) return;
+      if (!irId || !catalogIds.has(irId)) return;
 
       let btn = card.querySelector('.add-to-cart-btn');
       if (!btn) {
@@ -145,7 +177,6 @@
         btn.type = 'button';
         btn.className = 'add-to-cart-btn';
         btn.dataset.cartIrId = irId;
-        btn.addEventListener('click', () => state.toggleItem(irId));
 
         const footer = card.querySelector('.tb-card-footer');
         const anchor = card.querySelector('.buy-btn');
@@ -157,12 +188,46 @@
           card.appendChild(btn);
         }
       }
-
-      const inCart = state.hasItem(irId);
-      btn.setAttribute('aria-pressed', inCart ? 'true' : 'false');
-      btn.classList.toggle('is-added', inCart);
-      btn.textContent = inCart ? '✓ No carrinho (ver)' : '+ Adicionar ao carrinho';
+      syncAddButton(btn, irId, state);
     });
+
+    document.querySelectorAll('[data-cart-ir-id]').forEach((btn) => {
+      const irId = btn.dataset.cartIrId;
+      if (!irId || !catalogIds.has(irId)) return;
+      syncAddButton(btn, irId, state);
+    });
+  }
+
+  function formatStickySummary(pricing) {
+    const noun = pricing.count === 1 ? 'IR' : 'IRs';
+    if (pricing.matchedCombo) {
+      return `${pricing.count} ${noun} • Combo Black Friday (${pricing.discountPercent}% OFF)`;
+    }
+    if (pricing.discountPercent > 0) {
+      return `${pricing.count} ${noun} no kit • ${pricing.discountPercent}% OFF`;
+    }
+    return '1 IR no kit • Adicione +1 para 10% OFF';
+  }
+
+  function updateStickyBar(pricing, state, refs) {
+    if (!refs.stickyBar) return;
+    const showBar = pricing.count > 0 && !refs.dialog.open;
+    refs.stickyBar.hidden = !showBar;
+    if (document.documentElement?.classList) {
+      document.documentElement.classList.toggle('tb-has-cart-bar', showBar);
+    }
+    if (!showBar) return;
+
+    if (refs.stickySummary) {
+      refs.stickySummary.textContent = formatStickySummary(pricing);
+    }
+    if (refs.stickyTotal) {
+      refs.stickyTotal.textContent = formatBRL(pricing.finalTotal);
+    }
+    if (refs.stickyCheckoutBtn) {
+      refs.stickyCheckoutBtn.disabled = state.isSubmitting;
+      refs.stickyCheckoutBtn.textContent = state.isSubmitting ? 'Gerando...' : 'Finalizar';
+    }
   }
 
   function renderDialogContent(cartCore, state, refs) {
@@ -194,6 +259,47 @@
 
     refs.checkoutBtn.disabled = pricing.count === 0 || state.isSubmitting;
     refs.clearBtn.hidden = pricing.count === 0;
+    updateStickyBar(pricing, state, refs);
+  }
+
+  function setSubmitting(state, refs, submitting, buttonLabel) {
+    state.isSubmitting = submitting;
+    refs.checkoutBtn.disabled = submitting || state.ids.length === 0;
+    refs.checkoutBtn.textContent = submitting
+      ? (buttonLabel || 'Gerando checkout seguro...')
+      : 'Finalizar Pedido';
+    if (refs.stickyCheckoutBtn) {
+      refs.stickyCheckoutBtn.disabled = submitting || state.ids.length === 0;
+      refs.stickyCheckoutBtn.textContent = submitting ? 'Gerando...' : 'Finalizar';
+    }
+  }
+
+  async function fetchCheckoutWithTimeout(payload) {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller
+      ? setTimeout(() => controller.abort(), CHECKOUT_TIMEOUT_MS)
+      : null;
+
+    try {
+      const res = await fetch(CHECKOUT_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        ...(controller ? { signal: controller.signal } : {})
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.checkoutUrl) {
+        throw new Error(data.error || 'Não foi possível preparar o checkout agora.');
+      }
+      return data;
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw new Error('Tempo esgotado ao gerar checkout. Tente novamente.');
+      }
+      throw err;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 
   async function submitCheckout(cartCore, state, refs) {
@@ -202,34 +308,50 @@
 
     refs.error.textContent = '';
     const tracking = collectTrackingParams();
-    fireCheckoutAnalytics(pricing);
 
     if (pricing.mode === 'single' || pricing.mode === 'combo') {
+      setSubmitting(state, refs, true, 'Abrindo checkout...');
+      fireCheckoutAnalytics(pricing);
       window.location.href = appendTrackingToUrl(pricing.directCheckoutUrl, tracking);
       return;
     }
 
-    state.isSubmitting = true;
-    refs.checkoutBtn.disabled = true;
-    refs.checkoutBtn.textContent = 'Gerando checkout seguro...';
+    setSubmitting(state, refs, true, 'Gerando checkout seguro...');
 
     try {
-      const res = await fetch(CHECKOUT_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ irIds: pricing.itemIds, tracking })
+      const data = await fetchCheckoutWithTimeout({
+        irIds: pricing.itemIds,
+        tracking
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.checkoutUrl) {
-        throw new Error(data.error || 'Não foi possível preparar o checkout agora.');
-      }
+      fireCheckoutAnalytics(pricing);
       window.location.href = data.checkoutUrl;
     } catch (err) {
-      state.isSubmitting = false;
-      refs.checkoutBtn.disabled = false;
-      refs.checkoutBtn.textContent = 'Finalizar Pedido';
-      refs.error.textContent = err && err.message ? err.message : 'Erro ao conectar com o checkout. Tente novamente.';
+      setSubmitting(state, refs, false);
+      const message = err && err.message
+        ? err.message
+        : 'Erro ao conectar com o checkout. Tente novamente.';
+      if (refs.stickyBar && !refs.stickyBar.hidden && !refs.dialog.open) {
+        openCartDialog(refs, { preserveError: true });
+      }
+      refs.error.textContent = message;
     }
+  }
+
+  function openCartDialog(refs, options = {}) {
+    if (!refs.dialog.open && typeof refs.dialog.showModal === 'function') {
+      if (!options.preserveError) refs.error.textContent = '';
+      refs.dialog.showModal();
+      if (refs.stickyBar) refs.stickyBar.hidden = true;
+      if (document.documentElement?.classList) {
+        document.documentElement.classList.remove('tb-has-cart-bar');
+      }
+    }
+  }
+
+  function announceCartChange(refs, pricing, addedItem) {
+    if (!refs.liveRegion || !addedItem) return;
+    const unit = pricing.count === 1 ? 'item' : 'itens';
+    refs.liveRegion.textContent = `${addedItem.nome} adicionado ao carrinho (${pricing.count} ${unit}). ${pricing.upsellHint}`;
   }
 
   function initCartUi() {
@@ -240,6 +362,8 @@
 
     if (isTrackPilotCampaignPage()) {
       headerBtn.hidden = true;
+      const bar = document.getElementById('tbCartStickyBar');
+      if (bar) bar.hidden = true;
       return;
     }
 
@@ -256,7 +380,13 @@
       error: document.getElementById('tbCartError'),
       checkoutBtn: document.getElementById('tbCartCheckoutBtn'),
       clearBtn: document.getElementById('tbCartClearBtn'),
-      closeBtn: document.getElementById('tbCartCloseBtn')
+      closeBtn: document.getElementById('tbCartCloseBtn'),
+      stickyBar: document.getElementById('tbCartStickyBar'),
+      stickySummary: document.getElementById('tbCartStickySummary'),
+      stickyTotal: document.getElementById('tbCartStickyTotal'),
+      stickyViewBtn: document.getElementById('tbCartStickyViewBtn'),
+      stickyCheckoutBtn: document.getElementById('tbCartStickyCheckoutBtn'),
+      liveRegion: document.getElementById('tbCartLiveRegion')
     };
 
     const state = {
@@ -265,25 +395,20 @@
       hasItem: (irId) => state.ids.includes(irId),
       toggleItem(irId) {
         if (state.hasItem(irId)) {
-          openDialog();
+          openCartDialog(refs);
           return;
         }
         state.ids = cartCore.writeCartToStorage(window.localStorage, cartCore.addItemToCart(state.ids, irId));
         sync();
-        openDialog();
+        const pricing = cartCore.calculateCartPricing(state.ids);
+        const addedItem = cartCore.IR_CATALOG_ITEMS.find((item) => item.irId === irId);
+        announceCartChange(refs, pricing, addedItem);
       },
       removeItem(irId) {
         state.ids = cartCore.writeCartToStorage(window.localStorage, cartCore.removeItemFromCart(state.ids, irId));
         sync();
       }
     };
-
-    function openDialog() {
-      if (!dialog.open && typeof dialog.showModal === 'function') {
-        refs.error.textContent = '';
-        dialog.showModal();
-      }
-    }
 
     function sync() {
       attachCardButtons(cartCore, state);
@@ -293,14 +418,22 @@
     setupSafariLightDismiss(dialog);
     dialog.addEventListener('close', () => {
       dialog.returnValue = '';
+      updateStickyBar(cartCore.calculateCartPricing(state.ids), state, refs);
     });
-    headerBtn.addEventListener('click', openDialog);
+    headerBtn.addEventListener('click', () => openCartDialog(refs));
     refs.closeBtn.addEventListener('click', () => dialog.close());
     refs.clearBtn.addEventListener('click', () => {
       state.ids = cartCore.writeCartToStorage(window.localStorage, []);
       sync();
     });
     refs.checkoutBtn.addEventListener('click', () => submitCheckout(cartCore, state, refs));
+    if (refs.stickyViewBtn) {
+      refs.stickyViewBtn.addEventListener('click', () => openCartDialog(refs));
+    }
+    if (refs.stickyCheckoutBtn) {
+      refs.stickyCheckoutBtn.addEventListener('click', () => submitCheckout(cartCore, state, refs));
+    }
+    window.addEventListener('pageshow', () => setSubmitting(state, refs, false));
 
     sync();
 
