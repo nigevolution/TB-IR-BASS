@@ -1901,7 +1901,9 @@ if(grid){
     card.innerHTML = html;
     if (p.irId) {
       const instrumentAlt = String(p.nome || "Instrumento do IR").replace(/ IR$/i, " bass");
-      const instrumentPhoto = `/assets/instruments/studio-v2/${p.irId}.jpg`;
+      const instrumentPhoto = p.irId === "sadowsky-nyc"
+        ? `/assets/instruments/studio-v2/${p.irId}.jpg?v=20261130-full`
+        : `/assets/instruments/studio-v2/${p.irId}.jpg`;
       card.insertAdjacentHTML(
         "afterbegin",
         `<div class="tb-instrument-photo"><img src="${instrumentPhoto}" alt="${instrumentAlt}" width="1280" height="720" loading="lazy" decoding="async" onerror="this.closest('.tb-instrument-photo').style.display='none'"></div>`
