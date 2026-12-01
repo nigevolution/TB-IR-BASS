@@ -53,7 +53,7 @@
             "name": "Os IRs funcionam em quais pedaleiras além da Tank-B?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Compatível com qualquer equipamento com suporte a IR Loader: M-Vave Tank-B, Cuvave Baby Bass, Mooer, Zoom B1 Four / B3n, Ampero, Boss, Headrush, Line 6 e plugins VST em computador."
+              "text": "Compatível com qualquer equipamento com suporte a IR Loader: M-Vave Tank-B, Cuvave Baby Bass, Mooer GE150 / GE200 / GE250 / GE300, Hotone Ampero, Boss GT-1000 / GT-1000CORE / GX-100, Zoom B6, Headrush, Line 6 e plugins VST em computador."
             }
           },
           {
@@ -131,7 +131,12 @@
     .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:24px}
     .product-card{padding:20px;border:1px solid var(--line);border-radius:16px;background:#0c0c0c;display:flex;flex-direction:column;justify-content:space-between;transition:border-color .2s}
     .product-card:hover{border-color:var(--accent)}
-    .product-card img{max-width:100%;height:140px;object-fit:contain;margin-bottom:14px}
+    .product-card img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:10px;margin-bottom:14px;display:block}
+    .steps-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:18px}
+    .step-card{padding:18px;border-radius:14px;background:#09090d;border:1px solid var(--line)}
+    .step-badge{display:inline-block;padding:3px 9px;border-radius:999px;background:rgba(255,138,36,.16);border:1px solid rgba(255,138,36,.4);color:var(--accent-light);font-size:11.5px;font-weight:800;margin-bottom:8px}
+    .step-card h3{margin:0 0 6px;font-size:1rem;color:#fff}
+    .step-card p{margin:0;font-size:13.5px;color:var(--muted)}
     .product-card b{font-size:1.1rem;color:#fff;display:block}
     .product-card span{font-size:13px;color:var(--muted);margin:6px 0 14px;display:block}
     .product-card .price{font-size:1.35rem;font-weight:900;color:var(--accent);margin-bottom:16px}
@@ -155,7 +160,7 @@
         <span class="eyebrow">TB-BASS IR • OS MELHORES TIMBRES PARA O SEU BAIXO</span>
         <h1>IR para Baixo e Tank-B: Timbres e Impulse Responses Profissionais</h1>
         <p class="lead">
-          A assinatura sonora dos contrabaixos mais lendários do mundo em alta resolução (WAV 24-bit, AM4Data e NAM). Compatibilidade direta com M-Vave Tank-B, Cuvave Baby Bass, Mooer, Zoom, Headrush e Line 6.
+          A assinatura sonora dos contrabaixos mais lendários do mundo em alta resolução (WAV 24-bit, AM4Data e NAM). Compatibilidade direta com M-Vave Tank-B, Cuvave Baby Bass, Mooer GE150 / GE200 / GE250 / GE300, Zoom B6, Boss GT-1000 / GT-1000CORE / GX-100, Headrush e Line 6.
         </p>
         <div class="hero-actions">
           <a class="btn primary" href="#mais-vendidos">Ver IRs Mais Vendidos</a>
@@ -226,6 +231,36 @@
         </p>
       </section>
 
+      <!-- Tutorial Passo a Passo Real -->
+      <section class="section" id="passo-a-passo">
+        <h2>Tutorial Passo a Passo: Como Instalar na Tank-B e Cuvave</h2>
+        <p>
+          Você pode carregar os arquivos <b>WAV 24-bit</b> (44.1kHz ou 48kHz) ou presets <b>AM4Data</b> diretamente pelo aplicativo <b>M-EFCS</b> no celular (Bluetooth) ou pelo software <b>CubeSuite</b> no PC/Mac (cabo USB).
+        </p>
+        <div class="steps-grid">
+          <div class="step-card">
+            <span class="step-badge">Passo 1</span>
+            <h3>Baixe e descompacte o pacote</h3>
+            <p>Acesse sua Área de Membros Cakto pelo link enviado ao seu e-mail após a compra, baixe o arquivo .zip e extraia as pastas <b>WAV 24-bit</b> e <b>AM4Data</b>.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-badge">Passo 2</span>
+            <h3>Conecte via M-EFCS ou CubeSuite</h3>
+            <p>No celular, abra o app <b>M-EFCS</b> com o Bluetooth ligado e pareie com a Tank-B. No computador, ligue a pedaleira via cabo USB e abra o programa oficial <b>CubeSuite</b>.</p>
+          </div>
+          <div class="step-card">
+            <span class="step-badge">Passo 3</span>
+            <h3>Importe o IR no slot CAB</h3>
+            <p>Abra a aba <b>CAB / IR</b> no aplicativo, escolha um slot livre da pedaleira e selecione o arquivo <b>.WAV 24-bit</b> do timbre desejado (ou importe o arquivo <b>.AM4Data</b> pronto na Tank-B).</p>
+          </div>
+          <div class="step-card">
+            <span class="step-badge">Passo 4</span>
+            <h3>Salve e ajuste o volume</h3>
+            <p>Clique em <b>Save</b> para gravar na memória da pedaleira, mantenha o EQ inicial próximo de neutro para ouvir a assinatura original do baixo e evite clipar a saída no PA ou fone.</p>
+          </div>
+        </div>
+      </section>
+
       <!-- Vitrine de IRs mais vendidos -->
       <section id="mais-vendidos" class="section">
         <h2>IRs de Contrabaixo Mais Vendidos</h2>
@@ -233,7 +268,7 @@
 
         <div class="grid">
           <div class="product-card">
-            <img src="/assets/instruments/isolated-v1/fender-ultra-2.png" alt="Fender Ultra 2 IR">
+            <img src="/assets/instruments/studio-v2/fender-ultra-2.jpg" alt="Fender Ultra 2 IR" width="1280" height="720" loading="lazy">
             <div>
               <b>Fender Ultra 2 IR</b>
               <span>Timbre limpo, quente e equilibrado. #1 Mais Vendido.</span>
@@ -243,7 +278,7 @@
           </div>
 
           <div class="product-card">
-            <img src="/assets/instruments/isolated-v1/sadowsky-metroline.png" alt="Sadowsky Metroline IR">
+            <img src="/assets/instruments/studio-v2/sadowsky-metroline.jpg" alt="Sadowsky Metroline IR" width="1280" height="720" loading="lazy">
             <div>
               <b>Sadowsky Metroline IR</b>
               <span>Timbre clássico, suave e ultra musical. #2 Mais Vendido.</span>
@@ -253,7 +288,7 @@
           </div>
 
           <div class="product-card">
-            <img src="/assets/instruments/isolated-v1/yamaha-trb-jp2.png" alt="TRB JP2 IR">
+            <img src="/assets/instruments/studio-v2/trb-jp2.jpg" alt="TRB JP2 IR" width="1280" height="720" loading="lazy">
             <div>
               <b>TRB JP2 IR</b>
               <span>Assinatura japonesa moderna com grave firme e ataque rápido.</span>
@@ -263,7 +298,7 @@
           </div>
 
           <div class="product-card">
-            <img src="/assets/instruments/isolated-v1/sadowsky-m5.png" alt="Sadowsky M5 IR">
+            <img src="/assets/instruments/studio-v2/sadowsky-m5.jpg" alt="Sadowsky M5 IR" width="1280" height="720" loading="lazy">
             <div>
               <b>Sadowsky M5 IR</b>
               <span>Grave cheio, médios polidos e definição de estúdio.</span>

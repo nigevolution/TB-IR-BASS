@@ -20,26 +20,26 @@ const produtos = Array.from(sandbox.__produtos || []).filter(p => p && p.irId);
 const precos = sandbox.__precos || {};
 
 const images = {
-  'bass-mods':'/assets/instruments/isolated-v1/bass-mods.png',
-  'fender-1978':'/assets/instruments/isolated-v1/fender-1978.png',
-  'fender-ultra-2':'/assets/instruments/isolated-v1/fender-ultra-2.png',
-  'music-man':'/assets/instruments/isolated-v1/music-man.png',
-  'gl-l2500':'/assets/instruments/isolated-v1/gl-l2500.png',
-  'sadowsky-m5':'/assets/instruments/isolated-v1/sadowsky-m5.png',
-  'sadowsky-metroline':'/assets/instruments/isolated-v1/sadowsky-metroline.png',
-  'lakland-ss44-75':'/assets/instruments/isolated-v1/lakland-ss44-75.png',
-  'sadowsky-nyc':'/assets/instruments/isolated-v1/sadowsky-nyc.png',
-  'fodera':'/assets/instruments/isolated-v1/fodera.png',
-  'swing':'/assets/instruments/isolated-v1/swing-jazz-deluxe.png',
-  'trb-jp2':'/assets/instruments/isolated-v1/yamaha-trb-jp2.png',
-  'mayones':'/assets/instruments/isolated-v1/mayones-jabba-5.png',
-  'mtd':'/assets/instruments/isolated-v1/mtd-535-24.png',
-  'warwick-corvette':'/assets/instruments/isolated-v1/warwick-corvette.png',
-  'ken-smith':'/assets/instruments/isolated-v1/ken-smith.png',
-  'kubicki-ex-factor':'/assets/instruments/isolated-v1/kubicki-ex-factor.png',
-  'fender-american-elite-2018':'/assets/instruments/isolated-v1/fender-american-elite-2018.png',
-  'fodera-elite-dlx':'/assets/instruments/isolated-v1/fodera-elite-dlx.png',
-  'mtd-kingston-zx':'/assets/instruments/isolated-v1/mtd-kingston-zx.png'
+  'bass-mods':'/assets/instruments/studio-v2/bass-mods.jpg',
+  'fender-1978':'/assets/instruments/studio-v2/fender-1978.jpg',
+  'fender-ultra-2':'/assets/instruments/studio-v2/fender-ultra-2.jpg',
+  'music-man':'/assets/instruments/studio-v2/music-man.jpg',
+  'gl-l2500':'/assets/instruments/studio-v2/gl-l2500.jpg',
+  'sadowsky-m5':'/assets/instruments/studio-v2/sadowsky-m5.jpg',
+  'sadowsky-metroline':'/assets/instruments/studio-v2/sadowsky-metroline.jpg',
+  'lakland-ss44-75':'/assets/instruments/studio-v2/lakland-ss44-75.jpg',
+  'sadowsky-nyc':'/assets/instruments/studio-v2/sadowsky-nyc.jpg',
+  'fodera':'/assets/instruments/studio-v2/fodera.jpg',
+  'swing':'/assets/instruments/studio-v2/swing.jpg',
+  'trb-jp2':'/assets/instruments/studio-v2/trb-jp2.jpg',
+  'mayones':'/assets/instruments/studio-v2/mayones.jpg',
+  'mtd':'/assets/instruments/studio-v2/mtd.jpg',
+  'warwick-corvette':'/assets/instruments/studio-v2/warwick-corvette.jpg',
+  'ken-smith':'/assets/instruments/studio-v2/ken-smith.jpg',
+  'kubicki-ex-factor':'/assets/instruments/studio-v2/kubicki-ex-factor.jpg',
+  'fender-american-elite-2018':'/assets/instruments/studio-v2/fender-american-elite-2018.jpg',
+  'fodera-elite-dlx':'/assets/instruments/studio-v2/fodera-elite-dlx.jpg',
+  'mtd-kingston-zx':'/assets/instruments/studio-v2/mtd-kingston-zx.jpg'
 };
 
 const canonicalBase = 'https://tbbassir.com.br';
@@ -63,7 +63,7 @@ const itemsXml = produtos.map(p => {
   const priceNum = Number(precos[p.nome] ?? p.preco).toFixed(2);
   const imgPath = images[p.irId] || '/logo.png';
   const customLabel = top5Map[p.irId] ? `\n      <g:custom_label_0>${top5Map[p.irId]}</g:custom_label_0>` : '';
-  const desc = `${p.desc} Impulse Response (IR) para contrabaixo e baixo em áudio WAV 24-bit de alta definição. 100% compatível com pedaleiras Tank-B (M-Vave), Cuvave Baby Bass, Zoom, Ampero, Boss e simuladores de gabinete com IR Loader.`;
+  const desc = `${p.desc} Impulse Response (IR) para contrabaixo e baixo em WAV 24-bit, AM4Data (Tank-B) e NAM de alta definição. Compatível com Tank-B (M-Vave), Cuvave Baby Bass, Mooer GE150 / GE200 / GE250 / GE300, Hotone Ampero, Zoom B6, Boss GT-1000 / GT-1000CORE / GX-100 e simuladores com IR Loader.`;
   const title = `${p.nome} para Baixo - IR Tank-B e Cuvave`;
 
   return `    <item>

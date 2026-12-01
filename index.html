@@ -49,7 +49,7 @@
         "name": "Funciona em quais pedaleiras de contrabaixo?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Compatível com qualquer equipamento com suporte a IR Loader: M-Vave Tank-B, Cuvave Baby Bass, Mooer, Zoom B1 Four / B3n, Ampero, Boss, Headrush, Line 6 e plugins no computador."
+          "text": "Compatível com qualquer equipamento com suporte a IR Loader: M-Vave Tank-B, Cuvave Baby Bass, Mooer GE150 / GE200 / GE250 / GE300 (modelos com IR), Hotone Ampero, Boss GT-1000 / GT-1000CORE / GX-100 (modelos com IR), Headrush, Zoom B6, Line 6 e plugins no computador."
         }
       }
     ]
@@ -65,8 +65,8 @@
         "@type": "Product",
         "position": 1,
         "name": "Fender Ultra 2 IR para Baixo",
-        "description": "Impulse Response em WAV 24-bit de alta definição para pedaleiras Tank-B, Cuvave e plugins.",
-        "image": "https://tbbassir.com.br/assets/instruments/isolated-v1/fender-ultra-2.png",
+        "description": "Impulse Response em WAV 24-bit, AM4Data e NAM de alta definição para pedaleiras Tank-B, Cuvave e plugins.",
+        "image": "https://tbbassir.com.br/assets/instruments/studio-v2/fender-ultra-2.jpg",
         "brand": {"@type": "Brand", "name": "TB-BASS IR"},
         "sku": "TBBASS-FENDER-ULTRA2",
         "offers": {
@@ -81,8 +81,8 @@
         "@type": "Product",
         "position": 2,
         "name": "Sadowsky Metroline IR para Baixo",
-        "description": "Timbre clássico e suave de contrabaixo em WAV 24-bit para pedaleiras e DAWs.",
-        "image": "https://tbbassir.com.br/assets/instruments/isolated-v1/sadowsky-metroline.png",
+        "description": "Timbre clássico e suave de contrabaixo em WAV 24-bit, AM4Data e NAM para pedaleiras e DAWs.",
+        "image": "https://tbbassir.com.br/assets/instruments/studio-v2/sadowsky-metroline.jpg",
         "brand": {"@type": "Brand", "name": "TB-BASS IR"},
         "sku": "TBBASS-SADOWSKY-METRO",
         "offers": {
@@ -97,8 +97,8 @@
         "@type": "Product",
         "position": 3,
         "name": "TRB JP2 IR para Baixo",
-        "description": "Assinatura japonesa moderna com grave firme e ataque rápido em WAV 24-bit.",
-        "image": "https://tbbassir.com.br/assets/instruments/isolated-v1/yamaha-trb-jp2.png",
+        "description": "Assinatura japonesa moderna com grave firme e ataque rápido em WAV 24-bit, AM4Data e NAM.",
+        "image": "https://tbbassir.com.br/assets/instruments/studio-v2/trb-jp2.jpg",
         "brand": {"@type": "Brand", "name": "TB-BASS IR"},
         "sku": "TBBASS-TRB-JP2",
         "offers": {
@@ -241,13 +241,10 @@
     .bg-layer::before {
       content: "";
       position: absolute;
-      inset: -15%;
+      inset: 0;
       background:
-        radial-gradient(ellipse at 25% 32%, rgba(255, 148, 54, 0.12), transparent 36%),
-        radial-gradient(ellipse at 78% 60%, rgba(56, 189, 248, 0.08), transparent 34%);
-      filter: blur(28px);
-      animation: tbLuxuryDrift 20s ease-in-out infinite alternate;
-      will-change: transform;
+        radial-gradient(ellipse at 25% 32%, rgba(255, 148, 54, 0.12), transparent 46%),
+        radial-gradient(ellipse at 78% 60%, rgba(56, 189, 248, 0.08), transparent 44%);
       pointer-events: none;
     }
     .bg-layer::after {
@@ -494,13 +491,7 @@
       max-width: 580px;
     }
 
-    /* DESATIVAÇÃO SOLICITADA PELO CLIENTE: COMPARATIVO E TESTAR BAIXO */
-    .ab-player-box {
-      display: none !important;
-    }
-    .try-ir-btn, .ir-test-support-note {
-      display: none !important;
-    }
+    /* DESTAQUES DE ESTÚDIO NO HERO */
     .hero-feature-list {
       display: flex;
       flex-direction: column;
@@ -529,120 +520,6 @@
       border: 1px solid rgba(255, 148, 54, 0.28);
     }
 
-    /* A/B AUDIO PLAYER NO HERO (MANTIDO DESATIVADO) */
-    .ab-player-box {
-      background: linear-gradient(145deg, rgba(25, 20, 18, 0.85), rgba(12, 12, 15, 0.95));
-      border: 1px solid rgba(255, 154, 60, 0.3);
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-      border-radius: 20px;
-      padding: 22px;
-      margin-bottom: 28px;
-    }
-    .ab-player-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .ab-title {
-      font-size: 12px;
-      font-weight: 900;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--accent);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .ab-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 10px var(--accent);
-    }
-    .ab-toggle-group {
-      display: flex;
-      background: #000;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 999px;
-      padding: 3px;
-      gap: 3px;
-    }
-    .ab-btn {
-      background: transparent;
-      border: none;
-      color: #777;
-      padding: 7px 14px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-    .ab-btn.active {
-      background: var(--accent-gradient);
-      color: #000;
-      box-shadow: 0 2px 10px rgba(255, 110, 20, 0.4);
-    }
-    .ab-player-controls {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-    .play-circle {
-      width: 54px;
-      height: 54px;
-      border-radius: 50%;
-      background: var(--accent-gradient);
-      border: none;
-      color: #000;
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      box-shadow: 0 8px 24px rgba(255, 110, 20, 0.35);
-      transition: transform 0.15s;
-      flex-shrink: 0;
-    }
-    .play-circle:hover { transform: scale(1.06); }
-    .play-circle svg { width: 22px; height: 22px; fill: #000; margin-left: 2px; }
-    .waveform-visualizer {
-      flex: 1;
-      height: 48px;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      padding: 0 10px;
-      background: rgba(0, 0, 0, 0.45);
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.05);
-    }
-    .wave-bar {
-      flex: 1;
-      height: 8px;
-      background: rgba(255, 154, 60, 0.3);
-      border-radius: 4px;
-      transition: height 0.15s ease;
-    }
-    .is-playing .wave-bar { animation: wavePulse 0.9s ease-in-out infinite alternate; }
-    .is-playing .wave-bar:nth-child(2n) { animation-delay: 0.12s; }
-    .is-playing .wave-bar:nth-child(3n) { animation-delay: 0.24s; }
-    .is-playing .wave-bar:nth-child(4n) { animation-delay: 0.36s; }
-    @keyframes wavePulse {
-      0% { height: 6px; background: rgba(255, 154, 60, 0.4); }
-      100% { height: 38px; background: #ff9a3c; }
-    }
-    .ab-now-playing {
-      display: flex;
-      justify-content: space-between;
-      margin-top: 10px;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-    .ab-now-playing strong { color: #fff; }
-
     /* AÇÕES DO HERO */
     .conversion-actions {
       display: flex;
@@ -650,7 +527,8 @@
       gap: 14px;
       margin-top: 24px;
     }
-    .conversion-actions a {
+    .conversion-actions a,
+    .conversion-actions button {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -658,9 +536,11 @@
       padding: 0 28px;
       border-radius: 12px;
       text-decoration: none;
+      font-family: var(--font-display);
       font-weight: 800;
       font-size: 14.5px;
-      transition: transform 0.2s, box-shadow 0.2s;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s, background 0.2s, border-color 0.2s;
     }
     .conversion-primary {
       background: var(--accent-gradient);
@@ -725,17 +605,20 @@
       transition: all 0.25s ease;
     }
     .gear-bass-wrap {
-      height: 242px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       width: 100%;
+      margin: 6px 0 4px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #080a10;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 38px rgba(0, 0, 0, 0.72);
     }
     .gear-bass {
-      max-width: 100%;
-      max-height: 224px;
-      object-fit: contain;
-      filter: drop-shadow(0 20px 38px rgba(0, 0, 0, 0.88));
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
       transition: opacity 0.3s ease, transform 0.3s ease;
     }
     .stage-card:hover .gear-bass { transform: scale(1.03); }
@@ -1025,15 +908,71 @@
       .tb-feedback-view { min-height: 280px; }
     }
 
+    .tb-feedback-quotes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 14px;
+      margin-top: 26px;
+      text-align: left;
+    }
+    .tb-feedback-quote {
+      margin: 0;
+      padding: 16px 18px;
+      border-radius: 16px;
+      background: rgba(11, 13, 20, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-left: 3px solid var(--accent);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .tb-feedback-quote p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #e4e8f4;
+      font-style: italic;
+    }
+    .tb-feedback-quote footer,
+    .tb-feedback-quote .tb-feedback-meta {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .tb-feedback-quote cite {
+      font-style: normal;
+      font-weight: 800;
+      color: #ffbe80;
+    }
+    .tb-feedback-quote-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.1);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
     /* VÍDEO PRINCIPAL DE APRESENTAÇÃO */
     .tb-sales-video {
-      max-width: 1180px;
+      max-width: 1140px;
       margin: 24px auto 0;
-      padding: 36px 24px 12px;
+      padding: 36px 24px 20px;
       position: relative;
       text-align: center;
     }
-    .tb-sales-video-copy { margin: 0 auto 24px; max-width: 640px; }
+    .tb-sales-video-copy { margin: 0 auto 24px; max-width: 680px; }
     .tb-sales-video-kicker {
       display: inline-block;
       margin: 0 0 10px;
@@ -1054,6 +993,19 @@
       font-size: clamp(1.65rem, 3.2vw, 2.45rem);
       font-weight: 900;
       letter-spacing: -.03em;
+    }
+    .tb-sales-video-subtitle {
+      margin: 12px auto 0;
+      max-width: 640px;
+      font-size: 14.5px;
+      line-height: 1.58;
+      color: #c5cbe0;
+    }
+    .tb-sales-video-layout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
     }
     .tb-sales-video-stage{width:min(100%,330px);
       margin: 0 auto;
@@ -1093,40 +1045,141 @@
     }
     .tb-sales-video-play {
       position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%) !important;
-      width: 76px;
-      height: 76px;
-      border: 1px solid rgba(255, 255, 255, .3) !important;
-      border-radius: 50% !important;
-      background: rgba(11, 13, 19, .76) !important;
+      left: 16px;
+      bottom: 62px;
+      height: 44px;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 16px 0 13px !important;
+      border: 1px solid rgba(255, 255, 255, .28) !important;
+      border-radius: 999px !important;
+      background: rgba(11, 13, 19, .82) !important;
       color: #fff !important;
-      box-shadow: 0 16px 48px rgba(0,0,0,.48), 0 0 28px rgba(255, 122, 24, .28) !important;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      display: grid;
-      place-items: center;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 800;
+      box-shadow: 0 12px 32px rgba(0,0,0,.55), 0 0 18px rgba(255, 122, 24, .28) !important;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
       cursor: pointer;
       z-index: 3;
       transition: opacity .2s ease, transform .2s ease !important;
     }
-    .tb-sales-video-play::after {
+    .tb-sales-video-play::before {
       content: "";
       width: 0;
       height: 0;
-      border-top: 11px solid transparent;
-      border-bottom: 11px solid transparent;
-      border-left: 17px solid #fff;
-      margin-left: 5px;
-      filter: drop-shadow(0 0 8px rgba(255,255,255,.24));
+      border-top: 7px solid transparent;
+      border-bottom: 7px solid transparent;
+      border-left: 11px solid #ff9436;
+      flex-shrink: 0;
     }
-    .tb-sales-video-play:hover { transform: translate(-50%, -50%) scale(1.06) !important; }
+    .tb-sales-video-play:hover { transform: translateY(-2px) !important; }
     .tb-sales-video-frame.is-playing .tb-sales-video-play { opacity: 0; visibility: hidden; pointer-events: none; }
+    .tb-sales-video-panel {
+      width: 100%;
+      max-width: 560px;
+      padding: 24px;
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: linear-gradient(160deg, rgba(20, 23, 34, 0.9), rgba(11, 13, 19, 0.96));
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.45);
+      text-align: left;
+    }
+    .tb-sales-video-panel h3 {
+      margin: 0 0 8px;
+      font-size: 1.25rem;
+      color: #fff;
+    }
+    .tb-sales-video-panel-desc {
+      margin: 0 0 16px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+    .tb-video-ir-list {
+      list-style: none;
+      margin: 0 0 18px;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tb-video-ir-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      text-decoration: none;
+      color: #fff;
+      transition: border-color 0.2s, background 0.2s, transform 0.2s;
+    }
+    .tb-video-ir-link:hover {
+      border-color: rgba(255, 148, 54, 0.55);
+      background: rgba(255, 148, 54, 0.08);
+      transform: translateX(3px);
+    }
+    .tb-video-ir-link strong { display: block; font-size: 14.5px; color: #fff; }
+    .tb-video-ir-link span { display: block; font-size: 12px; color: var(--text-muted); }
+    .tb-video-ir-go {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #ffad60;
+      white-space: nowrap;
+    }
+    .tb-video-panel-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .tb-video-panel-actions a,
+    .tb-video-panel-actions button {
+      flex: 1 1 180px;
+      min-height: 46px;
+      padding: 0 16px;
+      border-radius: 12px;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 13.5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .tb-video-cta-primary {
+      background: var(--accent-gradient);
+      color: #08080a;
+      border: none;
+      box-shadow: 0 10px 26px rgba(255, 108, 22, 0.34);
+    }
+    .tb-video-cta-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      border: 1px solid rgba(255, 148, 54, 0.42);
+    }
+    @media (min-width: 1024px) {
+      .tb-sales-video-layout {
+        display: grid;
+        grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);
+        gap: 38px;
+        align-items: center;
+        text-align: left;
+      }
+      .tb-sales-video-panel { max-width: none; }
+    }
     @media (max-width: 720px) {
       .tb-sales-video { padding: 26px 14px 8px !important; }
       .tb-sales-video-stage { width: min(100%, 330px); padding: 7px; border-radius: 26px; }
-      .tb-sales-video-play { width: 66px; height: 66px; }
+      .tb-sales-video-panel { padding: 18px 16px; }
     }
 
     /* TONE NAVIGATOR & BUSCA (CONSOLE DE ESTÚDIO) */
@@ -1307,32 +1360,30 @@
       border-color: rgba(255, 148, 54, 0.58);
       box-shadow: 0 28px 66px rgba(0, 0, 0, 0.72), 0 0 34px rgba(255, 122, 24, 0.18);
     }
+    .card.tb-product-card:target {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(255, 148, 54, 0.48), 0 28px 66px rgba(0, 0, 0, 0.72), 0 0 34px rgba(255, 122, 24, 0.22);
+    }
     .tb-instrument-photo {
-      height: 188px !important;
+      aspect-ratio: 16 / 9 !important;
+      width: 100% !important;
       margin: 0 0 16px !important;
       overflow: hidden !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
+      display: block !important;
       border-radius: 16px !important;
       border: 1px solid rgba(255, 255, 255, 0.08) !important;
-      background-color: #090b10 !important;
-      background-image:
-        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-        linear-gradient(180deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-        radial-gradient(ellipse at 50% 56%, rgba(255, 140, 40, 0.2) 0%, rgba(56, 189, 248, 0.07) 44%, rgba(7, 8, 13, 0.96) 78%) !important;
-      background-size: 24px 24px, 24px 24px, 100% 100% !important;
+      background-color: #080a10 !important;
       position: relative !important;
     }
     .tb-instrument-photo img {
-      max-height: 164px !important;
-      width: 92% !important;
-      object-fit: contain !important;
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover !important;
       object-position: center !important;
-      filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.82)) drop-shadow(0 0 12px rgba(255, 132, 32, 0.16)) !important;
+      display: block !important;
       transition: transform 0.3s ease !important;
     }
-    .tb-product-card:hover .tb-instrument-photo img { transform: scale(1.06) !important; }
+    .tb-product-card:hover .tb-instrument-photo img { transform: scale(1.04) !important; }
     .tb-card-body {
       display: flex;
       flex-direction: column;
@@ -1492,41 +1543,26 @@
       box-shadow: 0 10px 28px rgba(255, 108, 22, 0.52);
     }
     .buy-btn:active { transform: translateY(0); }
-    .video-btn {
+    .tb-test-hidden { display: none !important; }
+    .tb-legal-hidden { display: none !important; }
+    .try-ir-btn {
       display: none !important;
       width: 100%;
-      min-height: 40px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: #fff;
+      min-height: 42px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #d8dce8;
       font-weight: 700;
       font-size: 13px;
       border-radius: 10px;
       cursor: pointer;
-      margin-bottom: 8px;
-      transition: background 0.2s;
+      margin-bottom: 0;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
     }
-    .video-btn:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 148, 54, 0.4); }
-    .try-ir-btn {
-      width: 100%;
-      min-height: 42px;
-      background: rgba(255, 148, 54, 0.12);
-      border: 1px solid rgba(255, 148, 54, 0.35);
-      color: #ffb570;
-      font-weight: 800;
-      font-size: 13px;
-      border-radius: 10px;
-      cursor: pointer;
-      margin-bottom: 8px;
-      transition: all 0.2s;
-    }
-    .try-ir-btn:hover { background: rgba(255, 148, 54, 0.22); color: #fff; }
-    .ir-test-support-note {
-      font-size: 11px;
-      color: #888;
-      line-height: 1.4;
-      margin-bottom: 10px;
-      text-align: left;
+    .try-ir-btn:hover {
+      background: rgba(255, 148, 54, 0.14);
+      border-color: rgba(255, 148, 54, 0.45);
+      color: #fff;
     }
 
     /* COMBOS VITRINE */
@@ -1906,6 +1942,17 @@
       text-decoration: none;
     }
     .tb-footer-support a.tb-whatsapp-direct:hover { background: rgba(37, 211, 102, 0.22); }
+    .tb-footer-legal-entity {
+      margin: 14px auto 16px;
+      padding: 14px 18px;
+      max-width: 780px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #c7cde0;
+      font-size: 12.5px;
+      line-height: 1.65;
+    }
     .tb-footer-legal {
       font-size: 12px;
       color: #7c8299;
@@ -2170,6 +2217,121 @@
       color: #fda4af;
       text-align: center;
     }
+    dialog.tb-wa-test-dialog {
+      width: min(92vw, 480px);
+      max-width: calc(100vw - 24px);
+      margin: auto;
+      padding: 0;
+      border: 1px solid rgba(255, 148, 54, 0.36);
+      border-radius: 22px;
+      background: #10131e;
+      color: var(--text);
+      box-shadow: 0 30px 96px rgba(0, 0, 0, 0.82);
+    }
+    .tb-wa-test-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--line);
+      background: #151927;
+    }
+    .tb-wa-test-kicker {
+      display: inline-block;
+      margin-bottom: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .tb-wa-test-head h2 {
+      margin: 0;
+      font-size: 1.24rem;
+      color: #fff;
+    }
+    .tb-wa-test-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .tb-wa-test-body {
+      padding: 18px 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .tb-wa-test-selected {
+      margin: 0;
+      font-size: 14px;
+      color: #d6daea;
+    }
+    .tb-wa-test-selected strong { color: #ffbe80; }
+    .tb-wa-test-alert {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 148, 54, 0.12);
+      border: 1px solid rgba(255, 148, 54, 0.36);
+      font-size: 13px;
+      line-height: 1.52;
+      color: #ffe2c6;
+    }
+    .tb-wa-test-msg-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #090b11;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .tb-wa-test-msg-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .tb-wa-test-msg-text {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #fff;
+    }
+    .tb-wa-copy-btn {
+      align-self: flex-start;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      background: rgba(56, 189, 248, 0.12);
+      color: #93e2ff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tb-wa-go-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 48px;
+      padding: 0 18px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #25d366, #16a34a);
+      color: #04150a;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 900;
+      text-decoration: none;
+      box-shadow: 0 10px 26px rgba(37, 211, 102, 0.34);
+    }
     @media (max-width: 480px) {
       .tb-cart-label { display: none; }
       .tb-cart-header-btn { height: 36px; padding: 0 9px; }
@@ -2183,8 +2345,8 @@
 
 <!-- BANNER FIXO TOPO BLACK FRIDAY -->
 <div id="tbBfBar" class="tb-bf-bar">
-  <span class="tb-bf-badge">🔥 BLACK FRIDAY</span>
-  <span class="tb-bf-text">Combos exclusivos com até 40% OFF</span>
+  <span class="tb-bf-badge">🔥 BLACK FRIDAY ATÉ 06/12/2026</span>
+  <span class="tb-bf-text">Combos exclusivos com até 40% OFF • Oferta válida até 06/12/2026</span>
   <a class="tb-bf-btn" href="#combos-vitrine">VER OFERTAS ⚡</a>
 </div>
 
@@ -2194,7 +2356,7 @@
     <nav class="tb-site-links" aria-label="Seções">
       <a href="#conversionHero">Início</a>
       <a href="#feedbacks-reais">Depoimentos</a>
-      <a href="#video-demo">Vídeos</a>
+      <a href="#video-demo">Demonstração</a>
       <a href="#toneNavigator">Timbres</a>
       <a href="#combos-vitrine">Combos</a>
       <a href="#faq">Dúvidas</a>
@@ -2218,7 +2380,7 @@
   <nav id="tbMobileDrawer" class="tb-mobile-drawer" aria-label="Menu mobile" hidden>
     <a href="#conversionHero">Início</a>
     <a href="#feedbacks-reais">Depoimentos</a>
-    <a href="#video-demo">Vídeos</a>
+    <a href="#video-demo">Demonstração</a>
     <a href="#toneNavigator">Timbres</a>
     <a href="#combos-vitrine">Combos</a>
     <a href="#faq">Dúvidas</a>
@@ -2245,17 +2407,17 @@
   <div class="conversion-left">
     <span class="conversion-kicker">⚡ TB-BASS IR • TIMBRES PROFISSIONAIS</span>
     <h1>O timbre de baixos premium direto na sua pedaleira.</h1>
-    <p class="conversion-copy">Capturas em WAV 24-bit de alta fidelidade para Tank-B, Cuvave e pedaleiras compatíveis. Toque com o som dos contrabaixos mais lendários do mundo sem trocar de instrumento.</p>
+    <p class="conversion-copy">Capturas em WAV 24-bit, AM4Data (Tank-B) e NAM de alta fidelidade para pedaleiras compatíveis. Toque com o som dos contrabaixos mais lendários do mundo sem trocar de instrumento.</p>
 
     <!-- LISTA DE DESTAQUES PREMIUM -->
     <div class="hero-feature-list">
       <div class="hero-feature-item">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff9a3c" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-        <span>WAV 24-bit em 44.1kHz e 48kHz com definição de estúdio</span>
+        <span>WAV 24-bit (44.1/48kHz), AM4Data (Tank-B) e modelos neurais NAM</span>
       </div>
       <div class="hero-feature-item">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff9a3c" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-        <span>Compatível com Tank-B, Cuvave, Zoom, Mooer, Ampero e Plugins</span>
+        <span>Compatível com Tank-B, Cuvave, Mooer, Ampero, Boss, Zoom B6 e Plugins</span>
       </div>
       <div class="hero-feature-item">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff9a3c" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
@@ -2263,51 +2425,10 @@
       </div>
     </div>
 
-    <!-- COMPARATIVO A/B AO VIVO (DESATIVADO CONFORME SOLICITADO) -->
-    <div class="ab-player-box" style="display:none !important;" aria-hidden="true">
-      <div class="ab-player-header">
-        <div class="ab-title">
-          <span class="ab-dot"></span>
-          COMPARATIVO A/B AO VIVO
-        </div>
-        <div class="ab-toggle-group">
-          <button type="button" class="ab-btn active" id="btnModeIR" onclick="setHeroABMode('ir')">A: COM IR (PRO)</button>
-          <button type="button" class="ab-btn" id="btnModeRaw" onclick="setHeroABMode('raw')">B: SEM IR (BYPASS)</button>
-        </div>
-      </div>
-      <div class="ab-player-controls">
-        <button type="button" class="play-circle" id="heroPlayBtn" onclick="toggleHeroPlay()" aria-label="Ouvir timbre de teste">
-          <svg id="heroPlayIcon" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-          <svg id="heroPauseIcon" viewBox="0 0 24 24" style="display:none;"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
-        </button>
-        <div class="waveform-visualizer" id="heroWaveform">
-          <div class="wave-bar" style="height:12px;"></div>
-          <div class="wave-bar" style="height:24px;"></div>
-          <div class="wave-bar" style="height:16px;"></div>
-          <div class="wave-bar" style="height:32px;"></div>
-          <div class="wave-bar" style="height:28px;"></div>
-          <div class="wave-bar" style="height:40px;"></div>
-          <div class="wave-bar" style="height:20px;"></div>
-          <div class="wave-bar" style="height:36px;"></div>
-          <div class="wave-bar" style="height:14px;"></div>
-          <div class="wave-bar" style="height:28px;"></div>
-          <div class="wave-bar" style="height:38px;"></div>
-          <div class="wave-bar" style="height:22px;"></div>
-          <div class="wave-bar" style="height:34px;"></div>
-          <div class="wave-bar" style="height:18px;"></div>
-          <div class="wave-bar" style="height:26px;"></div>
-          <div class="wave-bar" style="height:14px;"></div>
-        </div>
-      </div>
-      <div class="ab-now-playing">
-        <div>Tocando: <strong id="heroTrackName">Fender Ultra II IR (Estúdio)</strong></div>
-        <div id="heroTrackStatus" style="color:var(--accent);font-weight:700;">Toque no Play para ouvir</div>
-      </div>
-    </div>
-
     <div class="conversion-actions">
       <a class="conversion-primary" href="#produtos">Ver os timbres</a>
-      <a class="conversion-secondary tb-whatsapp-direct" href="https://wa.me/message/3QND546Y75L3M1" target="_blank" rel="noopener" onclick="trackTBBassWhatsappClick('whatsapp_business')" style="display:none !important;" aria-hidden="true">Testar meu baixo grátis</a>
+      <a class="conversion-secondary" href="#video-demo">Assistir demonstração</a>
+      <button type="button" class="conversion-secondary tb-test-hidden" hidden aria-hidden="true" onclick="openIRTestSupport('', 'TB-BASS IR')">Testar meu baixo grátis</button>
     </div>
 
     <div class="social-proof">
@@ -2320,14 +2441,14 @@
     <div class="stage-card" id="heroStageCard">
       <div class="stage-rank-badge" id="heroStageRank">🔥 #1 MAIS VENDIDO</div>
       <div class="gear-bass-wrap">
-        <img src="/assets/instruments/isolated-v1/fender-ultra-2.png" alt="Fender Ultra II Jazz Bass" class="gear-bass" id="heroStageImg" width="1200" height="500">
+        <img src="/assets/instruments/studio-v2/fender-ultra-2.jpg" alt="Fender Ultra II Jazz Bass" class="gear-bass" id="heroStageImg" width="1280" height="720" fetchpriority="high" decoding="async">
       </div>
       <div class="gear-pedal-badge">
         <div style="display:flex;align-items:center;gap:10px;">
           <div class="pedal-led"></div>
           <span style="font-weight:800;letter-spacing:0.5px;color:#fff;" id="heroStageName">FENDER ULTRA II</span>
         </div>
-        <span style="color:var(--accent);font-weight:800;font-size:12px;">WAV 24-BIT • 48kHz</span>
+        <span style="color:var(--accent);font-weight:800;font-size:12px;">WAV 24-BIT • AM4Data • NAM</span>
       </div>
       <div class="stage-indicators">
         <button type="button" class="stage-dot active" onclick="switchStage(0)" aria-label="Ver 1º mais vendido"></button>
@@ -2339,8 +2460,8 @@
 </section>
 
 <div id="conversionTrust" class="conversion-trust">
-  <span style="display:none !important;" aria-hidden="true">Teste grátis com seu próprio baixo</span>
-  <span>WAV 24-Bit de Alta Resolução</span>
+  <span class="tb-test-hidden" hidden aria-hidden="true">Teste grátis com seu próprio baixo</span>
+  <span>WAV 24-bit, AM4Data e NAM</span>
   <span>Entrega digital</span>
   <span>PIX e Cartão</span>
   <span>Suporte pós-venda</span>
@@ -2351,12 +2472,12 @@
   <div class="device-tags">
     <span class="device-pill">M-Vave Tank-B</span>
     <span class="device-pill">Cuvave Baby Bass</span>
-    <span class="device-pill">Zoom B1 Four / B3n</span>
-    <span class="device-pill">Mooer GE Series</span>
+    <span class="device-pill">Mooer GE150 / GE200 / GE250 / GE300</span>
     <span class="device-pill">Hotone Ampero</span>
     <span class="device-pill">HeadRush Prime</span>
     <span class="device-pill">Line 6 Helix / HX Stomp</span>
-    <span class="device-pill">Boss GT Series</span>
+    <span class="device-pill">Boss GT-1000 / GT-1000CORE / GX-100</span>
+    <span class="device-pill">Zoom B6</span>
     <span class="device-pill">Plugins VST/DAW</span>
   </div>
 </div>
@@ -2364,16 +2485,40 @@
 <section id="feedbacks-reais" class="tb-feedbacks" aria-labelledby="tbFeedbacksTitle">
   <span class="tb-feedbacks-kicker">Feedbacks reais</span>
   <h2 id="tbFeedbacksTitle">Quem testou, sentiu a diferença.</h2>
-  <p class="tb-feedbacks-intro">Relatos reais da comunidade TB-BASS IR. Toque na pilha para abrir todos.</p>
+  <p class="tb-feedbacks-intro">Relatos reais da comunidade TB-BASS IR. Toque na pilha para abrir os prints originais ou leia abaixo o relato de quem já usa.</p>
   <button id="tbFeedbackStack" class="tb-feedback-stack" type="button" aria-label="Abrir galeria de feedbacks reais">
     <span class="tb-feedback-stack-card"><img src="/assets/feedbacks/feedback-1.png" alt="Feedback real 1 da comunidade TB-BASS IR" loading="lazy" width="610" height="1356"></span>
     <span class="tb-feedback-stack-card"><img src="/assets/feedbacks/feedback-2.png" alt="Feedback real 2 da comunidade TB-BASS IR" loading="lazy" width="610" height="1356"></span>
     <span class="tb-feedback-stack-card"><img src="/assets/feedbacks/feedback-3.png" alt="Feedback real 3 da comunidade TB-BASS IR" loading="lazy" width="610" height="1356"></span>
   </button>
-  <div class="tb-feedback-stack-label" aria-hidden="true">↗ Toque para ver os feedbacks</div>
-  <dialog class="tb-feedback-dialog" id="tbFeedbackDialog" aria-label="Galeria de feedbacks reais">
+  <div class="tb-feedback-stack-label" aria-hidden="true">↗ Toque para ampliar os prints reais</div>
+
+  <div class="tb-feedback-quotes" aria-label="Transcrições dos relatos dos baixistas">
+    <blockquote class="tb-feedback-quote">
+      <p>“Sensacional, que fique assim no meu Cort 🙌”</p>
+      <div class="tb-feedback-meta"><cite>~ Nascimento</cite><span class="tb-feedback-quote-tag">Suporte IR</span></div>
+    </blockquote>
+    <blockquote class="tb-feedback-quote">
+      <p>“Top de mais o timbre. Perfeito. Parabéns Silas e Elbs.”</p>
+      <div class="tb-feedback-meta"><cite>~ wyll 🎸</cite><span class="tb-feedback-quote-tag">Sadowsky Metroline</span></div>
+    </blockquote>
+    <blockquote class="tb-feedback-quote">
+      <p>“Excelente.”</p>
+      <div class="tb-feedback-meta"><cite>~ Jefferson</cite><span class="tb-feedback-quote-tag">Suporte IR</span></div>
+    </blockquote>
+    <blockquote class="tb-feedback-quote">
+      <p>“Acabei de testar, slc o som tá muito massa parabéns aos envolvidos, agora consigo equalizar ao meu gosto sem o som embolar.”</p>
+      <div class="tb-feedback-meta"><cite>~ Jaime Néo</cite><span class="tb-feedback-quote-tag">Fender Ultra II</span></div>
+    </blockquote>
+    <blockquote class="tb-feedback-quote">
+      <p>“Amigo, coloquei no meu Jazz Bass, que pancada que ficou, timbre idêntico, som de tremer tudo aqui kkkkk Parabéns amigo!”</p>
+      <div class="tb-feedback-meta"><cite>~ Davidson Soares</cite><span class="tb-feedback-quote-tag">Fender Ultra II</span></div>
+    </blockquote>
+  </div>
+
+  <dialog class="tb-feedback-dialog" id="tbFeedbackDialog" closedby="any" aria-label="Galeria de feedbacks reais">
     <div class="tb-feedback-view" id="tbFeedbackView">
-      <button type="button" class="tb-feedback-close" aria-label="Fechar galeria">×</button>
+      <button type="button" class="tb-feedback-close" autofocus aria-label="Fechar galeria">×</button>
       <button type="button" class="tb-feedback-nav" id="tbFeedbackPrev" aria-label="Feedback anterior">‹</button>
       <img id="tbFeedbackImage" src="/assets/feedbacks/feedback-1.png" alt="Feedback ampliado">
       <button type="button" class="tb-feedback-nav" id="tbFeedbackNext" aria-label="Próximo feedback">›</button>
@@ -2399,7 +2544,13 @@
     prev.addEventListener('click',()=>move(-1));
     next.addEventListener('click',()=>move(1));
     dialog.querySelector('.tb-feedback-close').addEventListener('click',()=>dialog.close());
-    dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
+    dialog.addEventListener('close',()=>{dialog.returnValue='';});
+    if(!('closedBy' in HTMLDialogElement.prototype)){
+      const isOutside=e=>{const r=dialog.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;};
+      let downOutside=false;
+      dialog.addEventListener('pointerdown',e=>{downOutside=isOutside(e);});
+      dialog.addEventListener('pointerup',e=>{if(downOutside&&isOutside(e))dialog.close();});
+    }
     dialog.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1);});
     view.addEventListener('touchstart',e=>{touchX=e.changedTouches[0]?.clientX??null;},{passive:true});
     view.addEventListener('touchend',e=>{if(touchX===null)return;const end=e.changedTouches[0]?.clientX??touchX;const delta=end-touchX;touchX=null;if(Math.abs(delta)>45)move(delta<0?1:-1);},{passive:true});
@@ -2411,27 +2562,51 @@
   <div class="tb-sales-video-copy">
     <span class="tb-sales-video-kicker">CONHEÇA A EXPERIÊNCIA</span>
     <h2 id="tbSalesVideoTitle">Escolha pelo caráter. Encontre o timbre certo para o seu baixo.</h2>
+    <p class="tb-sales-video-subtitle">Ouça neste vídeo os IRs <strong>Music Man</strong>, <strong>MTD</strong> e <strong>Fender 78</strong> comparados lado a lado. Use fones de ouvido para perceber a diferença real.</p>
   </div>
-  <div class="tb-sales-video-stage">
-    <div class="tb-sales-video-frame" id="tbSalesVideoFrame">
-      <!-- Vídeo principal anterior (oculto):
-      <video
-        id="tbSalesVideoAnterior"
-        poster="/videos/premium/tb-bass-ir-store-poster.jpg"
-        src="/videos/premium/tb-bass-ir-store-apresentacao.mp4">
-      </video>
-      -->
-      <video
-        id="tbSalesVideo"
-        class="tb-sales-video-player"
-        controls
-        playsinline
-        preload="metadata"
-        poster="/videos/premium/criativo-1-poster.jpg"
-        src="/videos/premium/criativo-1.mp4"
-        aria-label="Apresentação TB-BASS IR">
-      </video>
-      <button type="button" class="tb-sales-video-play" id="tbSalesVideoPlay" aria-label="Reproduzir apresentação"></button>
+  <div class="tb-sales-video-layout">
+    <div class="tb-sales-video-stage">
+      <div class="tb-sales-video-frame" id="tbSalesVideoFrame">
+        <video
+          id="tbSalesVideo"
+          class="tb-sales-video-player"
+          controls
+          playsinline
+          preload="metadata"
+          poster="/videos/premium/criativo-1-poster.jpg"
+          src="/videos/premium/criativo-1.mp4"
+          aria-label="Demonstração em vídeo dos IRs Music Man, MTD e Fender 78 TB-BASS IR">
+        </video>
+        <button type="button" class="tb-sales-video-play" id="tbSalesVideoPlay" aria-label="Reproduzir apresentação">Assistir vídeo</button>
+      </div>
+    </div>
+    <div class="tb-sales-video-panel">
+      <h3>Os 3 timbres tocados na demonstração</h3>
+      <p class="tb-sales-video-panel-desc">Clique em qualquer modelo abaixo para ir direto ao card correspondente no catálogo.</p>
+      <ul class="tb-video-ir-list">
+        <li>
+          <a class="tb-video-ir-link" href="#card-music-man">
+            <div><strong>Music Man IR</strong><span>Punch agressivo, slap estalado e médios definidos</span></div>
+            <span class="tb-video-ir-go">Ver card →</span>
+          </a>
+        </li>
+        <li>
+          <a class="tb-video-ir-link" href="#card-mtd">
+            <div><strong>MTD 535-24 IR</strong><span>Boutique luthier com dinâmica extrema e médios orgânicos</span></div>
+            <span class="tb-video-ir-go">Ver card →</span>
+          </a>
+        </li>
+        <li>
+          <a class="tb-video-ir-link" href="#card-fender-1978">
+            <div><strong>Fender 1978 IR</strong><span>Grave vintage cheio e brilho clássico para groove e worship</span></div>
+            <span class="tb-video-ir-go">Ver card →</span>
+          </a>
+        </li>
+      </ul>
+      <div class="tb-video-panel-actions">
+        <a class="tb-video-cta-primary" href="#produtos">Ver todos os timbres</a>
+        <button type="button" class="tb-video-cta-secondary tb-test-hidden" hidden aria-hidden="true" onclick="openIRTestSupport('', 'TB-BASS IR')">🎸 Testar meu baixo grátis</button>
+      </div>
     </div>
   </div>
 </section>
@@ -2480,9 +2655,9 @@
 <!-- COMBOS EM DESTAQUE PRIORITÁRIO BLACK FRIDAY -->
 <section id="combos-vitrine" class="tb-combos-section">
   <div class="combos-header">
-    <span class="combos-tag">🔥 BLACK FRIDAY 2026 • COMBOS EXCLUSIVOS</span>
+    <span class="combos-tag">🔥 BLACK FRIDAY 2026 (ATÉ 06/12/2026) • COMBOS EXCLUSIVOS</span>
     <h2>Combos de Black Friday com até 40% OFF</h2>
-    <p>Aproveite o preço único promocional: pague à vista no <strong>PIX</strong> ou parcele no <strong>Cartão de Crédito em até 12x</strong> pelo mesmo valor promocional com entrega imediata via Cakto.</p>
+    <p>Aproveite o valor promocional à vista no PIX ou parcele em até 12x no Cartão de Crédito (com acréscimo de juros da operadora no checkout). Entrega imediata via Cakto. Ofertas válidas até <strong>06/12/2026</strong>.</p>
   </div>
   <div id="combos-grid" class="combos-grid"></div>
 </section>
@@ -2518,20 +2693,20 @@
   <details>
     <summary>Funciona em quais pedaleiras?</summary>
     <p>
-      Compatível com qualquer equipamento com suporte a carregamento de IR: Mooer, Tank-B, Mk300, Mk20, Cuvave Baby Bass, Headrush, Ampero, Zoom B1 Four / B3n, Line 6, Valeton, Boss e plugins no computador.
+      Compatível com qualquer equipamento com suporte a carregamento de IR: Mooer GE150 / GE200 / GE250 / GE300 (modelos com IR), M-Vave Tank-B, Mk300, Mk20, Cuvave Baby Bass, Headrush, Hotone Ampero, Zoom B6, Line 6 Helix / HX Stomp, Valeton GP-200, Boss GT-1000 / GT-1000CORE / GX-100 (modelos com IR) e plugins no computador.
     </p>
   </details>
 
   <details>
     <summary>Como instalar o IR na Tank-B ou Cuvave?</summary>
     <p>
-      É simples e rápido: conecte a pedaleira ao celular via Bluetooth pelo app M-EFCS ou ao PC via cabo USB pelo CubeSuite. No aplicativo, abra a aba de IRs e carregue o arquivo .WAV de 24-bit (disponibilizado em 44.1kHz e 48kHz). O som é transferido na hora para a memória da pedaleira. Veja também nosso <a href="/como-instalar-ir-na-tank-b/" style="color:#ff9a3c;text-decoration:underline;">tutorial completo passo a passo com vídeo</a>.
+      É simples e rápido: conecte a pedaleira ao celular via Bluetooth pelo app M-EFCS ou ao PC via cabo USB pelo CubeSuite. No aplicativo, abra a aba de IRs e carregue o arquivo .WAV de 24-bit (disponibilizado em 44.1kHz e 48kHz) ou o preset AM4Data pronto para Tank-B. Veja também nosso <a href="/como-instalar-ir-na-tank-b/" style="color:#ff9a3c;text-decoration:underline;">tutorial completo passo a passo</a>.
     </p>
   </details>
 
   <details>
     <summary>Formato dos arquivos?</summary>
-    <p>WAV 24-bit 44.1kHz e 48kHz, além de compatibilidade com CubeSuite e M-EFCS.</p>
+    <p>Todos os pacotes acompanham arquivos em <b>WAV 24-bit (44.1kHz e 48kHz)</b>, presets <b>AM4Data</b> exclusivos para M-Vave Tank-B e modelos neurais <b>NAM (Neural Amp Modeler)</b>, além de compatibilidade com CubeSuite e M-EFCS.</p>
   </details>
 
   <details>
@@ -2622,15 +2797,25 @@
       Atendimento e Suporte Oficial: <a class="tb-whatsapp-direct" href="https://wa.me/message/3QND546Y75L3M1" target="_blank" rel="noopener">WhatsApp Oficial</a>
     </div>
 
+    <div class="tb-footer-legal-entity tb-legal-hidden" hidden aria-hidden="true">
+      <strong>Identificação Legal (Decreto nº 7.962/2013 e LGPD):</strong><br>
+      Razão Social: <strong>[PREENCHER RAZÃO SOCIAL]</strong> • CNPJ: <strong>[PREENCHER CNPJ]</strong><br>
+      Endereço: <strong>[PREENCHER ENDEREÇO]</strong> • E-mail de suporte: <strong>[PREENCHER E-MAIL OFICIAL]</strong>
+    </div>
+
     <div style="margin-bottom:14px; display:flex; justify-content:center; gap:16px; flex-wrap:wrap;">
       <span>© TB-BASS IR — Todos os direitos reservados.</span>
       <span>•</span>
       <a href="/politica-de-devolucao/" style="color:#ffd0aa; text-decoration:underline;">Política de Devolução e Reembolso</a>
+      <span>•</span>
+      <a href="/politica-de-privacidade/" style="color:#ffd0aa; text-decoration:underline;">Política de Privacidade</a>
+      <span>•</span>
+      <a href="/termos-de-uso/" style="color:#ffd0aa; text-decoration:underline;">Termos de Uso</a>
     </div>
 
     <div class="tb-footer-legal">
       <b>Aviso Legal:</b> A <b>TB-BASS IR</b> comercializa exclusivamente <b>arquivos e simulações digitais nos formatos IR (.WAV 24-bit 44.1/48kHz), AM4Data (presets para Tank-B) e NAM (Neural Amp Modeler)</b>, destinados a pedaleiras, processadores ou softwares com suporte a carregamento.<br>
-      <b>Não comercializamos instrumentos musicais físicos</b> nem modificamos as peças ou a estrutura do seu contrabaixo. Para máxima aproximação sonora dos timbres demonstrados nos vídeos, recomendamos expressamente o uso de <b>cordas novas ou semi-novas</b>.<br>
+      <b>Não comercializamos instrumentos musicais físicos</b> nem modificamos as peças ou a estrutura do seu contrabaixo. Para máxima aproximação sonora dos timbres demonstrados no vídeo, recomendamos expressamente o uso de <b>cordas novas ou semi-novas</b>.<br>
       Acesso e download entregues imediatamente após a confirmação do pagamento no e-mail cadastrado. A TB-BASS IR comercializa seus produtos exclusivamente pelos canais oficiais informados neste site. Arquivos obtidos de terceiros ou por revendas não autorizadas não possuem direito a suporte técnico ou atualizações.<br>
       É proibida a reprodução, distribuição, revenda, compartilhamento ou qualquer forma de exploração comercial deste conteúdo sem autorização expressa do titular dos direitos.
     </div>
@@ -2687,87 +2872,33 @@ function trackTBBassWhatsappClick(contact){
   </div>
 </dialog>
 
+<dialog id="irWhatsAppTestDialog" class="tb-wa-test-dialog" closedby="any" aria-labelledby="irWaModalTitle">
+  <div class="tb-wa-test-head">
+    <div>
+      <span class="tb-wa-test-kicker">Teste Gratuito no WhatsApp</span>
+      <h2 id="irWaModalTitle">Enviar áudio do seu baixo</h2>
+    </div>
+    <button type="button" id="irWaCloseBtn" class="tb-wa-test-close" autofocus aria-label="Fechar janela de teste">✕</button>
+  </div>
+  <div class="tb-wa-test-body">
+    <p class="tb-wa-test-selected">IR selecionado: <strong id="irWaProductName">TB-BASS IR</strong></p>
+    <div class="tb-wa-test-alert">
+      <strong>Importante:</strong> no WhatsApp, toque no clipe 📎 → <strong>Documento</strong> e selecione o arquivo WAV/gravação seca do seu baixo. Não envie como áudio/mídia, para preservar a qualidade original.
+    </div>
+    <div class="tb-wa-test-msg-box">
+      <span class="tb-wa-test-msg-label">Mensagem pré-preenchida com seu IR:</span>
+      <p id="irWaMessageText" class="tb-wa-test-msg-text">Olá! Quero testar grátis os IRs TB-BASS IR enviando o áudio seco do meu baixo como Documento.</p>
+      <button type="button" id="irWaCopyBtn" class="tb-wa-copy-btn">Copiar mensagem com o nome do IR</button>
+    </div>
+    <a id="irWaDirectLink" class="tb-whatsapp-direct tb-wa-go-btn" href="https://wa.me/message/3QND546Y75L3M1" target="_blank" rel="noopener noreferrer">Abrir WhatsApp e enviar áudio</a>
+  </div>
+</dialog>
+
 <!-- STORE SCRIPTS (ORDEM MANDATÓRIA) -->
 <script src="js/browser-ir-demo.js?v=all20-browser-demo-20260907"></script>
 <script src="js/cart-core.js?v=20261130-10-20"></script>
-<script src="js/store.js?v=studio-rack-20261125"></script>
-<script src="js/cart-ui.js?v=20261130"></script>
-
-<!-- HERO LIVE A/B AUDIO CONTROLLER (LAZY LOAD) -->
-<script>
-let heroAudio = null;
-function getHeroAudio() {
-  if (!heroAudio) heroAudio = new Audio('/audio/fender-ultra-II.mp3');
-  return heroAudio;
-}
-let isHeroPlaying = false;
-let isHeroIR = true;
-
-const heroPlayBtn = document.getElementById('heroPlayBtn');
-const heroPlayIcon = document.getElementById('heroPlayIcon');
-const heroPauseIcon = document.getElementById('heroPauseIcon');
-const heroWaveform = document.getElementById('heroWaveform');
-const btnModeIR = document.getElementById('btnModeIR');
-const btnModeRaw = document.getElementById('btnModeRaw');
-const heroTrackName = document.getElementById('heroTrackName');
-const heroTrackStatus = document.getElementById('heroTrackStatus');
-
-function toggleHeroPlay() {
-  const audio = getHeroAudio();
-  if (isHeroPlaying) {
-    audio.pause();
-    isHeroPlaying = false;
-    heroPlayIcon.style.display = 'block';
-    heroPauseIcon.style.display = 'none';
-    heroWaveform.classList.remove('is-playing');
-    heroTrackStatus.innerText = 'Pausado • Toque no Play';
-  } else {
-    audio.volume = isHeroIR ? 1.0 : 0.42;
-    if (!audio.dataset.endedWired) {
-      audio.dataset.endedWired = '1';
-      audio.addEventListener('ended', () => {
-        isHeroPlaying = false;
-        heroPlayIcon.style.display = 'block';
-        heroPauseIcon.style.display = 'none';
-        heroWaveform.classList.remove('is-playing');
-        heroTrackStatus.innerText = 'Finalizado • Toque para repetir';
-      });
-    }
-    audio.play().then(() => {
-      isHeroPlaying = true;
-      heroPlayIcon.style.display = 'none';
-      heroPauseIcon.style.display = 'block';
-      heroWaveform.classList.add('is-playing');
-      heroTrackStatus.innerText = isHeroIR ? 'Tocando • Som de Estúdio com IR' : 'Tocando • Som Direto Sem IR (Bypass)';
-    }).catch(err => {
-      console.log('Autoplay prevented:', err);
-    });
-  }
-}
-
-function setHeroABMode(mode) {
-  const audio = heroAudio;
-  if (mode === 'ir') {
-    isHeroIR = true;
-    btnModeIR.classList.add('active');
-    btnModeRaw.classList.remove('active');
-    if (audio) audio.volume = 1.0;
-    heroTrackName.innerText = 'Fender Ultra II IR (Estúdio)';
-    if (isHeroPlaying) {
-      heroTrackStatus.innerText = 'Tocando • Som de Estúdio com IR';
-    }
-  } else {
-    isHeroIR = false;
-    btnModeRaw.classList.add('active');
-    btnModeIR.classList.remove('active');
-    if (audio) audio.volume = 0.42;
-    heroTrackName.innerHTML = '<span style="color:#ff6b6b;">Som Cru Direto (Sem IR)</span>';
-    if (isHeroPlaying) {
-      heroTrackStatus.innerText = 'Tocando • Som Direto Sem IR (Bypass)';
-    }
-  }
-}
-</script>
+<script src="js/store.js?v=studio-rack-20261130-v2"></script>
+<script src="js/cart-ui.js?v=20261130-studio-v2"></script>
 
 <!-- HERO TOP 3 STAGE AUTO-SWITCHER -->
 <script>
@@ -2775,19 +2906,19 @@ const topBasses = [
   {
     name: "FENDER ULTRA II",
     rank: "🔥 #1 MAIS VENDIDO",
-    img: "/assets/instruments/isolated-v1/fender-ultra-2.png",
+    img: "/assets/instruments/studio-v2/fender-ultra-2.jpg",
     alt: "Fender Ultra II Jazz Bass"
   },
   {
     name: "SADOWSKY METROLINE",
     rank: "🔥 #2 MAIS VENDIDO",
-    img: "/assets/instruments/isolated-v1/sadowsky-metroline.png",
+    img: "/assets/instruments/studio-v2/sadowsky-metroline.jpg",
     alt: "Sadowsky Metroline Bass"
   },
   {
     name: "YAMAHA TRB JP2",
     rank: "🔥 #3 MAIS VENDIDO",
-    img: "/assets/instruments/isolated-v1/yamaha-trb-jp2.png",
+    img: "/assets/instruments/studio-v2/trb-jp2.jpg",
     alt: "Yamaha TRB JP2 John Patitucci"
   }
 ];

@@ -24,9 +24,9 @@ test('cards de cronômetro preservam data-item-id e iniciam de forma síncrona s
   assert.match(store, /if\s*\(\s*!updateCountdownItem\(\)\s*\)\s*\{?\s*\n?\s*const timer = setInterval/);
 });
 
-test('preview antigo de áudio permanece desativado e busca textual integra com filtros de timbre', () => {
+test('preview antigo de áudio inline removido dos cards e busca textual integra com filtros de timbre', () => {
   const store = fs.readFileSync(storePath, 'utf8');
-  assert.match(store, /const enableAudioPreview = false;/);
+  assert.doesNotMatch(store, /<audio preload="none"/);
   assert.match(store, /catalogSearch/);
   assert.match(store, /function applyCatalogFilters\(/);
   assert.match(store, /catalogEmptyState/);

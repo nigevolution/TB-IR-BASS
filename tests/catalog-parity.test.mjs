@@ -57,13 +57,12 @@ test('Fender Ultra 2 usa R$59 sem desconto e coincide com o preço de referênci
 });
 
 
-test('todo video cadastrado aponta para um arquivo local existente', () => {
-  const videos = [...productBlock[1].matchAll(/video:\s*"([^"]+)"/g)].map(m => m[1]);
-  assert.ok(videos.length > 0);
-  for (const url of videos) {
-    const relative = url.replace(/^\/+/, '');
-    const file = path.join(root, 'public', relative);
-    assert.equal(fs.existsSync(file), true, `${url} deve existir`);
-    assert.ok(fs.statSync(file).size > 0, `${url} nao pode estar vazio`);
-  }
+test('vídeo principal ativo existe localmente e catálogo não renderiza botões ▶ Ver vídeo ocultos', () => {
+  const html = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8');
+  const srcMatch = html.match(/<video[^>]*id="tbSalesVideo"[^>]*src="([^"]+)"/);
+  assert.ok(srcMatch, 'video principal deve possuir src');
+  const videoFile = path.join(root, 'public', srcMatch[1].replace(/^\/+/, ''));
+  assert.equal(fs.existsSync(videoFile), true, `${srcMatch[1]} deve existir`);
+  assert.ok(fs.statSync(videoFile).size > 0, `${srcMatch[1]} nao pode estar vazio`);
+  assert.doesNotMatch(store, /class="video-btn"|▶ Ver vídeo/);
 });

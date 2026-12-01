@@ -32,12 +32,12 @@ test('navegação por perfil de timbre está disponível', () => {
   assert.match(store, /data-tone-filter/);
 });
 
-test('cards priorizam preço, CTA de teste e vídeos reativados', () => {
-  assert.match(store, /if\(p\.video\)\{/);
-  assert.match(store, /<button class="video-btn" data-video="\$\{p\.video\}">/);
-  assert.match(store, /openVideo\(videoBtn\.getAttribute\("data-video"\)\)/);
+test('cards priorizam preço, CTA de compra e modal único de teste sem vídeo oculto', () => {
+  assert.doesNotMatch(store, /class="video-btn"|▶ Ver vídeo/);
   assert.match(store, /🎸 Testar meu baixo grátis/);
-  assert.ok(pos(store, 'html += priceHtml') < pos(store, '🎸 Testar meu baixo grátis'));
+  assert.match(store, /openIRTestSupport/);
+  assert.ok(pos(store, 'html += priceHtml') < pos(store, 'class="buy-btn"'));
+  assert.ok(pos(store, 'class="buy-btn"') < pos(store, '🎸 Testar meu baixo grátis'));
 });
 
 test('vídeo principal fica mais compacto no desktop', () => {

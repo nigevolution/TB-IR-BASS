@@ -20,26 +20,26 @@ const produtos = Array.from(sandbox.__produtos || []).filter(p => p && p.irId);
 const precos = sandbox.__precos || {};
 
 const images = {
-  'bass-mods':'/assets/instruments/isolated-v1/bass-mods.png',
-  'fender-1978':'/assets/instruments/isolated-v1/fender-1978.png',
-  'fender-ultra-2':'/assets/instruments/isolated-v1/fender-ultra-2.png',
-  'music-man':'/assets/instruments/isolated-v1/music-man.png',
-  'gl-l2500':'/assets/instruments/isolated-v1/gl-l2500.png',
-  'sadowsky-m5':'/assets/instruments/isolated-v1/sadowsky-m5.png',
-  'sadowsky-metroline':'/assets/instruments/isolated-v1/sadowsky-metroline.png',
-  'lakland-ss44-75':'/assets/instruments/isolated-v1/lakland-ss44-75.png',
-  'sadowsky-nyc':'/assets/instruments/isolated-v1/sadowsky-nyc.png',
-  'fodera':'/assets/instruments/isolated-v1/fodera.png',
-  'swing':'/assets/instruments/isolated-v1/swing-jazz-deluxe.png',
-  'trb-jp2':'/assets/instruments/isolated-v1/yamaha-trb-jp2.png',
-  'mayones':'/assets/instruments/isolated-v1/mayones-jabba-5.png',
-  'mtd':'/assets/instruments/isolated-v1/mtd-535-24.png',
-  'warwick-corvette':'/assets/instruments/isolated-v1/warwick-corvette.png',
-  'ken-smith':'/assets/instruments/isolated-v1/ken-smith.png',
-  'kubicki-ex-factor':'/assets/instruments/isolated-v1/kubicki-ex-factor.png',
-  'fender-american-elite-2018':'/assets/instruments/isolated-v1/fender-american-elite-2018.png',
-  'fodera-elite-dlx':'/assets/instruments/isolated-v1/fodera-elite-dlx.png',
-  'mtd-kingston-zx':'/assets/instruments/isolated-v1/mtd-kingston-zx.png'
+  'bass-mods':'/assets/instruments/studio-v2/bass-mods.jpg',
+  'fender-1978':'/assets/instruments/studio-v2/fender-1978.jpg',
+  'fender-ultra-2':'/assets/instruments/studio-v2/fender-ultra-2.jpg',
+  'music-man':'/assets/instruments/studio-v2/music-man.jpg',
+  'gl-l2500':'/assets/instruments/studio-v2/gl-l2500.jpg',
+  'sadowsky-m5':'/assets/instruments/studio-v2/sadowsky-m5.jpg',
+  'sadowsky-metroline':'/assets/instruments/studio-v2/sadowsky-metroline.jpg',
+  'lakland-ss44-75':'/assets/instruments/studio-v2/lakland-ss44-75.jpg',
+  'sadowsky-nyc':'/assets/instruments/studio-v2/sadowsky-nyc.jpg',
+  'fodera':'/assets/instruments/studio-v2/fodera.jpg',
+  'swing':'/assets/instruments/studio-v2/swing.jpg',
+  'trb-jp2':'/assets/instruments/studio-v2/trb-jp2.jpg',
+  'mayones':'/assets/instruments/studio-v2/mayones.jpg',
+  'mtd':'/assets/instruments/studio-v2/mtd.jpg',
+  'warwick-corvette':'/assets/instruments/studio-v2/warwick-corvette.jpg',
+  'ken-smith':'/assets/instruments/studio-v2/ken-smith.jpg',
+  'kubicki-ex-factor':'/assets/instruments/studio-v2/kubicki-ex-factor.jpg',
+  'fender-american-elite-2018':'/assets/instruments/studio-v2/fender-american-elite-2018.jpg',
+  'fodera-elite-dlx':'/assets/instruments/studio-v2/fodera-elite-dlx.jpg',
+  'mtd-kingston-zx':'/assets/instruments/studio-v2/mtd-kingston-zx.jpg'
 };
 
 const canonicalBase = 'https://tbbassir.com.br';
@@ -74,7 +74,7 @@ a{color:inherit}.wrap{width:min(1120px,calc(100% - 32px));margin:auto}.top{paddi
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.78fr);gap:44px;align-items:center;padding:44px 0 30px}.eyebrow{color:var(--accent);font-size:12px;font-weight:900;letter-spacing:.15em;text-transform:uppercase}
 h1{font-size:clamp(2.45rem,6vw,5.3rem);line-height:.98;margin:12px 0 18px;letter-spacing:-.045em}h2{font-size:clamp(1.7rem,3vw,2.5rem);margin:0 0 14px}p{color:var(--muted);line-height:1.7}.lead{font-size:1.08rem;max-width:720px}.price{font-size:1.65rem;font-weight:900;margin:20px 0 16px}
 .actions{display:flex;gap:12px;flex-wrap:wrap}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 20px;border-radius:12px;text-decoration:none;font-weight:900}.primary{background:linear-gradient(135deg,#ff9a3c,#ff6810);color:#090909}.secondary{border:1px solid #5a3a24;background:#15100d}
-.visual{border:1px solid var(--line);border-radius:24px;background:linear-gradient(145deg,#17110d,#090909);padding:26px;min-height:330px;display:grid;place-items:center}.visual img{max-width:100%;max-height:300px;object-fit:contain;filter:drop-shadow(0 20px 20px #000)}
+.visual{border:1px solid var(--line);border-radius:24px;background:#080a10;padding:10px;display:grid;place-items:center;overflow:hidden}.visual img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:16px;display:block}
 .section{margin:34px 0;padding:28px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.018))}.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.fact{padding:16px;border-radius:14px;background:#0b0b0b;border:1px solid #222}.fact b{display:block;margin-bottom:7px;color:#fff}
 .media{width:100%;margin-top:14px;border-radius:12px;background:#000}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.card{padding:18px;border:1px solid var(--line);border-radius:16px;background:#0d0d0d;text-decoration:none}.card:hover{border-color:#6e4227}.card b{display:block;margin-bottom:7px}.card span{font-size:13px;color:var(--muted)}
 footer{padding:46px 0 58px;color:#858585;font-size:13px;line-height:1.6}.legal{font-size:12px;color:#858585;margin-top:18px}
@@ -154,14 +154,14 @@ ${ga4Tag}
 <div class="price">${money(price)}</div>
 <div class="actions"><a class="btn primary" data-tb-checkout data-product-id="${html(slug)}" href="${html(p.link)}" target="_blank" rel="noopener nofollow">Comprar agora</a><a class="btn secondary" href="/">Ver todos os timbres</a></div>
 </div>
-<div class="visual"><img src="${imagePath}" alt="${html(name)} usado como referência visual do ${html(name)} IR" width="760" height="520"></div>
+<div class="visual"><img src="${imagePath}" alt="${html(name)} usado como referência visual do ${html(name)} IR" width="1280" height="720"></div>
 </section>
 <section class="section"><h2>IR para baixo pronto para pedaleiras compatíveis</h2>
 <p>${html(desc)}</p>
-<div class="facts"><div class="fact"><b>Formato</b><span>WAV 24-bit, 44,1 kHz e 48 kHz.</span></div><div class="fact"><b>Uso</b><span>Palco, estúdio, gravação e estudo.</span></div><div class="fact"><b>Entrega</b><span>Produto digital com entrega após a compra.</span></div></div>
+<div class="facts"><div class="fact"><b>Formatos</b><span>WAV 24-bit (44,1/48kHz), AM4Data (Tank-B) e NAM.</span></div><div class="fact"><b>Uso</b><span>Palco, estúdio, gravação e estudo.</span></div><div class="fact"><b>Entrega</b><span>Produto digital com entrega imediata após a compra.</span></div></div>
 </section>
-<section class="section"><h2>Compatibilidade com Pedaleiras e IR Loaders</h2><p>100% compatível com pedaleiras e equipamentos que aceitam carregamento de Impulse Response em WAV 24-bit (44,1 kHz e 48 kHz). Testado e aprovado em M-Vave Tank-B, Cuvave Baby Bass, Mooer (GE series, Radar), MK300, MK20, Zoom (B1 Four, B3n, MS-60B+), Headrush, Ampero Hotone, Line 6 (HX Stomp, Helix), Valeton GP-200, Boss e plugins em DAW (Reaper, Pro Tools). Confirme no manual do seu equipamento se ele possui IR Loader.</p></section>
-<section class="section"><h2>Para quem procura ${html(name)} IR para baixo</h2><p>Esta opção é voltada a baixistas que querem comparar o perfil descrito no catálogo — ${html(p.desc)} — com o próprio instrumento e com a cadeia que já usam. O resultado de um IR depende também do baixo, captadores, cordas, técnica, ganho, equalização e sistema de monitoração, por isso vale ouvir e comparar antes da compra.</p><p>O ${html(name)} IR é entregue como arquivo WAV 24-bit em 44,1 kHz e 48 kHz. Use a versão exigida pelo seu equipamento e mantenha o arquivo original guardado para poder testar ajustes diferentes sem perder a referência.</p></section>
+<section class="section"><h2>Compatibilidade com Pedaleiras e IR Loaders</h2><p>100% compatível com pedaleiras e equipamentos que aceitam carregamento de Impulse Response em WAV 24-bit (44,1 kHz e 48 kHz), além de AM4Data para Tank-B e modelos neurais NAM. Compatível com M-Vave Tank-B, MK300, MK20, Cuvave Baby Bass, Mooer GE150 / GE200 / GE250 / GE300 (e Mooer Radar), Headrush, Hotone Ampero, Zoom B6 / MS-60B+, Line 6 (HX Stomp, Helix), Valeton GP-200, Boss GT-1000 / GT-1000CORE / GX-100 e plugins em DAW (Reaper, Pro Tools). Confirme no manual do seu equipamento se ele possui IR Loader.</p></section>
+<section class="section"><h2>Para quem procura ${html(name)} IR para baixo</h2><p>Esta opção é voltada a baixistas que querem comparar o perfil descrito no catálogo — ${html(p.desc)} — com o próprio instrumento e com a cadeia que já usam. O resultado de um IR depende também do baixo, captadores, cordas, técnica, ganho, equalização e sistema de monitoração, por isso vale ouvir e comparar antes da compra.</p><p>O ${html(name)} IR é entregue em WAV 24-bit (44,1 kHz e 48 kHz), AM4Data (Tank-B) e NAM (Neural Amp Modeler). Use a versão exigida pelo seu equipamento e mantenha o arquivo original guardado para poder testar ajustes diferentes sem perder a referência.</p></section>
 <section class="section"><h2>Como testar ${html(name)} IR no seu setup</h2><p>Comece com o EQ da pedaleira o mais neutro possível e ajuste o ganho para não clipar a entrada ou a saída. Carregue o IR, compare com o bypass no mesmo volume e ouça principalmente definição do grave, presença dos médios, ataque e brilho. Essa comparação em volume semelhante evita escolher apenas porque uma opção ficou mais alta.</p><p>Para palco ou gravação, teste também no sistema que você realmente usa: fones, interface, monitor ou PA. Se o grave ficar excessivo ou o ataque sumir, faça pequenos ajustes de EQ depois de escolher o IR. A compatibilidade final sempre deve ser confirmada no manual do seu IR Loader.</p></section>
 ${audio ? `<section class="section">${audio}</section>` : ''}
 <section class="section"><h2>Como escolher seu IR de contrabaixo</h2><p>Compare o caráter de grave, médios, ataque e brilho com o som que você procura. Na TB-BASS IR você também pode testar opções usando o áudio do seu próprio baixo antes de decidir.</p><div class="actions"><a class="btn secondary" href="/ir-para-baixo/">Entender como funciona o IR para baixo</a><a class="btn primary" href="/#produtos">Comparar todos os IRs</a><a class="btn secondary" href="${instagramProfile}" target="_blank" rel="noopener">Ver @silasmarinhobx no Instagram</a></div></section>
@@ -192,7 +192,7 @@ const faq = {
   mainEntity:[
     {'@type':'Question',name:'O que é IR para baixo?',acceptedAnswer:{'@type':'Answer',text:'É um Impulse Response usado em pedaleiras e IR loaders compatíveis para reproduzir características de timbre em um arquivo de resposta ao impulso.'}},
     {'@type':'Question',name:'Como instalar o IR na pedaleira Tank-B ou Cuvave?',acceptedAnswer:{'@type':'Answer',text:'Conecte a pedaleira ao celular via Bluetooth pelo aplicativo M-EFCS ou ao computador via USB pelo CubeSuite, e carregue o arquivo .WAV de 24-bit no slot de IR.'}},
-    {'@type':'Question',name:'Qual formato dos IRs da TB-BASS IR?',acceptedAnswer:{'@type':'Answer',text:'Os arquivos são fornecidos em WAV 24-bit, com opções em 44,1 kHz e 48 kHz.'}},
+    {'@type':'Question',name:'Qual formato dos IRs da TB-BASS IR?',acceptedAnswer:{'@type':'Answer',text:'Os arquivos são fornecidos em WAV 24-bit (44,1 kHz e 48 kHz), AM4Data para Tank-B e NAM (Neural Amp Modeler).'}},
     {'@type':'Question',name:'Como saber se minha pedaleira aceita IR?',acceptedAnswer:{'@type':'Answer',text:'Confira no manual se o equipamento possui IR Loader ou suporte a carregamento de Impulse Response em WAV.'}}
   ]
 };
@@ -202,7 +202,7 @@ const hub = `<!doctype html>
 <html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${hubTitle}</title>
-<meta name="description" content="IR para baixo e contrabaixo em WAV 24-bit. Entenda como funciona o Impulse Response, confira compatibilidade e compare timbres TB-BASS IR.">
+<meta name="description" content="IR para baixo e contrabaixo em WAV 24-bit, AM4Data e NAM. Entenda como funciona o Impulse Response, confira compatibilidade e compare timbres TB-BASS IR.">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <link rel="canonical" href="${hubCanonical}">
 <meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:site_name" content="TB-BASS IR">
@@ -213,10 +213,10 @@ ${ga4Tag}
 </head><body><div class="wrap"><header class="top"><a class="brand" href="/">TB-BASS IR</a></header><main>
 <section class="hero"><div><span class="eyebrow">GUIA • IR PARA BAIXO</span><h1>IR para baixo: timbre de contrabaixo direto na pedaleira</h1><p class="lead">Impulse Response para contrabaixo é uma forma prática de levar características de timbre para equipamentos que aceitam IR Loader, sem depender de uma cadeia física completa em cada uso.</p><div class="actions"><a class="btn primary" href="#catalogo">Ver IRs disponíveis</a><a class="btn secondary" href="/#produtos">Ir para a loja</a></div></div><div class="visual"><img src="/bg-hero.jpg" alt="TB-BASS IR para baixo e contrabaixo" width="900" height="600"></div></section>
 <section class="section"><h2>O que é um Impulse Response para contrabaixo?</h2><p>Um IR, abreviação de Impulse Response, é um arquivo que registra uma resposta sonora e pode ser carregado em equipamentos compatíveis. No universo do baixo, ele pode ser usado para aproximar características de um timbre de referência dentro de uma pedaleira, processador ou software que tenha suporte a IR.</p><p>Na prática, o objetivo não é transformar fisicamente um instrumento em outro. O IR trabalha como parte da cadeia de processamento e o resultado final também depende do seu baixo, captadores, cordas, técnica, ganho, equalização e restante do equipamento.</p></section>
-<section class="section"><h2>Como usar IR no baixo</h2><p>Primeiro, confirme se sua pedaleira ou processador possui IR Loader. Depois, carregue o arquivo WAV na frequência de amostragem indicada pelo fabricante. Ajuste o nível de entrada e saída para evitar saturação indesejada e compare o resultado com o IR ligado e desligado. Pequenos ajustes de EQ podem ser necessários para casar o arquivo com seu instrumento e sistema.</p><p>Os IRs da TB-BASS IR são disponibilizados em WAV 24-bit, com versões em 44,1 kHz e 48 kHz. Entre os equipamentos que podem oferecer suporte a IR, dependendo do modelo, estão Mooer, Tank-B, MK300, MK20, Cuvave, Headrush, Ampero, Zoom, Line 6, Valeton e Hotone.</p></section>
+<section class="section"><h2>Como usar IR no baixo</h2><p>Primeiro, confirme se sua pedaleira ou processador possui IR Loader. Depois, carregue o arquivo WAV na frequência de amostragem indicada pelo fabricante. Ajuste o nível de entrada e saída para evitar saturação indesejada e compare o resultado com o IR ligado e desligado. Pequenos ajustes de EQ podem ser necessários para casar o arquivo com seu instrumento e sistema.</p><p>Os IRs da TB-BASS IR são disponibilizados em WAV 24-bit (44,1 kHz e 48 kHz), AM4Data (Tank-B) e NAM (Neural Amp Modeler). Entre os equipamentos que oferecem suporte a IR estão M-Vave Tank-B, MK300, MK20, Cuvave Baby Bass, Mooer GE150 / GE200 / GE250 / GE300, Headrush, Hotone Ampero, Zoom B6, Boss GT-1000 / GT-1000CORE / GX-100, Line 6 e Valeton.</p></section>
 <section class="section"><h2>Como escolher o IR certo</h2><p>Escolha pelo caráter que você quer acrescentar à cadeia: grave mais redondo, médios mais presentes, ataque rápido, brilho controlado, resposta hi-fi ou uma assinatura mais vintage. O catálogo abaixo separa cada IR em uma página própria, com descrição e acesso ao checkout. Na loja principal, você também encontra o recurso de teste com o áudio do seu próprio baixo para comparar opções.</p><div class="actions"><a class="btn secondary" href="${instagramProfile}" target="_blank" rel="noopener">Ver @silasmarinhobx no Instagram</a></div></section>
 <section class="section" id="catalogo"><h2>Catálogo de IR para baixo</h2><div class="grid">${cards}</div></section>
-<section class="section"><h2>Dúvidas sobre IR para contrabaixo</h2><h3>O que é IR para baixo?</h3><p>É um Impulse Response usado em pedaleiras e IR loaders compatíveis para reproduzir características de timbre por meio de um arquivo de resposta ao impulso.</p><h3>Qual é o formato?</h3><p>WAV 24-bit, com opções em 44,1 kHz e 48 kHz.</p><h3>Minha pedaleira funciona?</h3><p>Procure no manual do equipamento por “IR Loader”, “Impulse Response” ou “carregamento de IR em WAV”. A compatibilidade depende do modelo e do formato aceito pelo fabricante.</p></section>
+<section class="section"><h2>Dúvidas sobre IR para contrabaixo</h2><h3>O que é IR para baixo?</h3><p>É um Impulse Response usado em pedaleiras e IR loaders compatíveis para reproduzir características de timbre por meio de um arquivo de resposta ao impulso.</p><h3>Quais são os formatos?</h3><p>WAV 24-bit (44,1 kHz e 48 kHz), AM4Data (Tank-B) e NAM (Neural Amp Modeler).</p><h3>Minha pedaleira funciona?</h3><p>Procure no manual do equipamento por “IR Loader”, “Impulse Response” ou “carregamento de IR em WAV”. A compatibilidade depende do modelo e do formato aceito pelo fabricante.</p></section>
 </main><footer>© TB-BASS IR — Todos os direitos reservados.</footer></div></body></html>`;
 const hubDir = path.join(publicDir, 'ir-para-baixo');
 fs.mkdirSync(hubDir, {recursive:true});
@@ -236,6 +236,9 @@ const urls = [
   `${canonicalBase}/`,
   hubCanonical,
   `${canonicalBase}/como-instalar-ir-na-tank-b/`,
+  `${canonicalBase}/politica-de-devolucao/`,
+  `${canonicalBase}/politica-de-privacidade/`,
+  `${canonicalBase}/termos-de-uso/`,
   ...produtos.map(p => `${canonicalBase}/ir/${p.irId}/`)
 ];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>

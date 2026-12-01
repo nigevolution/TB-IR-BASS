@@ -148,7 +148,7 @@
         btn.addEventListener('click', () => state.toggleItem(irId));
 
         const footer = card.querySelector('.tb-card-footer');
-        const anchor = card.querySelector('.browser-ir-demo-btn') || card.querySelector('.buy-btn');
+        const anchor = card.querySelector('.buy-btn');
         if (anchor && anchor.parentNode) {
           anchor.insertAdjacentElement('afterend', btn);
         } else if (footer) {

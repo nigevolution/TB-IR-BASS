@@ -31,8 +31,7 @@ const produtos = [
     preco:49,
     link:"https://pay.cakto.com.br/p8ufknn_866145",
     desc:"Automação inteligente para REAPER criada para acelerar seu fluxo de trabalho. O TrackPilot organiza, adiciona e importa seus áudios diretamente nas tracks certas em poucos segundos. Após a compra, o acesso é enviado para o Gmail cadastrado na Cakto, com os arquivos disponibilizados via Google Drive para facilitar o download, a instalação e o uso.",
-    cupom:null,
-    video:"/videos/trackpilot.mp4"
+    cupom:null
   },
   {
     nome:"Fender Ultra 2 IR",
@@ -41,8 +40,7 @@ const produtos = [
     preco:59,
     link:"https://pay.cakto.com.br/checkout/w3x2i3r_700686",
     desc:"Timbre limpo, quente e equilibrado.",
-    audio:"/audio/fender-ultra-ii.mp3",
-    video:"/videos/fender-ultra-2.mp4"
+    audio:"/audio/fender-ultra-ii.mp3"
   },
   {
     nome:"Sadowsky Metroline IR",
@@ -51,8 +49,7 @@ const produtos = [
     preco:39,
     link:"https://pay.cakto.com.br/checkout/yaueq45_665688",
     desc:"Timbre clássico, suave e musical.",
-    audio:"/audio/sadowsky-metroline.mp3",
-    video:"/videos/sadowsky-metroline.mp4"
+    audio:"/audio/sadowsky-metroline.mp3"
   },
   {
     nome:"TRB JP2 IR",
@@ -61,8 +58,7 @@ const produtos = [
     preco:69,
     link:"https://pay.cakto.com.br/checkout/ebr74qa_733818",
     desc:"Assinatura japonesa moderna. Grave firme, ataque rápido e equilíbrio perfeito para palco e estúdio.",
-    audio:"/audio/trb-jp2.mp3",
-    video:"/videos/trb-jp2.mp4"
+    audio:"/audio/trb-jp2.mp3"
   },
   {
     nome:"Sadowsky M5 IR",
@@ -71,8 +67,7 @@ const produtos = [
     preco:69,
     link:"https://pay.cakto.com.br/checkout/36243of_698406",
     desc:"Grave cheio, médios polidos e definição premium.",
-    audio:"/audio/sadowsky-m5.mp3",
-    video:"/videos/sadowsky-m5.mp4"
+    audio:"/audio/sadowsky-m5.mp3"
   },
   {
     nome:"Bass Mods IR",
@@ -81,8 +76,7 @@ const produtos = [
     preco:59,
     link:"https://pay.cakto.com.br/checkout/rtuwa88_720263",
     desc:"Grave definido, ataque rápido e presença moderna.",
-    audio:"/audio/bass-mods.mp3",
-    video:"/videos/bass-mods.mp4"
+    audio:"/audio/bass-mods.mp3"
   },
   {
     nome:"MTD 535-24 IR",
@@ -90,9 +84,7 @@ const produtos = [
     preco:99,
     link:"https://pay.cakto.com.br/checkout/3bgf2sv_735157",
     desc:"Boutique luthier com dinâmica extrema e médios orgânicos.",
-    release:"2026-01-23T19:00:00",
-    audio:"/audio/mtd-535-24.mp3",
-    video:"/videos/mtd-535-24.mp4"
+    audio:"/audio/mtd-535-24.mp3"
   },
   {
     nome:"Music Man IR",
@@ -100,8 +92,7 @@ const produtos = [
     preco:59,
     link:"https://pay.cakto.com.br/checkout/n9ji2mm_700692",
     desc:"Punch agressivo, slap estalado e presença absurda.",
-    audio:"/audio/music-man.mp3",
-    video:"/videos/music-man.mp4"
+    audio:"/audio/music-man.mp3"
   },
   {
     nome:"Fodera IR",
@@ -109,8 +100,7 @@ const produtos = [
     preco:89,
     link:"https://pay.cakto.com.br/checkout/8pw23r3_733800",
     desc:"Referência absoluta em boutique bass. Grave profundo, médios tridimensionais e definição de estúdio.",
-    audio:"/audio/fodera.mp3",
-    video:"/videos/fodera-bass.mp4"
+    audio:"/audio/fodera.mp3"
   },
   {
     nome:"Fender 1978 IR",
@@ -118,9 +108,7 @@ const produtos = [
     preco:79,
     link:"https://pay.cakto.com.br/checkout/32m3hrx_1077776",
     desc:"Vintage de verdade: grave redondo e cheio, médios orgânicos e aquele brilho antigo que encaixa perfeito na mix — ideal pra groove, rock, funk e worship.",
-    release:"2026-03-15T19:00:00",
-    audio:"/audio/fender-1978.mp3",
-    video:"/videos/fender-1978.mp4"
+    audio:"/audio/fender-1978.mp3"
   },
   {
     nome:"G&L L-2500 Americano IR",
@@ -128,7 +116,7 @@ const produtos = [
     preco:49,
     link:"https://pay.cakto.com.br/checkout/egu872s_1077783",
     desc:"Americano com punch e presença: graves firmes, médios agressivos e definição absurda — perfeito pra slap, rock e som moderno sem embolar.",
-    audio:"/audio/gl-l2500.mp3",
+    audio:"/audio/gl-l2500.mp3"
   },
   {
     nome:"Kubicki Ex Factor IR",
@@ -164,9 +152,7 @@ const produtos = [
     preco:69,
     link:"https://pay.cakto.com.br/checkout/wgonjnx_723722",
     desc:"Boutique americano com punch absurdo, slap cristalino e médios vivos.",
-    audio:"/audio/lakland-sl-44-75.mp3",
-    video:"/videos/lakland-sl44-75.mp4",
-    release:"2026-01-13T19:00:00"
+    audio:"/audio/lakland-sl-44-75.mp3"
   },
   {
     nome:"Sadowsky NYC IR",
@@ -174,9 +160,7 @@ const produtos = [
     preco:69,
     link:"https://pay.cakto.com.br/checkout/3k2ofxi_750123",
     desc:"Flagship nova-iorquino com graves profundos e brilho cristalino.",
-    audio:"/audio/sadowsky-nyc.mp3",
-    video:"/videos/sadowsky-nyc.mp4",
-    release:"2026-01-20T12:00:00"
+    audio:"/audio/sadowsky-nyc.mp3"
   },
   {
     nome:"Swing Guitars Jazz Deluxe IR",
@@ -184,9 +168,7 @@ const produtos = [
     preco:89,
     link:"https://pay.cakto.com.br/checkout/3ff2d5r_750130",
     desc:"Timbre vintage com personalidade. Graves macios, médios encorpados e dinâmica musical perfeita para grooves, jazz, soul e bases orgânicas.",
-    release:"2026-02-02T19:00:00",
-    audio:"/audio/swing-guitars-jazz-deluxe.mp3",
-    video:"/videos/swing-guitars-jazz-deluxe.mp4"
+    audio:"/audio/swing-guitars-jazz-deluxe.mp3"
   },
   {
     nome:"Mayones Jabba 5 IR",
@@ -194,9 +176,7 @@ const produtos = [
     preco:99,
     link:"https://pay.cakto.com.br/checkout/388nbge_735148",
     desc:"Flagship europeu com profundidade e definição profissional.",
-    release:"2026-01-23T19:00:00",
-    audio:"/audio/mayones-jabba-5.mp3",
-    video:"/videos/mayones-jabba.mp4"
+    audio:"/audio/mayones-jabba-5.mp3"
   },
   {
     nome:"Warwick Corvette IR",
@@ -204,8 +184,7 @@ const produtos = [
     preco:79,
     link:"https://pay.cakto.com.br/checkout/3frq3qm_719724",
     desc:"Médio encorpado e ataque metálico.",
-    audio:"/audio/warwick-corvette.mp3",
-    video:"/videos/warwick-proseries-corvette.mp4"
+    audio:"/audio/warwick-corvette.mp3"
   },
   {
     nome:"Ken Smith IR",
@@ -213,8 +192,7 @@ const produtos = [
     preco:79,
     link:"https://pay.cakto.com.br/checkout/zy8esjf_719715",
     desc:"Resposta hi-fi, ultra definição e sustain perfeito.",
-    audio:"/audio/ken-smith.mp3",
-    video:"/videos/ken-smith.mp4"
+    audio:"/audio/ken-smith.mp3"
   }
 ];
 
@@ -224,10 +202,10 @@ const grid = document.getElementById("produtos");
 const combos = [
   {
     id: "combo-bf-1-fender-ultra-sadowsky",
-    nome: "Combo Black Friday 1 — Fender Ultra + Sadowsky",
+    nome: "Combo Black Friday 1 — Fender Ultra 2 IR + Sadowsky Metroline",
     badge: "🔥 40% OFF • BLACK FRIDAY",
-    desc: "A versatilidade moderna do Fender American Ultra combinada à suavidade do Sadowsky Metroline.",
-    itens: ["Fender American Ultra", "Sadowsky Metroline"],
+    desc: "A versatilidade moderna do Fender Ultra 2 IR combinada à suavidade do Sadowsky Metroline.",
+    itens: ["Fender Ultra 2 IR", "Sadowsky Metroline"],
     precoDe: 98.00,
     precoPor: 58.80,
     economia: 39.20,
@@ -618,7 +596,6 @@ function getDiscountText(nome, pct){
       margin-right:auto;
     }
 
-    .trackpilot-feature .video-btn,
     .trackpilot-feature .buy-btn{
       margin:10px 8px;
       transform:scale(1.04);
@@ -803,26 +780,6 @@ function getDiscountText(nome, pct){
     }
 
 
-    .try-ir-btn{
-      border:none;
-      border-radius:18px;
-      padding:14px 28px;
-      background:linear-gradient(135deg,#1fd38a,#0ea96b);
-      color:#06130d;
-      font-weight:900;
-      box-shadow:0 0 25px rgba(31,211,138,.38);
-      cursor:pointer;
-      margin:6px 0;
-    }
-    .try-ir-btn:hover{filter:brightness(1.08)}
-    .ir-test-support-note{
-      max-width:420px;
-      margin:2px auto 10px;
-      font-size:12px;
-      line-height:1.45;
-      color:rgba(255,255,255,.72);
-    }
-    .ir-test-support-note strong{color:#fff}
     #irTestModal{position:fixed;inset:0;display:none;z-index:999999}
     #irTestModal.open{display:block}
     #irTestModal .ir-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.76)}
@@ -993,127 +950,7 @@ function getDiscountText(nome, pct){
   document.head.appendChild(css);
 })();
 
-/* ================== ÁUDIO ================== */
-function stopAllAudios(){
-  document.querySelectorAll("audio").forEach(a=>{
-    a.pause();
-    a.currentTime = 0;
-  });
-
-  document.querySelectorAll(".preview-btn").forEach(b=>{
-    b.classList.remove("playing");
-    b.innerText = "▶ Preview 30s";
-  });
-}
-
-/* ================== MODAL DE VÍDEO ================== */
-function ensureVideoModal(){
-  if (document.getElementById("videoModal")) return;
-
-  const modal = document.createElement("div");
-  modal.id = "videoModal";
-  modal.innerHTML = `
-    <div class="vm-backdrop"></div>
-    <div class="vm-card" role="dialog" aria-modal="true">
-      <button class="vm-close" aria-label="Fechar">✕</button>
-      <video class="vm-video" controls playsinline preload="metadata"></video>
-    </div>
-  `;
-  document.body.appendChild(modal);
-
-  const v = modal.querySelector(".vm-video");
-
-  const close = () => {
-    modal.classList.remove("open");
-    v.pause();
-    v.removeAttribute("src");
-    v.load();
-  };
-
-  modal.querySelector(".vm-backdrop").addEventListener("click", close);
-  modal.querySelector(".vm-close").addEventListener("click", close);
-
-  document.addEventListener("keydown", e=>{
-    if(e.key === "Escape") close();
-  });
-
-  v.addEventListener("ended", close);
-
-  const css = document.createElement("style");
-  css.innerHTML = `
-    #videoModal{position:fixed;inset:0;display:none;z-index:999999}
-    #videoModal.open{display:block}
-    #videoModal .vm-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.72)}
-    #videoModal .vm-card{
-      position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-      width:min(920px,92vw);
-      max-height:90vh;
-      background:rgba(10,10,10,.92);
-      border-radius:18px;
-      padding:14px;
-      box-shadow:0 30px 90px rgba(0,0,0,.8);
-      overflow:hidden;
-    }
-    #videoModal .vm-close{
-      position:absolute;right:10px;top:8px;border:none;cursor:pointer;
-      width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.10);
-      color:#fff;font-size:18px;z-index:2
-    }
-    #videoModal .vm-video{
-      width:100%;
-      height:auto;
-      max-height:78vh;
-      object-fit:contain;
-      border-radius:14px;
-      outline:none;
-      background:#000;
-    }
-    .video-btn{
-      display:none !important;
-      border:none;border-radius:18px;
-      padding:14px 28px;
-      background:linear-gradient(135deg,#ff9a3c,#ff7a00);
-      font-weight:bold;
-      box-shadow:0 0 25px rgba(255,154,60,.6);
-      cursor:pointer;
-      margin:6px 0;
-    }
-    @media (max-width:768px){
-      #videoModal .vm-card{
-        left:0;top:0;transform:none;
-        width:100vw;height:100vh;max-height:none;
-        border-radius:0;
-        padding:0;
-        background:#000;
-        box-shadow:none;
-      }
-      #videoModal .vm-close{
-        right:14px;top:14px;
-        width:42px;height:42px;border-radius:14px;
-        background:rgba(255,255,255,.14);
-        backdrop-filter:blur(6px);
-      }
-      #videoModal .vm-video{
-        width:100vw;height:100vh;max-height:none;
-        border-radius:0;
-        object-fit:contain;
-      }
-      #videoModal .vm-backdrop{background:#000}
-    }
-  `;
-  document.head.appendChild(css);
-}
-
-function openVideo(url){
-  ensureVideoModal();
-
-  const modal = document.getElementById("videoModal");
-  const v = modal.querySelector(".vm-video");
-
-  v.src = url;
-  modal.classList.add("open");
-  v.play().catch(()=>{});
-}
+/* ================== MODAL ÚNICO DE TESTE GRÁTIS NO WHATSAPP ================== */
 
 
 /* ================== TESTE DE TIMBRE COM CLOUD RUN ================== */
@@ -1415,19 +1252,135 @@ function ensureIRTestModal(){
   });
 }
 
+function ensureIRWhatsAppTestDialog(){
+  let dialog = document.getElementById("irWhatsAppTestDialog");
+  if(!dialog){
+    dialog = document.createElement("dialog");
+    dialog.id = "irWhatsAppTestDialog";
+    dialog.className = "tb-wa-test-dialog";
+    dialog.setAttribute("closedby", "any");
+    dialog.setAttribute("aria-labelledby", "irWaModalTitle");
+    dialog.innerHTML = `
+      <div class="tb-wa-test-head">
+        <div>
+          <span class="tb-wa-test-kicker">Teste Gratuito no WhatsApp</span>
+          <h2 id="irWaModalTitle">Enviar áudio do seu baixo</h2>
+        </div>
+        <button type="button" id="irWaCloseBtn" class="tb-wa-test-close" autofocus aria-label="Fechar janela de teste">✕</button>
+      </div>
+      <div class="tb-wa-test-body">
+        <p class="tb-wa-test-selected">IR selecionado: <strong id="irWaProductName">TB-BASS IR</strong></p>
+        <div class="tb-wa-test-alert">
+          <strong>Importante:</strong> no WhatsApp, toque no clipe 📎 → <strong>Documento</strong> e selecione o arquivo WAV/gravação seca do seu baixo. Não envie como áudio/mídia, para preservar a qualidade original.
+        </div>
+        <div class="tb-wa-test-msg-box">
+          <span class="tb-wa-test-msg-label">Mensagem pré-preenchida com seu IR:</span>
+          <p id="irWaMessageText" class="tb-wa-test-msg-text"></p>
+          <button type="button" id="irWaCopyBtn" class="tb-wa-copy-btn">Copiar mensagem com o nome do IR</button>
+        </div>
+        <a id="irWaDirectLink" class="tb-whatsapp-direct tb-wa-go-btn" href="https://wa.me/message/3QND546Y75L3M1" target="_blank" rel="noopener noreferrer">Abrir WhatsApp e enviar áudio</a>
+      </div>
+    `;
+    document.body.appendChild(dialog);
+  }
+
+  if(!dialog.dataset.bound){
+    dialog.dataset.bound = "1";
+    const closeBtn = dialog.querySelector("#irWaCloseBtn");
+    const copyBtn = dialog.querySelector("#irWaCopyBtn");
+    const goBtn = dialog.querySelector("#irWaDirectLink");
+    const msgEl = dialog.querySelector("#irWaMessageText");
+
+    if(closeBtn){
+      closeBtn.addEventListener("click", () => dialog.close());
+    }
+    dialog.addEventListener("close", () => {
+      dialog.returnValue = "";
+      if(copyBtn) copyBtn.textContent = "Copiar mensagem com o nome do IR";
+    });
+    if(!("closedBy" in HTMLDialogElement.prototype)){
+      const isOutside = (e) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      dialog.addEventListener("pointerdown", (e) => { pressedOutside = isOutside(e); });
+      dialog.addEventListener("pointerup", (e) => {
+        if(pressedOutside && isOutside(e)) dialog.close();
+      });
+    }
+    if(copyBtn && msgEl){
+      copyBtn.addEventListener("click", async () => {
+        try{
+          if(navigator.clipboard && navigator.clipboard.writeText){
+            await navigator.clipboard.writeText(msgEl.textContent || "");
+          }
+          copyBtn.textContent = "✓ Mensagem copiada!";
+        }catch(_){
+          copyBtn.textContent = "Selecione e copie a mensagem acima";
+        }
+      });
+    }
+    if(goBtn && msgEl){
+      goBtn.addEventListener("click", () => {
+        try{
+          if(navigator.clipboard && navigator.clipboard.writeText){
+            navigator.clipboard.writeText(msgEl.textContent || "").catch(()=>{});
+          }
+        }catch(_){}
+        const pid = dialog.dataset.productId || "";
+        const analyticsProduct = getAnalyticsProductById(pid);
+        trackGA4ProductEvent("ir_test_whatsapp_open", analyticsProduct, {
+          support_contact: "whatsapp_business"
+        });
+        trackGA4ProductEvent("generate_lead", analyticsProduct, {
+          support_contact: "whatsapp_business",
+          method: "whatsapp"
+        });
+      });
+    }
+  }
+  return dialog;
+}
+
 function openIRTestSupport(productId, productName){
-  const url = "https://wa.me/message/3QND546Y75L3M1";
+  const dialog = ensureIRWhatsAppTestDialog();
+  const cleanName = String(productName || "").trim();
+  const hasSpecificIR = Boolean(productId && cleanName);
+
+  dialog.dataset.productId = productId || "";
+  dialog.dataset.productName = cleanName || "Catálogo TB-BASS IR";
+
+  const productEl = dialog.querySelector("#irWaProductName");
+  const msgEl = dialog.querySelector("#irWaMessageText");
+  const copyBtn = dialog.querySelector("#irWaCopyBtn");
+
+  if(productEl){
+    productEl.textContent = hasSpecificIR ? cleanName : "Escolha qualquer IR do catálogo no WhatsApp";
+  }
+  if(msgEl){
+    msgEl.textContent = hasSpecificIR
+      ? `Olá! Quero testar grátis o IR ${cleanName} enviando o áudio seco do meu baixo como Documento.`
+      : "Olá! Quero testar grátis os IRs TB-BASS IR enviando o áudio seco do meu baixo como Documento.";
+  }
+  if(copyBtn){
+    copyBtn.textContent = "Copiar mensagem com o nome do IR";
+  }
 
   const analyticsProduct = getAnalyticsProductById(productId);
-  trackGA4ProductEvent("ir_test_whatsapp_open", analyticsProduct, {
+  trackGA4ProductEvent("ir_test_modal_open", analyticsProduct, {
     support_contact: "whatsapp_business"
   });
-  trackGA4ProductEvent("generate_lead", analyticsProduct, {
-    support_contact: "whatsapp_business",
-    method: "whatsapp"
-  });
 
-  window.open(url, "_blank", "noopener,noreferrer");
+  if(!dialog.open && typeof dialog.showModal === "function"){
+    dialog.showModal();
+  }else if(!dialog.open){
+    dialog.setAttribute("open", "");
+  }
+}
+
+if(typeof window !== "undefined"){
+  window.openIRTestSupport = openIRTestSupport;
 }
 
 function openIRTest(productId, productName){
@@ -1846,6 +1799,9 @@ if(grid){
     card.className = isTrackPilotName(p.nome)
       ? "card trackpilot-feature"
       : "card tb-product-card";
+    if(p.irId){
+      card.id = `card-${p.irId}`;
+    }
     if(!isTrackPilotName(p.nome)){
       card.setAttribute("data-tone-profile", toneProfileForProduct(p.nome));
     }
@@ -1877,17 +1833,14 @@ if(grid){
         <p class="tb-card-desc">${p.desc}</p>
         ${p.irId ? `<div class="tb-card-specs">
           <span class="tb-spec-chip">WAV 24-bit</span>
-          <span class="tb-spec-chip">44.1 / 48kHz</span>
+          <span class="tb-spec-chip">AM4Data (Tank-B)</span>
+          <span class="tb-spec-chip">NAM</span>
           <span class="tb-spec-chip">Entrega imediata</span>
         </div>` : ""}
         ${p.cupom ? `<div class="coupon-badge">Cupom: ${p.cupom}</div>` : ``}
         ${p.status ? `<div class="status">${p.status}</div>` : ``}
       </div>
     `;
-
-    if(p.video){
-      html += `<button class="video-btn" data-video="${p.video}">▶ Ver vídeo</button>`;
-    }
 
     let priceHtml = "";
     if(precoFinal != null && !p.release){
@@ -1913,23 +1866,6 @@ if(grid){
     html += `<div class="tb-card-footer">`;
     html += priceHtml;
 
-    const enableAudioPreview = false;
-    if(enableAudioPreview && p.audio){
-      html += `
-        <div class="audio-wrap" style="display:none">
-          <audio preload="none" src="${p.audio}"></audio>
-          <button class="preview-btn">▶ Preview 30s</button>
-        </div>
-      `;
-    }
-
-    if(p.irId){
-      html += `
-        <button class="try-ir-btn" data-ir-id="${p.irId}" data-ir-name="${p.nome}">🎸 Testar meu baixo grátis</button>
-        <div class="ir-test-support-note"><strong>Importante:</strong> no WhatsApp, toque no clipe 📎 → <strong>Documento</strong> e selecione seu arquivo de áudio. Não envie como áudio/mídia, para preservar a qualidade original.</div>
-      `;
-    }
-
     if(showBuy && p.link && !p.release){
       const buyLabel = getBuyButtonLabel(p.nome);
       if(isTrackPilotName(p.nome)){
@@ -1937,6 +1873,12 @@ if(grid){
       }else{
         html += `<button class="buy-btn" onclick="openTrackedCheckout(&quot;${p.link}&quot;, &quot;${analyticsItem.item_id}&quot;)">${buyLabel}</button>`;
       }
+    }
+
+    if(p.irId){
+      html += `
+        <button type="button" class="try-ir-btn" data-ir-id="${p.irId}" data-ir-name="${p.nome}">🎸 Testar meu baixo grátis</button>
+      `;
     }
 
     if(p.release){
@@ -1957,51 +1899,13 @@ if(grid){
     html += `</div>`;
 
     card.innerHTML = html;
-    // Local preview: real instrument photography for identifiable IR/model cards.
-    const instrumentLabel = String(p.nome || p.name || p.title || p.slug || p.descricao || p.description || "").toLowerCase();
-    let instrumentPhoto = "";
-    let instrumentAlt = String(p.nome || "Instrumento do IR").replace(/ IR$/i, " bass");
-    const exactPhotoMap = [
-      [/bass mods/, "/assets/instruments/isolated-v1/bass-mods.png?v=20260819a"],
-      [/fender 1978/, "/assets/instruments/isolated-v1/fender-1978.png"],
-      [/fender ultra 2|ultra ii/, "/assets/instruments/isolated-v1/fender-ultra-2.png"],
-      [/music\s*man|sting\s*ray|stingray/, "/assets/instruments/isolated-v1/music-man.png"],
-      [/g&l|l-2500/, "/assets/instruments/isolated-v1/gl-l2500.png"],
-      [/kubicki ex factor|ex factor/, "/assets/instruments/isolated-v1/kubicki-ex-factor.png"],
-      [/fender american elite|fender elite 2018/, "/assets/instruments/isolated-v1/fender-american-elite-2018.png"],
-      [/fodera elite dlx/, "/assets/instruments/isolated-v1/fodera-elite-dlx.png"],
-      [/mtd kingston zx|kingston zx/, "/assets/instruments/isolated-v1/mtd-kingston-zx.png"],
-      [/sadowsky m5/, "/assets/instruments/isolated-v1/sadowsky-m5.png?v=20260819a"],
-      [/sadowsky metroline/, "/assets/instruments/isolated-v1/sadowsky-metroline.png"],
-      [/lakland/, "/assets/instruments/isolated-v1/lakland-ss44-75.png"],
-      [/sadowsky nyc/, "/assets/instruments/isolated-v1/sadowsky-nyc.png"],
-      [/fodera/, "/assets/instruments/isolated-v1/fodera.png"],
-      [/swing guitars|swing/, "/assets/instruments/isolated-v1/swing-jazz-deluxe.png"],
-      [/trb jp2|yamaha trb/, "/assets/instruments/isolated-v1/yamaha-trb-jp2.png"],
-      [/mayones|jabba/, "/assets/instruments/isolated-v1/mayones-jabba-5.png?v=20260819a"],
-      [/mtd|535-24/, "/assets/instruments/isolated-v1/mtd-535-24.png"],
-      [/warwick|corvette/, "/assets/instruments/isolated-v1/warwick-corvette.png"],
-      [/ken smith/, "/assets/instruments/isolated-v1/ken-smith.png"],
-    ];
-    for (const [pattern, src] of exactPhotoMap) { if (pattern.test(instrumentLabel)) { instrumentPhoto = src; break; } }
-    if (instrumentPhoto) {
-      const scaleClassByAsset = {
-        "/assets/instruments/isolated-v1/fender-ultra-2.png": "tb-fit-fender-ultra-1958",
-        "/assets/instruments/isolated-v1/music-man.png": "tb-fit-music-man",
-        "/assets/instruments/isolated-v1/gl-l2500.png": "tb-scale-gl-l2500",
-        "/assets/instruments/isolated-v1/sadowsky-m5.png": "tb-scale-sadowsky-m5",
-        "/assets/instruments/isolated-v1/sadowsky-metroline.png": "tb-scale-sadowsky-metroline",
-        "/assets/instruments/isolated-v1/lakland-ss44-75.png": "tb-fit-lakland-ss44-75",
-        "/assets/instruments/isolated-v1/sadowsky-nyc.png": "tb-fit-sadowsky-nyc",
-        "/assets/instruments/isolated-v1/fodera.png": "tb-fit-fodera",
-        "/assets/instruments/isolated-v1/swing-jazz-deluxe.png": "tb-scale-swing-jazz-deluxe",
-        "/assets/instruments/isolated-v1/yamaha-trb-jp2.png": "tb-scale-yamaha-trb-jp2",
-        "/assets/instruments/isolated-v1/mtd-535-24.png": "tb-fit-mtd-535-24",
-        "/assets/instruments/isolated-v1/ken-smith.png": "tb-scale-ken-smith"
-      };
-      const instrumentPhotoPath = instrumentPhoto.split("?", 1)[0];
-      const instrumentScaleClass = scaleClassByAsset[instrumentPhotoPath] || "";
-      card.insertAdjacentHTML("afterbegin", `<div class="tb-instrument-photo ${instrumentScaleClass}"><img src="${instrumentPhoto}" alt="${instrumentAlt}" loading="lazy" decoding="async" onerror="this.closest('.tb-instrument-photo').style.display='none'"></div>`);
+    if (p.irId) {
+      const instrumentAlt = String(p.nome || "Instrumento do IR").replace(/ IR$/i, " bass");
+      const instrumentPhoto = `/assets/instruments/studio-v2/${p.irId}.jpg`;
+      card.insertAdjacentHTML(
+        "afterbegin",
+        `<div class="tb-instrument-photo"><img src="${instrumentPhoto}" alt="${instrumentAlt}" width="1280" height="720" loading="lazy" decoding="async" onerror="this.closest('.tb-instrument-photo').style.display='none'"></div>`
+      );
     }
 
     grid.appendChild(card);
@@ -2011,51 +1915,11 @@ if(grid){
       window.TBBrowserIRDemo.attachToCard({ card, product: p });
     }
 
-    const videoBtn = card.querySelector(".video-btn");
-    if(videoBtn){
-      videoBtn.addEventListener("click",()=>{
-        openVideo(videoBtn.getAttribute("data-video"));
-      });
-    }
-
     const tryBtn = card.querySelector(".try-ir-btn");
     if(tryBtn){
       tryBtn.addEventListener("click",()=>{
         openIRTestSupport(tryBtn.dataset.irId, tryBtn.dataset.irName);
       });
-    }
-
-
-    if(p.audio){
-      const audio = card.querySelector("audio");
-      const btn = card.querySelector(".preview-btn");
-
-      if(audio && btn){
-        btn.addEventListener("click",()=>{
-          if(!audio.paused){
-            audio.pause();
-            audio.currentTime = 0;
-            btn.classList.remove("playing");
-            btn.innerText = "▶ Preview 30s";
-            return;
-          }
-
-          stopAllAudios();
-          audio.currentTime = 0;
-          audio.play();
-          btn.classList.add("playing");
-          btn.innerText = "⏸ Tocando…";
-        });
-
-        audio.addEventListener("timeupdate",()=>{
-          if(audio.currentTime >= 30){
-            audio.pause();
-            audio.currentTime = 0;
-            btn.classList.remove("playing");
-            btn.innerText = "▶ Preview 30s";
-          }
-        });
-      }
     }
   });
 
