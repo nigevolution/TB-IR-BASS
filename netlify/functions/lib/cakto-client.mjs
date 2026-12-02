@@ -176,7 +176,13 @@ export async function fetchCaktoOrder(token, orderId, fetchFn = fetch) {
 }
 
 export async function enrollEmailInMemberArea(token, memberAreaId, email, fetchFn = fetch) {
-  return caktoRequest(`/members/areas/${encodeURIComponent(memberAreaId)}/enrollments/import/`, {
+  const resolvedAreaId = typeof memberAreaId === 'string'
+    ? memberAreaId.trim()
+    : String(memberAreaId?.memberAreaId || '').trim();
+  if (!resolvedAreaId) {
+    throw new Error('memberAreaId is required');
+  }
+  return caktoRequest(`/members/areas/${encodeURIComponent(resolvedAreaId)}/enrollments/import/`, {
     method: 'POST',
     token,
     body: { items: [{ email }] }

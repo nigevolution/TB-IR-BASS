@@ -336,6 +336,15 @@ test('processCaktoWebhookEvent sobrevive a erro do Postgres e matricula via offe
 
   assert.equal(res.statusCode, 200);
   assert.equal(enrollments.length, 4);
+  assert.deepEqual(
+    enrollments.map((e) => e.areaId),
+    [
+      'ae33689f-0afd-4f37-9e85-f6e19a56127e',
+      '0c617f73-0af3-476c-97a1-7d07e2f9027d',
+      'bf071e2f-b81a-4e3f-b6f3-e812fe5df56b',
+      'fea580a0-9c08-4719-a51a-7f269fdfcb51'
+    ]
+  );
   assert.deepEqual(enrollments.map((e) => e.email), [
     'phmcz2019@gmail.com',
     'phmcz2019@gmail.com',

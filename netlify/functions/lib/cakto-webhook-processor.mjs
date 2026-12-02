@@ -112,7 +112,9 @@ function resolveAreaIds(irIds, memberMapOverride) {
   if (memberMapOverride && typeof memberMapOverride === 'object') {
     return [...new Set(irIds.map((id) => memberMapOverride[id]).filter(Boolean))];
   }
-  return resolveMemberAreasForIrIds(irIds);
+  return resolveMemberAreasForIrIds(irIds)
+    .map((entry) => (typeof entry === 'string' ? entry : entry?.memberAreaId))
+    .filter(Boolean);
 }
 
 function extractOfferIdFromUrl(rawUrl) {
