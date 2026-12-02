@@ -389,5 +389,5 @@ test('processCaktoWebhookEvent retorna 502 quando todas as matrículas V3 falham
   });
 
   assert.equal(res.statusCode, 502);
-  assert.equal(res.body, 'cakto_enrollment_failed');
+  assert.match(res.body, /^cakto_enrollment_failed: Cakto API 503/);
 });

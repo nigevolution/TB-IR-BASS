@@ -30,7 +30,8 @@ export default async function caktoWebhook(req) {
   const method = String(req?.method || "POST").toUpperCase()
   const responseHeaders = {
     "content-type": "text/plain; charset=utf-8",
-    "x-fn-runtime": "v2"
+    "x-fn-runtime": "v2",
+    "x-fn-rev": "enroll-diag-1"
   }
   if (method !== "POST") {
     return new Response("ok", { status: 200, headers: responseHeaders })

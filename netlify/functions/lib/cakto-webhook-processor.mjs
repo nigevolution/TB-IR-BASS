@@ -358,7 +358,12 @@ export async function processCaktoWebhookEvent(event = {}, deps = {}) {
           console.error('Webhook claim release failed', { orderId: canonicalOrderId, message: err?.message || 'unknown' });
         }
       }
-      return { statusCode: 502, body: 'cakto_enrollment_failed' };
+      const reason = enrollmentErrors.map((e) => e.message).filter(Boolean).join(' | ').slice(0, 300);
+      console.error('Webhook V3 enrollment failed', { orderId: canonicalOrderId, reason });
+      return {
+        statusCode: 502,
+        body: reason ? `cakto_enrollment_failed: ${reason}` : 'cakto_enrollment_failed'
+      };
     }
 
     const resolvedItems = buildResolvedItems(irIds, order);
