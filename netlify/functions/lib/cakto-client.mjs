@@ -56,7 +56,10 @@ async function caktoRequest(path, { method = 'GET', token, body }, fetchFn = fet
   const res = await fetchFn(`${CAKTO_API_BASE}${path}`, init);
   if (!res.ok) {
     const snippet = (await res.text().catch(() => '')).slice(0, 240);
-    throw new Error(`Cakto ${method} ${path} failed (${res.status}): ${snippet}`);
+    const err = new Error(`Cakto ${method} ${path} failed (${res.status}): ${snippet}`);
+    err.status = res.status;
+    err.bodySnippet = snippet;
+    throw err;
   }
   return res.status === 204 ? null : res.json();
 }
@@ -175,6 +178,57 @@ export async function fetchCaktoOrder(token, orderId, fetchFn = fetch) {
   return caktoRequest(`/orders/${encodeURIComponent(orderId)}/`, { method: 'GET', token }, fetchFn);
 }
 
+const DEFAULT_ACCESS_PLAN_TTL_MS = 10 * 60 * 1000;
+const defaultAccessPlanCache = new Map();
+
+export function clearDefaultAccessPlanCache() {
+  defaultAccessPlanCache.clear();
+}
+
+export async function resolveDefaultAccessPlanId(
+  token,
+  areaId,
+  fetchFn = fetch,
+  { forceRefresh = false } = {}
+) {
+  const now = Date.now();
+  const cached = defaultAccessPlanCache.get(areaId);
+  if (!forceRefresh && cached && cached.expiresAt > now) {
+    return { planId: cached.planId, fromCache: true };
+  }
+
+  const data = await caktoRequest(`/members/areas/${encodeURIComponent(areaId)}/access-plans/`, {
+    token
+  }, fetchFn);
+  const plans = Array.isArray(data?.results) ? data.results : (Array.isArray(data) ? data : []);
+  const activeDefault = plans.find((plan) => plan?.is_default && plan?.status === 'active')
+    || plans.find((plan) => plan?.status === 'active');
+
+  if (!activeDefault?.id) {
+    throw new Error(`No active access plan found for member area ${areaId}`);
+  }
+
+  const planId = String(activeDefault.id).trim();
+  defaultAccessPlanCache.set(areaId, {
+    planId,
+    expiresAt: now + DEFAULT_ACCESS_PLAN_TTL_MS
+  });
+  return { planId, fromCache: false };
+}
+
+async function findExistingMemberInvitation(token, areaId, email, fetchFn = fetch) {
+  const targetLower = email.toLowerCase();
+  const query = `?search=${encodeURIComponent(email)}&status=active,accepted`;
+  const data = await caktoRequest(`/members/areas/${encodeURIComponent(areaId)}/invitations/${query}`, {
+    token
+  }, fetchFn);
+  const results = Array.isArray(data?.results) ? data.results : [];
+  return results.find((inv) => {
+    const invEmail = String(inv?.email || '').trim().toLowerCase();
+    return invEmail === targetLower && (inv?.status === 'active' || inv?.status === 'accepted');
+  }) || null;
+}
+
 export async function enrollEmailInMemberArea(token, memberAreaId, email, fetchFn = fetch) {
   const resolvedAreaId = typeof memberAreaId === 'string'
     ? memberAreaId.trim()
@@ -182,9 +236,41 @@ export async function enrollEmailInMemberArea(token, memberAreaId, email, fetchF
   if (!resolvedAreaId) {
     throw new Error('memberAreaId is required');
   }
-  return caktoRequest(`/members/areas/${encodeURIComponent(resolvedAreaId)}/enrollments/import/`, {
-    method: 'POST',
-    token,
-    body: { items: [{ email }] }
-  }, fetchFn);
+  const targetEmail = String(email || '').trim();
+  if (!targetEmail) {
+    throw new Error('email is required');
+  }
+
+  const { planId, fromCache } = await resolveDefaultAccessPlanId(token, resolvedAreaId, fetchFn);
+  const invitePath = `/members/areas/${encodeURIComponent(resolvedAreaId)}/invitations/`;
+
+  try {
+    return await caktoRequest(invitePath, {
+      method: 'POST',
+      token,
+      body: { email: targetEmail, access_plan: planId }
+    }, fetchFn);
+  } catch (err) {
+    if (err?.status !== 400) throw err;
+
+    const existing = await findExistingMemberInvitation(token, resolvedAreaId, targetEmail, fetchFn)
+      .catch(() => null);
+    if (existing) {
+      return { ...existing, alreadyExists: true };
+    }
+
+    if (fromCache) {
+      defaultAccessPlanCache.delete(resolvedAreaId);
+      const refreshed = await resolveDefaultAccessPlanId(token, resolvedAreaId, fetchFn, { forceRefresh: true });
+      if (refreshed.planId !== planId) {
+        return caktoRequest(invitePath, {
+          method: 'POST',
+          token,
+          body: { email: targetEmail, access_plan: refreshed.planId }
+        }, fetchFn);
+      }
+    }
+
+    throw err;
+  }
 }

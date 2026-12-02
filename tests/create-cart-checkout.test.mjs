@@ -239,8 +239,13 @@ test('cakto-client executa OAuth token, createCaktoDynamicProduct, fetchCaktoOrd
       if (String(url).includes('/orders/ord-1/')) {
         return new Response(JSON.stringify({ id: 'ord-1', status: 'paid' }), { status: 200 });
       }
-      if (String(url).includes('/members/areas/area-v3/enrollments/import/')) {
-        return new Response(JSON.stringify({ id: 'imp-1', status: 'completed' }), { status: 200 });
+      if (String(url).includes('/members/areas/area-v3/access-plans/')) {
+        return new Response(JSON.stringify({
+          results: [{ id: 'plan-vitalicio-v3', name: 'Vitalício', is_default: true, status: 'active' }]
+        }), { status: 200 });
+      }
+      if (String(url).includes('/members/areas/area-v3/invitations/')) {
+        return new Response(JSON.stringify({ id: 'inv-1', status: 'active' }), { status: 201 });
       }
       return new Response('not_found', { status: 404 });
     };
@@ -269,9 +274,12 @@ test('cakto-client executa OAuth token, createCaktoDynamicProduct, fetchCaktoOrd
     assert.equal(order.status, 'paid');
 
     const imp = await cakto.enrollEmailInMemberArea(tok, 'area-v3', 'buyer@tbbassir.com.br', mockFetch);
-    assert.equal(imp.status, 'completed');
-    const enrollCall = calls.find((c) => c.url.includes('/enrollments/import/'));
-    assert.deepEqual(JSON.parse(enrollCall.body), { items: [{ email: 'buyer@tbbassir.com.br' }] });
+    assert.equal(imp.status, 'active');
+    const enrollCall = calls.find((c) => c.url.includes('/invitations/'));
+    assert.deepEqual(JSON.parse(enrollCall.body), {
+      email: 'buyer@tbbassir.com.br',
+      access_plan: 'plan-vitalicio-v3'
+    });
   } finally {
     if (prevId === undefined) delete process.env.CACKTO_CLIENT_ID;
     else process.env.CACKTO_CLIENT_ID = prevId;

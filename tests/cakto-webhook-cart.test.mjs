@@ -5,6 +5,7 @@ import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
 const processorPath = path.join(root, 'netlify', 'functions', 'lib', 'cakto-webhook-processor.mjs');
+const caktoClientPath = path.join(root, 'netlify', 'functions', 'lib', 'cakto-client.mjs');
 const ga4Path = path.join(root, 'netlify', 'functions', 'lib', 'ga4-purchase.mjs');
 
 function signCaktoPayload(rawBody, timestamp, secret) {
@@ -399,4 +400,133 @@ test('processCaktoWebhookEvent retorna 502 quando todas as matrículas V3 falham
 
   assert.equal(res.statusCode, 502);
   assert.match(res.body, /^cakto_enrollment_failed: Cakto API 503/);
+});
+
+test('enrollEmailInMemberArea resolve access_plan Vitalício ativo e envia convite em /invitations/', async () => {
+  const { enrollEmailInMemberArea, clearDefaultAccessPlanCache } = await import(caktoClientPath);
+  clearDefaultAccessPlanCache();
+
+  const calls = [];
+  const mockFetch = async (url, init = {}) => {
+    calls.push({ url: String(url), method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : null });
+    if (String(url).endsWith('/members/areas/area-invite-1/access-plans/')) {
+      return new Response(JSON.stringify({
+        results: [
+          { id: 'plan-old', name: 'Antigo', is_default: false, status: 'inactive' },
+          { id: 'plan-vitalicio', name: 'Vitalício', is_default: true, status: 'active' }
+        ]
+      }), { status: 200 });
+    }
+    if (String(url).endsWith('/members/areas/area-invite-1/invitations/')) {
+      return new Response(JSON.stringify({
+        id: 'inv-1',
+        email: 'phmcz2019@gmail.com',
+        access_plan: { name: 'Vitalício', duration_days: null },
+        status: 'active'
+      }), { status: 201 });
+    }
+    return new Response('unexpected', { status: 404 });
+  };
+
+  const result = await enrollEmailInMemberArea('tok-1', 'area-invite-1', ' phmcz2019@gmail.com ', mockFetch);
+  assert.equal(result.id, 'inv-1');
+  assert.equal(result.status, 'active');
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].method, 'GET');
+  assert.match(calls[0].url, /\/members\/areas\/area-invite-1\/access-plans\/$/);
+  assert.equal(calls[1].method, 'POST');
+  assert.match(calls[1].url, /\/members\/areas\/area-invite-1\/invitations\/$/);
+  assert.deepEqual(calls[1].body, {
+    email: 'phmcz2019@gmail.com',
+    access_plan: 'plan-vitalicio'
+  });
+});
+
+test('enrollEmailInMemberArea reutiliza cache do access_plan default em chamadas seguidas', async () => {
+  const { enrollEmailInMemberArea, clearDefaultAccessPlanCache } = await import(caktoClientPath);
+  clearDefaultAccessPlanCache();
+
+  let planFetches = 0;
+  let invitePosts = 0;
+  const mockFetch = async (url) => {
+    if (String(url).endsWith('/members/areas/area-cache-1/access-plans/')) {
+      planFetches += 1;
+      return new Response(JSON.stringify({
+        results: [{ id: 'plan-cached', name: 'Vitalício', is_default: true, status: 'active' }]
+      }), { status: 200 });
+    }
+    if (String(url).endsWith('/members/areas/area-cache-1/invitations/')) {
+      invitePosts += 1;
+      return new Response(JSON.stringify({ id: `inv-${invitePosts}`, status: 'active' }), { status: 201 });
+    }
+    return new Response('unexpected', { status: 404 });
+  };
+
+  await enrollEmailInMemberArea('tok-1', 'area-cache-1', 'um@teste.com', mockFetch);
+  await enrollEmailInMemberArea('tok-1', 'area-cache-1', 'dois@teste.com', mockFetch);
+
+  assert.equal(planFetches, 1);
+  assert.equal(invitePosts, 2);
+});
+
+test('enrollEmailInMemberArea trata HTTP 400 de convite duplicado retornando convite ativo/aceito existente', async () => {
+  const { enrollEmailInMemberArea, clearDefaultAccessPlanCache } = await import(caktoClientPath);
+  clearDefaultAccessPlanCache();
+
+  const mockFetch = async (url, init = {}) => {
+    if (String(url).endsWith('/members/areas/area-dup-1/access-plans/')) {
+      return new Response(JSON.stringify({
+        results: [{ id: 'plan-dup', name: 'Vitalício', is_default: true, status: 'active' }]
+      }), { status: 200 });
+    }
+    if (String(url).endsWith('/members/areas/area-dup-1/invitations/') && init.method === 'POST') {
+      return new Response(JSON.stringify({ detail: 'Já existe um convite ativo para este e-mail.' }), { status: 400 });
+    }
+    if (String(url).includes('/members/areas/area-dup-1/invitations/?')) {
+      return new Response(JSON.stringify({
+        results: [
+          { id: 'inv-other', email: 'outro@teste.com', status: 'active' },
+          { id: 'inv-existing', email: 'Marcos@Teste.com', status: 'accepted' }
+        ]
+      }), { status: 200 });
+    }
+    return new Response('unexpected', { status: 404 });
+  };
+
+  const result = await enrollEmailInMemberArea('tok-1', 'area-dup-1', 'marcos@teste.com', mockFetch);
+  assert.equal(result.id, 'inv-existing');
+  assert.equal(result.status, 'accepted');
+  assert.equal(result.alreadyExists, true);
+});
+
+test('enrollEmailInMemberArea propaga erro quando não existe access_plan ativo ou 400 sem convite existente', async () => {
+  const { enrollEmailInMemberArea, clearDefaultAccessPlanCache } = await import(caktoClientPath);
+  clearDefaultAccessPlanCache();
+
+  const noPlanFetch = async () => new Response(JSON.stringify({ results: [] }), { status: 200 });
+  await assert.rejects(
+    () => enrollEmailInMemberArea('tok-1', 'area-noplan', 'cliente@teste.com', noPlanFetch),
+    /No active access plan/i
+  );
+
+  clearDefaultAccessPlanCache();
+  const realErrorFetch = async (url, init = {}) => {
+    if (String(url).endsWith('/access-plans/')) {
+      return new Response(JSON.stringify({
+        results: [{ id: 'plan-1', name: 'Vitalício', is_default: true, status: 'active' }]
+      }), { status: 200 });
+    }
+    if (String(url).endsWith('/invitations/') && init.method === 'POST') {
+      return new Response(JSON.stringify({ detail: 'Plano inválido' }), { status: 400 });
+    }
+    if (String(url).includes('/invitations/?')) {
+      return new Response(JSON.stringify({ results: [] }), { status: 200 });
+    }
+    return new Response('unexpected', { status: 404 });
+  };
+
+  await assert.rejects(
+    () => enrollEmailInMemberArea('tok-1', 'area-bad-400', 'cliente@teste.com', realErrorFetch),
+    /Cakto POST .*\/invitations\/ failed \(400\)/
+  );
 });
