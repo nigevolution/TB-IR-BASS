@@ -8,13 +8,13 @@ const storePath = path.join(root, 'public/js/store.js');
 const publicHtmlPath = path.join(root, 'public/index.html');
 const rootHtmlPath = path.join(root, 'index.html');
 
-test('Combo Black Friday 3 possui soma original real (R$ 287,00) e Combo 4 corrige nome Sadowsky M5', () => {
+test('vitrine substitui combos prontos pelo kit progressivo 40% OFF mantendo nomenclatura limpa', () => {
   const store = fs.readFileSync(storePath, 'utf8');
-  assert.match(
-    store,
-    /combo-bf-3-mtd-fodera-mayones[\s\S]*?precoDe:\s*287(?:\.00)?[\s\S]*?precoPor:\s*195\.79[\s\S]*?economia:\s*91\.21/
-  );
+  const html = fs.readFileSync(publicHtmlPath, 'utf8');
+  assert.doesNotMatch(store, /combo-bf-|const\s+combos\s*=/);
   assert.doesNotMatch(store, /Sadowsky NYC M5/);
+  assert.match(html, /id="kit-vitrine"/);
+  assert.match(html, /data-tier="2"[\s\S]*data-tier="3"[\s\S]*data-tier="4"/);
 });
 
 test('cards de cronômetro preservam data-item-id e iniciam de forma síncrona sem flash 00d', () => {

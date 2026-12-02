@@ -28,15 +28,36 @@ test('cart-catalog mantém paridade 1:1 com front-end, preços corretos e mapeia
   assert.equal(catalog.CAKTO_CART_PARENT_PRODUCT_ID, 'c20b2029-6be6-4449-bfb5-132290161ab8');
   assert.equal(catalog.getCartParentProductId(), 'c20b2029-6be6-4449-bfb5-132290161ab8');
 
-  const quoteDynamic = catalog.resolveServerCartQuote(['fodera', 'fender-1978', 'lakland-ss44-75']);
+  const quoteDynamic = catalog.resolveServerCartQuote(['fodera', 'fender-1978', 'lakland-ss44-75'], {
+    now: Date.parse('2026-12-06T12:00:00-03:00')
+  });
   assert.equal(quoteDynamic.mode, 'dynamic');
   assert.equal(quoteDynamic.discountPercent, 20);
   assert.equal(quoteDynamic.finalTotal, 189.6);
   assert.equal(quoteDynamic.priceCents, 18960);
 
-  const quoteBF1 = catalog.resolveServerCartQuote(['sadowsky-metroline', 'fender-ultra-2']);
-  assert.equal(quoteBF1.mode, 'combo');
-  assert.equal(quoteBF1.finalTotal, 58.8);
+  const quoteQuadActive = catalog.resolveServerCartQuote(['trb-jp2', 'sadowsky-m5', 'lakland-ss44-75', 'sadowsky-nyc'], {
+    now: Date.parse('2026-12-06T23:59:59-03:00')
+  });
+  assert.equal(quoteQuadActive.mode, 'dynamic');
+  assert.equal(quoteQuadActive.discountPercent, 40);
+  assert.equal(quoteQuadActive.finalTotal, 165.6);
+  assert.equal(quoteQuadActive.priceCents, 16560);
+
+  const quoteQuadExpired = catalog.resolveServerCartQuote(['trb-jp2', 'sadowsky-m5', 'lakland-ss44-75', 'sadowsky-nyc'], {
+    now: Date.parse('2026-12-07T00:00:00-03:00')
+  });
+  assert.equal(quoteQuadExpired.mode, 'dynamic');
+  assert.equal(quoteQuadExpired.discountPercent, 20);
+  assert.equal(quoteQuadExpired.finalTotal, 220.8);
+  assert.equal(quoteQuadExpired.priceCents, 22080);
+
+  const quotePair = catalog.resolveServerCartQuote(['sadowsky-metroline', 'fender-ultra-2'], {
+    now: Date.parse('2026-12-06T12:00:00-03:00')
+  });
+  assert.equal(quotePair.mode, 'dynamic');
+  assert.equal(quotePair.discountPercent, 10);
+  assert.equal(quotePair.finalTotal, 88.2);
 
   assert.throws(() => catalog.resolveServerCartQuote(['trackpilot']), /inválido/i);
   assert.throws(() => catalog.resolveServerCartQuote([]), /vazio/i);

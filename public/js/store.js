@@ -198,54 +198,6 @@ const produtos = [
 
 const grid = document.getElementById("produtos");
 
-/* ================== COMBOS PROMOCIONAIS ================== */
-const combos = [
-  {
-    id: "combo-bf-1-fender-ultra-sadowsky",
-    nome: "Combo Black Friday 1 — Fender Ultra 2 IR + Sadowsky Metroline",
-    badge: "🔥 40% OFF • BLACK FRIDAY",
-    desc: "A versatilidade moderna do Fender Ultra 2 IR combinada à suavidade do Sadowsky Metroline.",
-    itens: ["Fender Ultra 2 IR", "Sadowsky Metroline"],
-    precoDe: 98.00,
-    precoPor: 58.80,
-    economia: 39.20,
-    link: "https://pay.cakto.com.br/checkout/j4u72kk_1306867"
-  },
-  {
-    id: "combo-bf-2-musicman-trb-kensmith",
-    nome: "Combo Black Friday 2 — Music Man + TRB + Ken Smith",
-    badge: "⚡ 30% OFF • 3 TIMBRES",
-    desc: "O punch do Music Man StingRay, a definição do Yamaha TRB JP2 e a nobreza acústica do Ken Smith.",
-    itens: ["Music Man StingRay", "Yamaha TRB JP2", "Ken Smith"],
-    precoDe: 207.00,
-    precoPor: 144.90,
-    economia: 62.10,
-    link: "https://pay.cakto.com.br/checkout/ucc5muj_1306915"
-  },
-  {
-    id: "combo-bf-3-mtd-fodera-mayones",
-    nome: "Combo Black Friday 3 — MTD + Fodera + Mayones",
-    badge: "👑 32% OFF • PACK BOUTIQUE",
-    desc: "Os 3 maiores gigantes mundiais: MTD 535-24, Fodera e Mayones Jabba 5.",
-    itens: ["MTD 535-24", "Fodera", "Mayones Jabba 5"],
-    precoDe: 287.00,
-    precoPor: 195.79,
-    economia: 91.21,
-    link: "https://pay.cakto.com.br/checkout/6ijutsd_1306916"
-  },
-  {
-    id: "combo-bf-4-bassmods-sadowsky-swing",
-    nome: "Combo Black Friday 4 — Bass Mods + Sadowsky M5 + Swing",
-    badge: "💥 30% OFF • PACK PESADO",
-    desc: "Graves robustos e ataque moderno com Bass Mods, Sadowsky M5 e Swing Guitars Jazz Deluxe.",
-    itens: ["Bass Mods", "Sadowsky M5", "Swing Guitars"],
-    precoDe: 217.00,
-    precoPor: 151.90,
-    economia: 65.10,
-    link: "https://pay.cakto.com.br/checkout/gmvb7rj_1306917"
-  }
-];
-
 /* ================== HELPERS ================== */
 function toNumberOrNull(v){
   if (v === null || v === undefined || v === "") return null;
@@ -418,7 +370,7 @@ function applyTrackPilotCampaignHeader(){
     if(secondary) secondary.style.display = "none";
   }
 
-  ["conversionTrust", "toneNavigator", "combos-vitrine"].forEach(id=>{
+  ["conversionTrust", "toneNavigator", "kit-vitrine"].forEach(id=>{
     const el = document.getElementById(id);
     if(el) el.style.display = "none";
   });
@@ -1432,18 +1384,10 @@ function getAnalyticsItemId(p){
 }
 
 function getAnalyticsProductById(itemId){
-  return produtos.find(p => getAnalyticsItemId(p) === itemId) || (typeof combos !== "undefined" ? combos.find(c => c.id === itemId) : null) || null;
+  return produtos.find(p => getAnalyticsItemId(p) === itemId) || null;
 }
 
 function getAnalyticsItem(p){
-  if(p && p.precoPor != null){
-    return {
-      item_id: p.id,
-      item_name: p.nome,
-      currency: "BRL",
-      price: p.precoPor
-    };
-  }
   const price = toNumberOrNull(precosCakto[p.nome] ?? p.preco);
   const item = {
     item_id: getAnalyticsItemId(p),
@@ -1607,7 +1551,7 @@ function sendTrackPilotClickRecord(p, clickId, sessionId, checkoutUrl){
 }
 
 function openTrackedCheckout(link, itemId){
-  const p = getAnalyticsProductById(itemId) || produtos.find(prod => prod.link === link) || (typeof combos !== "undefined" ? combos.find(c => c.link === link) : null) || null;
+  const p = getAnalyticsProductById(itemId) || produtos.find(prod => prod.link === link) || null;
   const sessionId = getTpSessionId();
   const clickId = createTpClickId(p);
   const trackedUrl = buildTrackedCheckoutUrl(link, p, clickId, sessionId);
@@ -1925,7 +1869,6 @@ if(grid){
     }
   });
 
-  renderCombos();
   wireToneNavigator();
 
   if(isTrackPilotCampaignPage()){
@@ -1938,52 +1881,6 @@ if(grid){
     `;
     grid.appendChild(more);
   }
-}
-
-/* ================== RENDER COMBOS ================== */
-function renderCombos(){
-  const combosContainer = document.getElementById("combos-grid");
-  if(!combosContainer) return;
-  if(isTrackPilotCampaignPage()){
-    const section = document.getElementById("combos-vitrine");
-    if(section) section.style.display = "none";
-    return;
-  }
-
-  combosContainer.innerHTML = "";
-  combos.forEach(c => {
-    const card = document.createElement("div");
-    card.className = "card tb-combo-card";
-    card.dataset.itemId = c.id;
-    card.dataset.itemName = c.nome;
-    card.dataset.price = String(c.precoPor);
-
-    const itemsTags = c.itens.map(item => `<span class="combo-item-pill">🎸 ${item}</span>`).join(" ");
-
-    card.innerHTML = `
-      <div class="tb-combo-body">
-        <div class="combo-top-row">
-          <span class="badge-combo-highlight">${c.badge}</span>
-          <span class="badge-combo-economy">Economize ${formatBRL(c.economia)}</span>
-        </div>
-        <h3>${c.nome}</h3>
-        <div class="combo-items-row">${itemsTags}</div>
-        <p class="combo-desc">${c.desc}</p>
-      </div>
-      <div class="tb-combo-footer">
-        <div class="price-wrap">
-          <div class="price-line">
-            <span class="price-old">${formatBRL(c.precoDe)}</span>
-            <span class="badge-off">PACOTE ${c.itens.length} EM 1</span>
-          </div>
-          <div class="price-new">${formatBRL(c.precoPor)}</div>
-          <div class="combo-price-subtext">${c.itens.length} Simulações inclusas no checkout</div>
-        </div>
-        <button class="buy-btn combo-buy-btn" onclick="openTrackedCheckout(&quot;${c.link}&quot;, &quot;${c.id}&quot;)">Comprar Combo • ${formatBRL(c.precoPor)}</button>
-      </div>
-    `;
-    combosContainer.appendChild(card);
-  });
 }
 
 /* ================== CRONÔMETRO ================== */

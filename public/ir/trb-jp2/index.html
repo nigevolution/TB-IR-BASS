@@ -37,7 +37,12 @@ dialog.tb-cart-drawer[open]{display:flex;flex-direction:column}
 dialog:modal{overscroll-behavior:contain}dialog::backdrop{overflow:hidden;overscroll-behavior:contain;background:rgba(4,5,10,.76);backdrop-filter:blur(6px)}
 .tb-cart-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px;border-bottom:1px solid var(--line);background:#121521}.tb-cart-head h1{font-size:18px;margin:0;line-height:1.2}
 .tb-cart-close-btn{min-width:36px;height:36px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font-size:13px;font-weight:700;cursor:pointer}
-.tb-cart-hint{padding:10px 20px;font-size:12.5px;font-weight:600;color:#ffd3a6;background:rgba(255,148,54,.11);border-bottom:1px solid rgba(255,148,54,.22)}
+.tb-cart-hint-wrap{padding:10px 20px 12px;background:rgba(255,148,54,.11);border-bottom:1px solid rgba(255,148,54,.22)}
+.tb-cart-hint{font-size:12.5px;font-weight:600;color:#ffd3a6}
+progress.tb-kit-progress{appearance:none;border:0 solid;overflow:clip;width:100%;height:8px;--progress-bar-radius:999px;border-radius:var(--progress-bar-radius);background:rgba(255,255,255,.1);display:block;margin-top:8px}
+progress.tb-kit-progress::-webkit-progress-bar{background:transparent}
+progress.tb-kit-progress::-webkit-progress-value{background:linear-gradient(90deg,#ff9436,#22c55e);border-radius:var(--progress-bar-radius);transition:inline-size .25s ease}
+progress.tb-kit-progress::-moz-progress-bar{background:linear-gradient(90deg,#ff9436,#22c55e);border-radius:var(--progress-bar-radius);transition:inline-size .25s ease}
 .tb-cart-items{list-style:none;margin:0;flex:1 1 auto;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:10px}
 .tb-cart-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#141724}
 .tb-cart-item-thumb{width:64px;height:36px;aspect-ratio:16/9;object-fit:cover;border-radius:7px;background:#080a10;border:1px solid rgba(255,255,255,.08);flex-shrink:0}
@@ -94,7 +99,10 @@ footer{padding:46px 0 86px;color:#858585;font-size:13px;line-height:1.6}.legal{f
     <h1 id="tbCartTitle">Seu Carrinho de IRs</h1>
     <button type="button" id="tbCartCloseBtn" class="tb-cart-close-btn" autofocus aria-label="Fechar carrinho">Fechar</button>
   </div>
-  <div id="tbCartHint" class="tb-cart-hint">Adicione 2 IRs para liberar 10% OFF ou 3+ IRs para 20% OFF.</div>
+  <div class="tb-cart-hint-wrap">
+    <div id="tbCartHint" class="tb-cart-hint">Adicione 2 IRs para 10% OFF, 3 para 20% ou 4+ para 40% OFF (até 06/12/2026).</div>
+    <progress id="tbCartProgress" class="tb-kit-progress is-compact" max="4" value="0" aria-labelledby="tbCartHint"></progress>
+  </div>
   <ul id="tbCartItems" class="tb-cart-items" role="list"></ul>
   <div class="tb-cart-foot">
     <div class="tb-cart-summary-row"><span>Subtotal</span><span id="tbCartSubtotal">R$ 0,00</span></div>
@@ -119,5 +127,5 @@ footer{padding:46px 0 86px;color:#858585;font-size:13px;line-height:1.6}.legal{f
   </div>
 </aside>
 <div id="tbCartLiveRegion" class="sr-only" aria-live="polite" aria-atomic="true"></div>
-<script defer src="/js/cart-core.js?v=20261130-10-20"></script>
-<script defer src="/js/cart-ui.js?v=20261130-ux-v3"></script></body></html>
+<script defer src="/js/cart-core.js?v=20261202-40off"></script>
+<script defer src="/js/cart-ui.js?v=20261202-40off"></script></body></html>

@@ -3,6 +3,8 @@
 
   const CHECKOUT_ENDPOINT = '/.netlify/functions/create-cart-checkout';
   const CHECKOUT_TIMEOUT_MS = 20000;
+  const QUICK_FILL_ACTIVE_IDS = ['fender-ultra-2', 'sadowsky-metroline', 'trb-jp2', 'music-man'];
+  const QUICK_FILL_FALLBACK_IDS = ['fender-ultra-2', 'sadowsky-metroline', 'trb-jp2'];
   const TRACKING_KEYS = [
     'gclid',
     'gbraid',
@@ -200,13 +202,85 @@
 
   function formatStickySummary(pricing) {
     const noun = pricing.count === 1 ? 'IR' : 'IRs';
-    if (pricing.matchedCombo) {
-      return `${pricing.count} ${noun} • Combo Black Friday (${pricing.discountPercent}% OFF)`;
+    if (pricing.discountPercent >= 40) {
+      return `${pricing.count} ${noun} no kit • 🔥 40% OFF MÁXIMO`;
+    }
+    if (pricing.count === 3 && pricing.promo40Active) {
+      return '3 IRs no kit • 20% OFF (+1 dobra p/ 40%!)';
     }
     if (pricing.discountPercent > 0) {
-      return `${pricing.count} ${noun} no kit • ${pricing.discountPercent}% OFF`;
+      return pricing.count === 2 && pricing.promo40Active
+        ? '2 IRs no kit • 10% OFF (+2 para 40% OFF)'
+        : `${pricing.count} ${noun} no kit • ${pricing.discountPercent}% OFF`;
     }
-    return '1 IR no kit • Adicione +1 para 10% OFF';
+    return pricing.promo40Active
+      ? '1 IR no kit • +1 dá 10% (4+ dão 40% OFF)'
+      : '1 IR no kit • Adicione +1 para 10% OFF';
+  }
+
+  function syncProgressBar(progressEl, count, promo40Active) {
+    if (!progressEl) return;
+    const maxVal = promo40Active ? 4 : 3;
+    progressEl.max = maxVal;
+    progressEl.value = Math.min(count, maxVal);
+  }
+
+  function syncTemporalPromoUi(pricing, refs) {
+    if (pricing.promo40Active) return;
+    if (refs.bfBadge) refs.bfBadge.textContent = '⚡ DESCONTO PROGRESSIVO';
+    if (refs.bfText) refs.bfText.textContent = 'Monte seu kit livre: 2 IRs com 10% OFF ou 3+ IRs com 20% OFF';
+    if (refs.kitPromoTag) refs.kitPromoTag.textContent = 'DESCONTO PROGRESSIVO • ESCOLHA LIVRE';
+    if (refs.kitHeadline) refs.kitHeadline.textContent = 'Monte seu kit sem combo fechado — até 20% OFF';
+    if (refs.kitSubcopy) {
+      refs.kitSubcopy.textContent = 'Misture quaisquer modelos do catálogo: 2 IRs ganham 10% OFF e 3 ou mais IRs liberam 20% OFF automático.';
+    }
+  }
+
+  function renderKitShowcase(pricing, refs) {
+    syncTemporalPromoUi(pricing, refs);
+    syncProgressBar(refs.kitProgress, pricing.count, pricing.promo40Active);
+
+    const activeTier = pricing.count >= 4 && pricing.promo40Active
+      ? 4
+      : (pricing.count >= 3 ? 3 : (pricing.count === 2 ? 2 : 0));
+
+    (refs.tierCards || []).forEach((card) => {
+      const tierNum = Number(card.dataset?.tier || 0);
+      if (tierNum === 4) {
+        card.hidden = !pricing.promo40Active;
+      }
+      card.classList.toggle('is-unlocked', tierNum > 0 && pricing.count >= tierNum);
+      card.classList.toggle('is-current', tierNum > 0 && tierNum === activeTier);
+    });
+
+    if (refs.kitMeterStatus) {
+      if (pricing.count === 0) {
+        refs.kitMeterStatus.textContent = pricing.promo40Active
+          ? 'Seu kit: 0 de 4 IRs • Adicione 2 IRs para 10% OFF ou 4+ para dobrar para 40% OFF'
+          : 'Seu kit: 0 de 3 IRs • Adicione 2 IRs para 10% ou 3+ para 20% OFF';
+      } else if (pricing.discountPercent >= 40) {
+        refs.kitMeterStatus.textContent = `🔥 40% OFF máximo ativado com ${pricing.count} IRs no kit`;
+      } else {
+        const noun = pricing.count === 1 ? 'IR' : 'IRs';
+        refs.kitMeterStatus.textContent = `${pricing.count} ${noun} no kit • ${pricing.upsellHint}`;
+      }
+    }
+
+    if (refs.kitMeterSaving) {
+      refs.kitMeterSaving.textContent = pricing.discountAmount > 0
+        ? `Economizando ${formatBRL(pricing.discountAmount)} (${pricing.discountPercent}% OFF)`
+        : 'Economia atual: R$ 0,00';
+    }
+
+    if (refs.kitQuickFillBtn) {
+      if (pricing.count > 0) {
+        refs.kitQuickFillBtn.textContent = `Ver meu kit no carrinho (${pricing.count})`;
+      } else {
+        refs.kitQuickFillBtn.textContent = pricing.promo40Active
+          ? '⚡ Testar 4 mais vendidos (ver 40% OFF)'
+          : '⚡ Preencher 3 mais vendidos no carrinho';
+      }
+    }
   }
 
   function updateStickyBar(pricing, state, refs) {
@@ -239,7 +313,9 @@
     if (pricing.count === 0) {
       const empty = document.createElement('p');
       empty.className = 'tb-cart-empty';
-      empty.textContent = 'Seu carrinho está vazio. Adicione 2 ou mais IRs para liberar desconto progressivo.';
+      empty.textContent = pricing.promo40Active
+        ? 'Seu carrinho está vazio. Adicione 2 IRs para 10% OFF, 3 para 20% ou 4+ para 40% OFF (até 06/12/2026).'
+        : 'Seu carrinho está vazio. Adicione 2 ou mais IRs para liberar desconto progressivo.';
       refs.list.appendChild(empty);
     } else {
       for (const item of pricing.items) {
@@ -247,6 +323,7 @@
       }
     }
 
+    syncProgressBar(refs.cartProgress, pricing.count, pricing.promo40Active);
     refs.hint.textContent = pricing.upsellHint;
     refs.subtotal.textContent = formatBRL(pricing.originalTotal);
     refs.discountLabel.textContent = pricing.discountPercent > 0
@@ -259,6 +336,7 @@
 
     refs.checkoutBtn.disabled = pricing.count === 0 || state.isSubmitting;
     refs.clearBtn.hidden = pricing.count === 0;
+    renderKitShowcase(pricing, refs);
     updateStickyBar(pricing, state, refs);
   }
 
@@ -309,7 +387,7 @@
     refs.error.textContent = '';
     const tracking = collectTrackingParams();
 
-    if (pricing.mode === 'single' || pricing.mode === 'combo') {
+    if (pricing.mode === 'single') {
       setSubmitting(state, refs, true, 'Abrindo checkout...');
       fireCheckoutAnalytics(pricing);
       window.location.href = appendTrackingToUrl(pricing.directCheckoutUrl, tracking);
@@ -373,6 +451,7 @@
       countBadge: document.getElementById('tbCartCount'),
       list: document.getElementById('tbCartItems'),
       hint: document.getElementById('tbCartHint'),
+      cartProgress: document.getElementById('tbCartProgress'),
       subtotal: document.getElementById('tbCartSubtotal'),
       discountLabel: document.getElementById('tbCartDiscountLabel'),
       discountValue: document.getElementById('tbCartDiscount'),
@@ -386,7 +465,17 @@
       stickyTotal: document.getElementById('tbCartStickyTotal'),
       stickyViewBtn: document.getElementById('tbCartStickyViewBtn'),
       stickyCheckoutBtn: document.getElementById('tbCartStickyCheckoutBtn'),
-      liveRegion: document.getElementById('tbCartLiveRegion')
+      liveRegion: document.getElementById('tbCartLiveRegion'),
+      bfBadge: document.getElementById('tbBfBadge'),
+      bfText: document.getElementById('tbBfText'),
+      kitPromoTag: document.getElementById('kitPromoTag'),
+      kitHeadline: document.getElementById('kitHeadline'),
+      kitSubcopy: document.getElementById('kitSubcopy'),
+      kitProgress: document.getElementById('tbKitProgress'),
+      kitMeterStatus: document.getElementById('tbKitMeterStatus'),
+      kitMeterSaving: document.getElementById('tbKitMeterSaving'),
+      kitQuickFillBtn: document.getElementById('tbKitQuickFillBtn'),
+      tierCards: Array.from(document.querySelectorAll('#tbKitTierGrid [data-tier]') || [])
     };
 
     const state = {
@@ -432,6 +521,21 @@
     }
     if (refs.stickyCheckoutBtn) {
       refs.stickyCheckoutBtn.addEventListener('click', () => submitCheckout(cartCore, state, refs));
+    }
+    if (refs.kitQuickFillBtn) {
+      refs.kitQuickFillBtn.addEventListener('click', () => {
+        if (state.ids.length === 0) {
+          const pricingNow = cartCore.calculateCartPricing([]);
+          const seed = pricingNow.promo40Active ? QUICK_FILL_ACTIVE_IDS : QUICK_FILL_FALLBACK_IDS;
+          state.ids = cartCore.writeCartToStorage(window.localStorage, seed);
+          sync();
+          const updated = cartCore.calculateCartPricing(state.ids);
+          if (refs.liveRegion) {
+            refs.liveRegion.textContent = `${updated.count} IRs adicionados ao carrinho. ${updated.upsellHint}`;
+          }
+        }
+        openCartDialog(refs);
+      });
     }
     window.addEventListener('pageshow', () => setSubmitting(state, refs, false));
 

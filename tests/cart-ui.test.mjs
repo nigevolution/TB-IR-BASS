@@ -16,7 +16,10 @@ test('HTML inclui botão de carrinho no header, dialog nativo, CSS seguro e scri
   assert.match(html, /class="tb-nav-actions"[\s\S]*?id="tbCartHeaderBtn"/);
   assert.match(html, /id="tbCartCount"/);
   assert.match(html, /<dialog\s+id="tbCartDialog"[^>]*closedby="any"[^>]*aria-labelledby="tbCartTitle"/);
-  assert.match(html, /id="tbCartHint"[^>]*>Adicione 2 IRs para liberar 10% OFF ou 3\+ IRs para 20% OFF\.</);
+  assert.match(html, /id="tbCartHint"[^>]*>Adicione 2 IRs para 10% OFF, 3 para 20% ou 4\+ para 40% OFF \(até 06\/12\/2026\)\.</);
+  assert.match(html, /<progress\s+id="tbCartProgress"[^>]*max="4"/);
+  assert.match(html, /<progress\s+id="tbKitProgress"[^>]*max="4"/);
+  assert.doesNotMatch(html, /::-webkit-progress-value,\s*[^{]*::-moz-progress-bar/);
   assert.doesNotMatch(html, /<dialog\s+id="tbCartDialog"[^>]*(role="dialog"|aria-modal)/);
   assert.match(html, /dialog:modal\s*\{[^}]*overscroll-behavior:\s*contain/);
   assert.match(html, /dialog::backdrop\s*\{[^}]*overflow:\s*hidden;[^}]*overscroll-behavior:\s*contain/);
@@ -64,9 +67,12 @@ test('carrinho inclui aviso PIX/juros, miniaturas studio-v2, barra fixa, live re
   const seoPage = fs.readFileSync(path.join(root, 'public', 'ir', 'fender-ultra-2', 'index.html'), 'utf8');
   const hubPage = fs.readFileSync(path.join(root, 'public', 'ir-para-baixo', 'index.html'), 'utf8');
   assert.match(seoPage, /id="tbCartDialog"/);
+  assert.match(seoPage, /id="tbCartProgress"/);
+  assert.match(seoPage, /40% OFF/);
   assert.match(seoPage, /data-cart-ir-id="fender-ultra-2"/);
   assert.match(seoPage, /\/js\/cart-ui\.js/);
   assert.match(hubPage, /id="tbCartDialog"/);
+  assert.match(hubPage, /id="tbCartProgress"/);
   assert.match(hubPage, /data-cart-ir-id="fender-ultra-2"/);
 });
 
@@ -93,6 +99,8 @@ test('runtime: submitCheckout só dispara gtag após checkoutUrl válida e toggl
       id,
       className: '',
       textContent: '',
+      value: 0,
+      max: 4,
       hidden: false,
       disabled: false,
       open: false,
@@ -125,22 +133,34 @@ test('runtime: submitCheckout só dispara gtag após checkoutUrl válida e toggl
 
   for (const id of [
     'tbCartHeaderBtn', 'tbCartDialog', 'tbCartCount', 'tbCartItems', 'tbCartHint',
-    'tbCartSubtotal', 'tbCartDiscountLabel', 'tbCartDiscount', 'tbCartTotal',
+    'tbCartProgress', 'tbCartSubtotal', 'tbCartDiscountLabel', 'tbCartDiscount', 'tbCartTotal',
     'tbCartError', 'tbCartCheckoutBtn', 'tbCartClearBtn', 'tbCartCloseBtn',
     'tbCartStickyBar', 'tbCartStickySummary', 'tbCartStickyTotal', 'tbCartStickyViewBtn',
-    'tbCartStickyCheckoutBtn', 'tbCartLiveRegion'
+    'tbCartStickyCheckoutBtn', 'tbCartLiveRegion',
+    'tbKitProgress', 'tbKitMeterStatus', 'tbKitMeterSaving', 'tbKitQuickFillBtn',
+    'tbBfBadge', 'tbBfText', 'kitPromoTag', 'kitHeadline'
   ]) makeEl('div', id);
 
   const cardBtn1 = makeEl('button');
   cardBtn1.dataset.cartIrId = 'fodera';
   const cardBtn2 = makeEl('button');
   cardBtn2.dataset.cartIrId = 'mtd';
+  const cardBtn3 = makeEl('button');
+  cardBtn3.dataset.cartIrId = 'fender-1978';
+  const cardBtn4 = makeEl('button');
+  cardBtn4.dataset.cartIrId = 'music-man';
   const docListeners = new Map();
   const gtagCalls = [];
   const storage = new Map();
   let fetchMode = 'fail';
+  let fakeNowMs = Date.parse('2026-12-06T15:00:00-03:00');
+  const FakeDate = class extends Date {
+    static now() { return fakeNowMs; }
+    static parse(s) { return Date.parse(s); }
+  };
 
   const ctx = {
+    Date: FakeDate,
     URL,
     URLSearchParams,
     AbortController,
@@ -163,7 +183,10 @@ test('runtime: submitCheckout só dispara gtag após checkoutUrl válida e toggl
       readyState: 'complete',
       documentElement: makeEl('html'),
       getElementById: (id) => els.get(id) || null,
-      querySelectorAll: (sel) => (sel.includes('data-cart-ir-id') ? [cardBtn1, cardBtn2] : []),
+      querySelectorAll: (sel) => {
+        if (sel.includes('data-cart-ir-id')) return [cardBtn1, cardBtn2, cardBtn3, cardBtn4];
+        return [];
+      },
       createElement: (tag) => makeEl(tag),
       addEventListener: (t, fn) => {
         if (!docListeners.has(t)) docListeners.set(t, []);
@@ -188,11 +211,22 @@ test('runtime: submitCheckout só dispara gtag após checkoutUrl válida e toggl
   await cardBtn1.click();
   assert.equal(els.get('tbCartDialog').open, false, 'adicionar 1º item não deve abrir modal bloqueante');
   assert.equal(els.get('tbCartStickyBar').hidden, false, 'barra fixa deve aparecer com item no carrinho');
+  assert.equal(els.get('tbCartProgress').value, 1);
   assert.match(els.get('tbCartLiveRegion').textContent, /Fodera IR/);
 
   await cardBtn2.click();
-  assert.equal(els.get('tbCartDialog').open, false, 'adicionar 2º item não deve abrir modal bloqueante');
   assert.equal(els.get('tbCartCount').textContent, '2');
+  assert.equal(els.get('tbCartDiscountLabel').textContent, 'Desconto (10% OFF)');
+
+  await cardBtn3.click();
+  assert.equal(els.get('tbCartDiscountLabel').textContent, 'Desconto (20% OFF)');
+  assert.match(els.get('tbCartHint').textContent, /40%/);
+
+  await cardBtn4.click();
+  assert.equal(els.get('tbCartCount').textContent, '4');
+  assert.equal(els.get('tbCartDiscountLabel').textContent, 'Desconto (40% OFF)');
+  assert.equal(els.get('tbCartProgress').value, 4);
+  assert.equal(els.get('tbKitProgress').value, 4);
 
   await els.get('tbCartCheckoutBtn').click();
   assert.equal(gtagCalls.length, 0, 'não deve disparar conversão/begin_checkout quando create-cart-checkout falha');
@@ -203,4 +237,14 @@ test('runtime: submitCheckout só dispara gtag após checkoutUrl válida e toggl
   await els.get('tbCartCheckoutBtn').click();
   assert.equal(gtagCalls.length, 2, 'deve disparar begin_checkout + conversion apenas após resposta ok');
   assert.equal(ctx.window.location.href, 'https://pay.cakto.com.br/ok99');
+
+  // Após expiração (07/12/2026 00:00-03:00), UI cai para 20% máximo e oculta promessa de 40%
+  fakeNowMs = Date.parse('2026-12-07T00:00:00.000-03:00');
+  const ctxExpired = { ...ctx, Date: FakeDate, window: { ...ctx.window } };
+  vm.runInNewContext(core, ctxExpired);
+  ctxExpired.window.TBBassCartCore = ctxExpired.TBBassCartCore;
+  vm.runInNewContext(ui, ctxExpired);
+  assert.equal(els.get('tbCartDiscountLabel').textContent, 'Desconto (20% OFF)');
+  assert.equal(els.get('tbCartProgress').max, 3);
+  assert.doesNotMatch(els.get('tbBfText').textContent, /40%/);
 });

@@ -28,32 +28,77 @@ test('create-cart-checkout rejeita métodos não-POST e payloads inválidos ou T
   assert.equal(resEmpty.status, 400);
 });
 
-test('create-cart-checkout devolve oferta direta em 1 IR ou Combo Black Friday pronto preservando tracking', async () => {
+test('create-cart-checkout devolve oferta direta para 1 IR preservando tracking e respeita janela de 40% vs 20% para 4+ IRs', async () => {
   const { createCartCheckoutHandler } = await import(fnPath);
   let caktoCalls = 0;
 
-  const res = await createCartCheckoutHandler(new Request('https://tbbassir.com.br/.netlify/functions/create-cart-checkout', {
+  const resSingle = await createCartCheckoutHandler(new Request('https://tbbassir.com.br/.netlify/functions/create-cart-checkout', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
-      irIds: ['sadowsky-metroline', 'fender-ultra-2'],
+      irIds: ['fender-ultra-2'],
       tracking: { gclid: 'GCLID_123', ga_client_id: '11.22', ignored_evil: 'x' }
     })
   }), {
-    createProduct: async () => { caktoCalls += 1; }
+    now: Date.parse('2026-12-06T12:00:00-03:00'),
+    createOffer: async () => { caktoCalls += 1; }
   });
 
-  assert.equal(res.status, 200);
-  const body = await res.json();
+  assert.equal(resSingle.status, 200);
+  const singleBody = await resSingle.json();
   assert.equal(caktoCalls, 0);
-  assert.equal(body.mode, 'combo');
-  assert.equal(body.total, 58.8);
-  assert.equal(body.discountPercent, 40);
-  const url = new URL(body.checkoutUrl);
-  assert.equal(`${url.origin}${url.pathname}`, 'https://pay.cakto.com.br/checkout/j4u72kk_1306867');
+  assert.equal(singleBody.mode, 'single');
+  assert.equal(singleBody.total, 59);
+  assert.equal(singleBody.discountPercent, 0);
+  const url = new URL(singleBody.checkoutUrl);
+  assert.equal(`${url.origin}${url.pathname}`, 'https://pay.cakto.com.br/checkout/w3x2i3r_700686');
   assert.equal(url.searchParams.get('gclid'), 'GCLID_123');
   assert.equal(url.searchParams.get('ga_client_id'), '11.22');
   assert.equal(url.searchParams.has('ignored_evil'), false);
+
+  let seenPriceCents = [];
+  const resActive = await createCartCheckoutHandler(new Request('https://tbbassir.com.br/.netlify/functions/create-cart-checkout', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ irIds: ['trb-jp2', 'sadowsky-m5', 'lakland-ss44-75', 'sadowsky-nyc'] })
+  }), {
+    now: Date.parse('2026-12-06T23:59:59-03:00'),
+    getSql: () => ({}),
+    ensureSchema: async () => {},
+    findCached: async (_sql, _k, cents) => {
+      seenPriceCents.push(cents);
+      return null;
+    },
+    getAccessToken: async () => 'tok-123',
+    createOffer: async (_tok, meta) => ({ productId: meta.parentProductId, offerId: 'off40', checkoutUrl: 'https://pay.cakto.com.br/off40' }),
+    syncWebhook: async () => {},
+    saveCached: async (_sql, rec) => rec
+  });
+  const activeBody = await resActive.json();
+  assert.equal(activeBody.discountPercent, 40);
+  assert.equal(activeBody.total, 165.6);
+
+  const resExpired = await createCartCheckoutHandler(new Request('https://tbbassir.com.br/.netlify/functions/create-cart-checkout', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ irIds: ['trb-jp2', 'sadowsky-m5', 'lakland-ss44-75', 'sadowsky-nyc'] })
+  }), {
+    now: Date.parse('2026-12-07T00:00:00-03:00'),
+    getSql: () => ({}),
+    ensureSchema: async () => {},
+    findCached: async (_sql, _k, cents) => {
+      seenPriceCents.push(cents);
+      return null;
+    },
+    getAccessToken: async () => 'tok-123',
+    createOffer: async (_tok, meta) => ({ productId: meta.parentProductId, offerId: 'off20', checkoutUrl: 'https://pay.cakto.com.br/off20' }),
+    syncWebhook: async () => {},
+    saveCached: async (_sql, rec) => rec
+  });
+  const expiredBody = await resExpired.json();
+  assert.equal(expiredBody.discountPercent, 20);
+  assert.equal(expiredBody.total, 220.8);
+  assert.deepEqual(seenPriceCents, [16560, 22080]);
 });
 
 test('create-cart-checkout reutiliza cache existente sem criar produto duplicado na Cakto', async () => {

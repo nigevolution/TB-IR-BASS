@@ -1,48 +1,34 @@
-import test from "node:test";
-import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 
 const rootDir = process.cwd();
-const storeJsPath = path.join(rootDir, "public", "js", "store.js");
-const indexHtmlPath = path.join(rootDir, "index.html");
+const storeJsPath = path.join(rootDir, 'public', 'js', 'store.js');
+const indexHtmlPath = path.join(rootDir, 'index.html');
+const publicHtmlPath = path.join(rootDir, 'public', 'index.html');
 
-test("combos catalog is defined and contains exactly 10 combos with valid Cakto links", () => {
-  const storeJs = fs.readFileSync(storeJsPath, "utf-8");
+test('combos prontos removidos do store.js e da home', () => {
+  const storeJs = fs.readFileSync(storeJsPath, 'utf-8');
+  const html = fs.readFileSync(publicHtmlPath, 'utf-8');
 
-  // Check that combos array is declared
-  assert.match(storeJs, /const\s+combos\s*=\s*\[/);
-
-  // Extract combo names and links
-  const comboLinks = [
-    "https://pay.cakto.com.br/checkout/86j5ytj",
-    "https://pay.cakto.com.br/checkout/3bnzfqk",
-    "https://pay.cakto.com.br/checkout/39wkq4q",
-    "https://pay.cakto.com.br/checkout/fzp235u",
-    "https://pay.cakto.com.br/checkout/3c6kwki",
-    "https://pay.cakto.com.br/checkout/3bvaz3t",
-    "https://pay.cakto.com.br/checkout/9zqanv6",
-    "https://pay.cakto.com.br/checkout/uanzm3v",
-    "https://pay.cakto.com.br/checkout/dt2t9jy",
-    "https://pay.cakto.com.br/checkout/desr77i"
-  ];
-
-  for (const link of comboLinks) {
-    assert.ok(storeJs.includes(link), `store.js must contain combo link: ${link}`);
-  }
+  assert.doesNotMatch(storeJs, /const\s+combos\s*=\s*\[/);
+  assert.doesNotMatch(storeJs, /function\s+renderCombos\b/);
+  assert.doesNotMatch(storeJs, /combo-bf-/);
+  assert.doesNotMatch(html, /id="combos-vitrine"|id="combos-grid"/);
 });
 
-test("index.html contains the dedicated combos section container", () => {
-  const indexHtml = fs.readFileSync(indexHtmlPath, "utf-8");
-  assert.ok(
-    indexHtml.includes('id="combos-vitrine"') || indexHtml.includes('id="combos"'),
-    "index.html must have a dedicated combos section container"
-  );
-  assert.ok(indexHtml.includes("Combos") || indexHtml.includes("COMBOS"), "Must have section heading mentioning Combos");
-});
+test('home substitui combos pela vitrine interativa Monte Seu Kit 40% OFF até 06/12/2026', () => {
+  const html = fs.readFileSync(indexHtmlPath, 'utf-8');
+  const storeJs = fs.readFileSync(storeJsPath, 'utf-8');
 
-test("store.js renders combos with openTrackedCheckout and badges", () => {
-  const storeJs = fs.readFileSync(storeJsPath, "utf-8");
-  assert.match(storeJs, /renderCombos|combos-grid/);
-  assert.match(storeJs, /openTrackedCheckout/);
+  assert.match(html, /id="kit-vitrine"/);
+  assert.match(html, /id="tbKitProgress"/);
+  assert.match(html, /id="tbKitQuickFillBtn"/);
+  assert.match(html, /data-tier="2"/);
+  assert.match(html, /data-tier="3"/);
+  assert.match(html, /data-tier="4"/);
+  assert.match(html, /40% OFF/);
+  assert.match(html, /06\/12\/2026/);
+  assert.match(storeJs, /#kit-vitrine|kit-vitrine/);
 });

@@ -69,7 +69,7 @@ export const STATIC_CAKTO_PRODUCT_TO_IR_IDS = Object.freeze({
 /**
  * Validates all supplied IR IDs strictly and delegates pricing to shared core rules.
  */
-export function resolveServerCartQuote(rawIrIds) {
+export function resolveServerCartQuote(rawIrIds, options = {}) {
   if (!Array.isArray(rawIrIds) || rawIrIds.length === 0) {
     throw new Error('Carrinho vazio');
   }
@@ -78,7 +78,7 @@ export function resolveServerCartQuote(rawIrIds) {
       throw new Error(`Item inválido no carrinho: ${String(id)}`);
     }
   }
-  const quote = cartCore.calculateCartPricing(rawIrIds);
+  const quote = cartCore.calculateCartPricing(rawIrIds, options);
   return {
     ...quote,
     priceCents: Math.round(quote.finalTotal * 100)

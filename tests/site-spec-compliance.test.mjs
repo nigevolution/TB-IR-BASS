@@ -30,21 +30,22 @@ const ALL_20_IR_IDS = [
   'ken-smith',
 ];
 
-test('P0-1: combos corrigem texto de parcelamento sem prometer 12x sem juros', () => {
+test('P0-1: vitrine progressiva e carrinho corrigem texto de parcelamento sem prometer 12x sem juros', () => {
   const html = read('public/index.html');
   assert.doesNotMatch(html, /pelo mesmo valor promocional/i);
+  const vitrine = html.match(/<section id="kit-vitrine"[\s\S]*?<\/section>/)?.[0] || '';
   assert.match(
-    html,
-    /Aproveite o valor promocional à vista no PIX ou parcele em até 12x no Cartão de Crédito \(com acréscimo de juros da operadora no checkout\)\. Entrega imediata via Cakto\./,
+    vitrine,
+    /Valor à vista no PIX ou parcele em até 12x no Cartão de Crédito \(com acréscimo de juros da operadora no checkout\)/,
   );
 });
 
 test('P0-2: campanha Black Friday exibe data explícita de encerramento até 06/12/2026', () => {
   const html = read('public/index.html');
   const bfBar = html.match(/<div id="tbBfBar"[\s\S]*?<\/div>/)?.[0] || '';
-  const combosHeader = html.match(/<div class="combos-header">[\s\S]*?<\/div>/)?.[0] || '';
+  const kitHeader = html.match(/<div class="kit-header">[\s\S]*?<\/div>/)?.[0] || '';
   assert.match(bfBar, /06\/12\/2026/);
-  assert.match(combosHeader, /06\/12\/2026/);
+  assert.match(kitHeader, /06\/12\/2026/);
 });
 
 test('P0-3: lista de pedaleiras remove Zoom B1 Four/B3n e corrige Mooer, Boss e Zoom B6 em todo o site', () => {
@@ -171,7 +172,7 @@ test('P1-9 e P1-10: instrução WhatsApp sai dos 20 cards para modal único e to
   const cartUi = read('public/js/cart-ui.js');
   const home = read('public/index.html');
 
-  const cardTemplate = store.slice(store.indexOf('getVisibleProducts().forEach'), store.indexOf('renderCombos();'));
+  const cardTemplate = store.slice(store.indexOf('getVisibleProducts().forEach'), store.indexOf('wireToneNavigator();'));
   assert.doesNotMatch(cardTemplate, /class="ir-test-support-note"|no WhatsApp, toque no clipe/);
   assert.match(store, /id="irWhatsAppTestDialog"|irWhatsAppTestDialog/);
   assert.match(store, /Abrir WhatsApp e enviar áudio/);

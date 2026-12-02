@@ -1565,13 +1565,13 @@
       color: #fff;
     }
 
-    /* COMBOS VITRINE */
-    .tb-combos-section {
+    /* VITRINE MONTE SEU KIT (SUBSTITUI COMBOS) */
+    .tb-kit-section {
       position: relative;
       overflow: hidden;
       max-width: 1200px;
       margin: 40px auto 38px;
-      padding: 42px 24px;
+      padding: 40px 24px 34px;
       border: 1px solid rgba(255, 148, 54, 0.36);
       background:
         radial-gradient(circle at 18% 0%, rgba(255, 130, 32, 0.14), transparent 48%),
@@ -1581,7 +1581,7 @@
       box-shadow: 0 26px 68px rgba(0, 0, 0, 0.68);
       text-align: center;
     }
-    .tb-combos-section::before {
+    .tb-kit-section::before {
       content: "";
       position: absolute;
       top: 0;
@@ -1589,10 +1589,10 @@
       right: 0;
       height: 2px;
       background: linear-gradient(90deg, transparent, var(--accent), var(--cyan), transparent);
-      opacity: 0.8;
+      opacity: 0.85;
     }
-    .combos-header { margin-bottom: 30px; }
-    .combos-tag {
+    .kit-header { margin-bottom: 26px; }
+    .kit-tag {
       display: inline-block;
       background: rgba(234, 88, 12, 0.2);
       border: 1px solid rgba(255, 148, 54, 0.52);
@@ -1606,145 +1606,210 @@
       border-radius: 999px;
       margin-bottom: 12px;
     }
-    .combos-header h2 {
-      font-size: clamp(1.8rem, 3.6vw, 2.5rem);
+    .kit-header h2 {
+      font-size: clamp(1.75rem, 3.5vw, 2.45rem);
       font-weight: 900;
       color: #ffffff;
       margin: 8px 0;
       letter-spacing: -0.03em;
     }
-    .combos-header p {
+    .kit-header p {
       color: var(--text-muted);
       font-size: 15px;
-      max-width: 680px;
+      max-width: 720px;
       margin: 0 auto;
       line-height: 1.55;
     }
-    .combos-grid {
+    .kit-tier-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 22px;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 18px;
       text-align: left;
-      align-items: stretch;
+      margin-bottom: 22px;
     }
-    @media (max-width: 780px) {
-      .combos-grid { grid-template-columns: 1fr; }
-      .tb-combos-section { padding: 28px 16px; border-radius: 22px; margin: 28px 14px 32px; }
-      #produtos.grid { padding: 16px 14px 44px; gap: 18px; }
+    .kit-tier-card {
+      background: linear-gradient(162deg, #171923 0%, #10121a 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    .card.tb-combo-card {
-      background: linear-gradient(162deg, #1b1822 0%, #11131b 100%);
-      border: 1px solid rgba(255, 148, 54, 0.34);
+    .kit-tier-card.is-hero {
+      background: linear-gradient(162deg, #241712 0%, #12131c 100%);
+      border-color: rgba(255, 148, 54, 0.52);
       border-top: 2px solid var(--accent);
-      border-radius: 22px;
-      padding: 24px;
-      position: relative;
-      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55), 0 0 28px rgba(255, 122, 24, 0.14);
+    }
+    .kit-tier-card.is-unlocked {
+      border-color: rgba(34, 197, 94, 0.56);
+    }
+    .kit-tier-card.is-current {
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6), 0 0 28px rgba(34, 197, 94, 0.22);
+    }
+    .kit-tier-top {
       display: flex;
-      flex-direction: column;
-      height: 100%;
-      box-shadow: 0 22px 52px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
     }
-    .card.tb-combo-card:hover {
-      transform: translateY(-5px);
-      border-color: rgba(255, 148, 54, 0.68);
-      box-shadow: 0 28px 66px rgba(0, 0, 0, 0.74), 0 0 34px rgba(255, 122, 24, 0.22);
+    .kit-tier-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 7px;
+      background: rgba(255, 148, 54, 0.14);
+      border: 1px solid rgba(255, 148, 54, 0.36);
+      color: #ffd3a6;
     }
-    .tb-combo-body {
-      display: flex;
-      flex-direction: column;
-      flex: 1 1 auto;
+    .kit-tier-card.is-hero .kit-tier-count {
+      background: linear-gradient(135deg, #ff5100, #ff8f26);
+      border-color: transparent;
+      color: #ffffff;
     }
-    .tb-combo-footer {
-      margin-top: auto;
-      padding-top: 14px;
-      border-top: 1px solid rgba(255, 255, 255, 0.09);
+    .kit-tier-state {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .kit-tier-card.is-unlocked .kit-tier-state {
+      color: #4ade80;
+    }
+    .kit-tier-pct {
+      font-family: var(--font-display);
+      font-size: clamp(1.75rem, 2.8vw, 2.2rem);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+      line-height: 1.05;
+    }
+    .kit-tier-card.is-hero .kit-tier-pct {
+      color: #ffb169;
+    }
+    .kit-tier-card h3 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #f6f7fb;
+      margin: 0;
+    }
+    .kit-tier-card p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.48;
+      margin: 0;
+    }
+    .kit-meter-panel {
+      background: rgba(11, 13, 21, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 18px 20px;
       display: flex;
       flex-direction: column;
       gap: 12px;
+      text-align: left;
     }
-    .combo-top-row {
+    .kit-meter-meta {
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
     }
-    .badge-combo-highlight {
-      font-family: var(--font-mono);
-      background: linear-gradient(135deg, #ff5100, #ff8f26);
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 10.5px;
-      padding: 4px 10px;
-      border-radius: 7px;
-      text-transform: uppercase;
-      letter-spacing: 0.45px;
-    }
-    .badge-combo-economy {
-      font-family: var(--font-mono);
-      background: var(--emerald-soft);
-      color: #4ade80;
-      border: 1px solid rgba(34, 197, 94, 0.38);
-      font-weight: 800;
-      font-size: 11px;
-      padding: 4px 10px;
-      border-radius: 7px;
-    }
-    .card.tb-combo-card h3 {
-      font-size: 1.28rem;
-      font-weight: 800;
-      color: #ffffff;
-      margin: 0 0 10px;
-      line-height: 1.28;
-      letter-spacing: -0.02em;
-    }
-    .combo-items-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-    .combo-item-pill {
-      font-family: var(--font-mono);
-      background: rgba(56, 189, 248, 0.08);
-      border: 1px solid rgba(56, 189, 248, 0.24);
-      color: #e0f2fe;
-      font-size: 11px;
+    .kit-meter-status {
+      font-size: 14px;
       font-weight: 700;
-      padding: 4px 9px;
-      border-radius: 7px;
+      color: #ffffff;
     }
-    .combo-desc {
-      font-size: 13.5px;
-      color: var(--text-muted);
-      line-height: 1.52;
-      margin: 0 0 16px;
+    .kit-meter-saving {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #4ade80;
     }
-    .combo-price-subtext {
-      font-size: 11.5px;
-      color: #9ea3b8;
-      margin-top: 2px;
+    progress.tb-kit-progress {
+      appearance: none;
+      border: 0 solid;
+      overflow: clip;
+      width: 100%;
+      height: 12px;
+      --progress-bar-radius: 999px;
+      border-radius: var(--progress-bar-radius);
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+      display: block;
     }
-    .combo-buy-btn {
-      margin-top: 0;
+    progress.tb-kit-progress.is-compact {
+      height: 8px;
+      margin-top: 8px;
+    }
+    progress.tb-kit-progress::-webkit-progress-bar {
+      background: transparent;
+    }
+    progress.tb-kit-progress::-webkit-progress-value {
+      background: linear-gradient(90deg, #ff9436 0%, #22c55e 100%);
+      border-radius: var(--progress-bar-radius);
+      transition: inline-size 0.25s ease;
+    }
+    progress.tb-kit-progress::-moz-progress-bar {
+      background: linear-gradient(90deg, #ff9436 0%, #22c55e 100%);
+      border-radius: var(--progress-bar-radius);
+      transition: inline-size 0.25s ease;
+    }
+    .kit-cta-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .tb-kit-cta-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      padding: 0 22px;
+      border-radius: 12px;
       background: var(--accent-gradient);
       color: #08080a;
-      font-weight: 800;
+      font-family: var(--font-display);
       font-size: 14.5px;
-      min-height: 48px;
-      padding: 12px 16px;
-      border-radius: 12px;
-      border: none;
-      cursor: pointer;
-      width: 100%;
-      box-shadow: 0 8px 22px rgba(255, 108, 22, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-      transition: transform 0.15s, box-shadow 0.15s;
+      font-weight: 800;
+      text-decoration: none;
+      box-shadow: 0 8px 22px rgba(255, 108, 22, 0.34);
     }
-    .combo-buy-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 28px rgba(255, 108, 22, 0.52);
+    .tb-kit-cta-secondary {
+      min-height: 46px;
+      padding: 0 18px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      background: rgba(56, 189, 248, 0.1);
+      color: #e0f2fe;
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tb-kit-cta-secondary:hover {
+      border-color: rgba(56, 189, 248, 0.72);
+      background: rgba(56, 189, 248, 0.18);
+    }
+    .kit-payment-note {
+      margin: 16px auto 0;
+      max-width: 780px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+    @media (max-width: 780px) {
+      .tb-kit-section { padding: 28px 16px; border-radius: 22px; margin: 28px 14px 32px; }
+      .tb-kit-cta-primary, .tb-kit-cta-secondary { width: 100%; }
+      #produtos.grid { padding: 16px 14px 44px; gap: 18px; }
     }
 
     /* FAQ */
@@ -2104,13 +2169,15 @@
       font-weight: 700;
       cursor: pointer;
     }
+    .tb-cart-hint-wrap {
+      padding: 10px 20px 12px;
+      background: rgba(255, 148, 54, 0.11);
+      border-bottom: 1px solid rgba(255, 148, 54, 0.22);
+    }
     .tb-cart-hint {
-      padding: 10px 20px;
       font-size: 12.5px;
       font-weight: 600;
       color: #ffd3a6;
-      background: rgba(255, 148, 54, 0.11);
-      border-bottom: 1px solid rgba(255, 148, 54, 0.22);
     }
     .tb-cart-items {
       list-style: none;
@@ -2455,9 +2522,9 @@
 
 <!-- BANNER FIXO TOPO BLACK FRIDAY -->
 <div id="tbBfBar" class="tb-bf-bar">
-  <span class="tb-bf-badge">🔥 BLACK FRIDAY ATÉ 06/12/2026</span>
-  <span class="tb-bf-text">Combos exclusivos com até 40% OFF • Oferta válida até 06/12/2026</span>
-  <a class="tb-bf-btn" href="#combos-vitrine">VER OFERTAS ⚡</a>
+  <span id="tbBfBadge" class="tb-bf-badge">🔥 BLACK FRIDAY ATÉ 06/12/2026</span>
+  <span id="tbBfText" class="tb-bf-text">Monte seu kit livre: 4+ IRs com 40% OFF (desconto máximo)</span>
+  <a id="tbBfCta" class="tb-bf-btn" href="#kit-vitrine">MONTAR MEU KIT ⚡</a>
 </div>
 
 <header class="tb-site-nav" aria-label="Navegação principal">
@@ -2468,7 +2535,7 @@
       <a href="#feedbacks-reais">Depoimentos</a>
       <a href="#video-demo">Demonstração</a>
       <a href="#toneNavigator">Timbres</a>
-      <a href="#combos-vitrine">Combos</a>
+      <a href="#kit-vitrine">Desconto 40%</a>
       <a href="#faq">Dúvidas</a>
     </nav>
     <div class="tb-nav-actions">
@@ -2492,7 +2559,7 @@
     <a href="#feedbacks-reais">Depoimentos</a>
     <a href="#video-demo">Demonstração</a>
     <a href="#toneNavigator">Timbres</a>
-    <a href="#combos-vitrine">Combos</a>
+    <a href="#kit-vitrine">Desconto 40%</a>
     <a href="#faq">Dúvidas</a>
   </nav>
 </header>
@@ -2762,14 +2829,59 @@
   </div>
 </section>
 
-<!-- COMBOS EM DESTAQUE PRIORITÁRIO BLACK FRIDAY -->
-<section id="combos-vitrine" class="tb-combos-section">
-  <div class="combos-header">
-    <span class="combos-tag">🔥 BLACK FRIDAY 2026 (ATÉ 06/12/2026) • COMBOS EXCLUSIVOS</span>
-    <h2>Combos de Black Friday com até 40% OFF</h2>
-    <p>Aproveite o valor promocional à vista no PIX ou parcele em até 12x no Cartão de Crédito (com acréscimo de juros da operadora no checkout). Entrega imediata via Cakto. Ofertas válidas até <strong>06/12/2026</strong>.</p>
+<!-- VITRINE INTERATIVA MONTE SEU KIT (40% OFF ATÉ 06/12/2026) -->
+<section id="kit-vitrine" class="tb-kit-section" aria-labelledby="kitHeadline">
+  <div class="kit-header">
+    <span id="kitPromoTag" class="kit-tag">🔥 BLACK FRIDAY ATÉ 06/12/2026 • DESCONTO PROGRESSIVO</span>
+    <h2 id="kitHeadline">Monte seu kit livre: 4 ou mais IRs com 40% OFF</h2>
+    <p id="kitSubcopy">Sem combo fechado: escolha 4, 5, 6 ou quantos modelos quiser do catálogo. A partir de 4 IRs o desconto pula de 20% para 40% OFF — em valores iguais, 4 saem pelo preço de 3.</p>
   </div>
-  <div id="combos-grid" class="combos-grid"></div>
+
+  <div id="tbKitTierGrid" class="kit-tier-grid">
+    <article class="kit-tier-card" data-tier="2">
+      <div class="kit-tier-top">
+        <span class="kit-tier-count">2 IRs</span>
+        <span class="kit-tier-state" aria-hidden="true">Automático</span>
+      </div>
+      <div class="kit-tier-pct">10% OFF</div>
+      <h3>Dupla de Palco</h3>
+      <p>Alterne entre dois baixos clássicos no mesmo pedal.</p>
+    </article>
+
+    <article class="kit-tier-card" data-tier="3">
+      <div class="kit-tier-top">
+        <span class="kit-tier-count">3 IRs</span>
+        <span class="kit-tier-state" aria-hidden="true">Automático</span>
+      </div>
+      <div class="kit-tier-pct">20% OFF</div>
+      <h3>Set Versátil</h3>
+      <p>Cubra vintage, moderno e slap com economia progressiva.</p>
+    </article>
+
+    <article class="kit-tier-card is-hero" data-tier="4">
+      <div class="kit-tier-top">
+        <span class="kit-tier-count">🔥 4+ IRs</span>
+        <span class="kit-tier-state" aria-hidden="true">Teto até 06/12</span>
+      </div>
+      <div class="kit-tier-pct">40% OFF</div>
+      <h3>Desconto Máximo Black</h3>
+      <p>O desconto dobra no 4º IR: em baixos de mesmo valor, 4 saem pelo preço de 3.</p>
+    </article>
+  </div>
+
+  <div class="kit-meter-panel">
+    <div class="kit-meter-meta">
+      <span id="tbKitMeterStatus" class="kit-meter-status">Seu kit: 0 de 4 IRs • Adicione 2 IRs para 10% OFF ou 4+ para dobrar para 40% OFF</span>
+      <span id="tbKitMeterSaving" class="kit-meter-saving">Economia atual: R$ 0,00</span>
+    </div>
+    <progress id="tbKitProgress" class="tb-kit-progress" max="4" value="0" aria-labelledby="tbKitMeterStatus"></progress>
+    <div class="kit-cta-row">
+      <a class="tb-kit-cta-primary" href="#produtos">Escolher meus IRs abaixo ↓</a>
+      <button type="button" id="tbKitQuickFillBtn" class="tb-kit-cta-secondary">⚡ Testar 4 mais vendidos (ver 40% OFF)</button>
+    </div>
+  </div>
+
+  <p class="kit-payment-note">Valor à vista no PIX ou parcele em até 12x no Cartão de Crédito (com acréscimo de juros da operadora no checkout). Envio imediato do IR (.WAV 24-bit); AM4Data e NAM liberados em 7 dias na Cakto. Regra de 40% OFF válida até <strong>06/12/2026</strong>.</p>
 </section>
 
 <div id="produtos" class="grid"></div>
@@ -2970,7 +3082,10 @@ function trackTBBassWhatsappClick(contact){
     <h1 id="tbCartTitle">Seu Carrinho de IRs</h1>
     <button type="button" id="tbCartCloseBtn" class="tb-cart-close-btn" autofocus aria-label="Fechar carrinho">Fechar</button>
   </div>
-  <div id="tbCartHint" class="tb-cart-hint">Adicione 2 IRs para liberar 10% OFF ou 3+ IRs para 20% OFF.</div>
+  <div class="tb-cart-hint-wrap">
+    <div id="tbCartHint" class="tb-cart-hint">Adicione 2 IRs para 10% OFF, 3 para 20% ou 4+ para 40% OFF (até 06/12/2026).</div>
+    <progress id="tbCartProgress" class="tb-kit-progress is-compact" max="4" value="0" aria-labelledby="tbCartHint"></progress>
+  </div>
   <ul id="tbCartItems" class="tb-cart-items" role="list"></ul>
   <div class="tb-cart-foot">
     <div class="tb-cart-summary-row"><span>Subtotal</span><span id="tbCartSubtotal">R$ 0,00</span></div>
@@ -3021,9 +3136,9 @@ function trackTBBassWhatsappClick(contact){
 
 <!-- STORE SCRIPTS (ORDEM MANDATÓRIA) -->
 <script src="js/browser-ir-demo.js?v=all20-browser-demo-20260907"></script>
-<script src="js/cart-core.js?v=20261130-10-20"></script>
-<script src="js/store.js?v=studio-rack-20261130-v3"></script>
-<script src="js/cart-ui.js?v=20261130-ux-v3"></script>
+<script src="js/cart-core.js?v=20261202-40off"></script>
+<script src="js/store.js?v=studio-rack-20261202-40off"></script>
+<script src="js/cart-ui.js?v=20261202-40off"></script>
 
 <!-- HERO TOP 3 STAGE AUTO-SWITCHER -->
 <script>

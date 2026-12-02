@@ -74,12 +74,12 @@ export async function createCartCheckoutHandler(req, deps = {}) {
 
   let quote;
   try {
-    quote = resolveServerCartQuote(body?.irIds);
+    quote = resolveServerCartQuote(body?.irIds, { now: deps.now });
   } catch (err) {
     return jsonResponse({ error: err.message }, 400);
   }
 
-  if (quote.mode === 'single' || quote.mode === 'combo') {
+  if (quote.mode === 'single') {
     return jsonResponse({
       mode: quote.mode,
       cached: true,
