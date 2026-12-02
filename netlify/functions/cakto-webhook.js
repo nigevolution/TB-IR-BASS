@@ -1,11 +1,13 @@
 import { createClient } from "@supabase/supabase-js"
+import { getEnv } from "./lib/db.mjs"
 import { processCaktoWebhookEvent } from "./lib/cakto-webhook-processor.mjs"
 // Mantém dynamic import de ga4-purchase.mjs para compatibilidade com a suíte full-ads-ga4-tracking
 
 async function getCaktoAccessToken() {
-  if (process.env.CAKTO_TOKEN) return process.env.CAKTO_TOKEN
-  const clientId = process.env.CAKTO_CLIENT_ID || process.env.CACKTO_CLIENT_ID
-  const clientSecret = process.env.CAKTO_CLIENT_SECRET || process.env.CACKTO_CLIENT_SECRET
+  const staticToken = getEnv("CAKTO_TOKEN")
+  if (staticToken) return staticToken
+  const clientId = getEnv("CAKTO_CLIENT_ID") || getEnv("CACKTO_CLIENT_ID")
+  const clientSecret = getEnv("CAKTO_CLIENT_SECRET") || getEnv("CACKTO_CLIENT_SECRET")
   if (!clientId || !clientSecret) throw new Error("Cakto credentials not configured")
 
   const params = new URLSearchParams({
@@ -24,19 +26,28 @@ async function getCaktoAccessToken() {
   return token
 }
 
-export async function handler(event) {
-  if (event?.httpMethod && event.httpMethod !== "POST") {
-    return { statusCode: 200, body: "ok" }
+export default async function caktoWebhook(req) {
+  const method = String(req?.method || "POST").toUpperCase()
+  const responseHeaders = {
+    "content-type": "text/plain; charset=utf-8",
+    "x-fn-runtime": "v2"
+  }
+  if (method !== "POST") {
+    return new Response("ok", { status: 200, headers: responseHeaders })
   }
 
+  const body = typeof req?.text === "function" ? await req.text() : ""
+  const headers = req?.headers && typeof req.headers.entries === "function"
+    ? Object.fromEntries(req.headers.entries())
+    : (req?.headers || {})
+
   const saveLegacyLicense = async (record) => {
-    if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const supabaseUrl = getEnv("SUPABASE_URL")
+    const supabaseKey = getEnv("SUPABASE_SERVICE_ROLE_KEY")
+    if (!supabaseUrl || !supabaseKey) {
       return
     }
-    const supabase = createClient(
-      process.env.SUPABASE_URL,
-      process.env.SUPABASE_SERVICE_ROLE_KEY
-    )
+    const supabase = createClient(supabaseUrl, supabaseKey)
     await supabase.from("ir_licenses").insert(record)
   }
 
@@ -45,9 +56,22 @@ export async function handler(event) {
     return sendGa4Purchase(order)
   }
 
-  return processCaktoWebhookEvent(event, {
-    getAccessToken: getCaktoAccessToken,
-    saveLegacyLicense,
-    sendGa4
+  const result = await processCaktoWebhookEvent(
+    {
+      httpMethod: method,
+      headers,
+      body,
+      isBase64Encoded: false
+    },
+    {
+      getAccessToken: getCaktoAccessToken,
+      saveLegacyLicense,
+      sendGa4
+    }
+  )
+
+  return new Response(result?.body ?? "ok", {
+    status: result?.statusCode || 200,
+    headers: responseHeaders
   })
 }

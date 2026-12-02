@@ -72,6 +72,19 @@ test('cart-catalog mantém paridade 1:1 com front-end, preços corretos e mapeia
     catalog.resolveStaticIrIdsForProduct('712d427f-dffc-4013-99a6-5b12b53aaa54'),
     ['fender-ultra-2', 'sadowsky-metroline']
   );
+
+  // Fallback por nome da oferta dinâmica do Kit Personalizado
+  assert.equal(typeof catalog.resolveIrIdsFromOfferName, 'function');
+  assert.deepEqual(
+    catalog.resolveIrIdsFromOfferName('Kit Personalizado TB-BASS IR (4 IRs - 40% OFF): Bass Mods + Fender Ultra 2 + Music Man + Sadowsky Metroline'),
+    ['bass-mods', 'fender-ultra-2', 'music-man', 'sadowsky-metroline']
+  );
+  assert.deepEqual(
+    catalog.resolveIrIdsFromOfferName('Kit Personalizado TB-BASS IR (2 IRs - 10% OFF): G&L L-2500 Americano + Fender American Elite Jazz Bass 2018'),
+    ['fender-american-elite-2018', 'gl-l2500']
+  );
+  assert.deepEqual(catalog.resolveIrIdsFromOfferName('Simulação Fender Ultra'), []);
+  assert.deepEqual(catalog.resolveIrIdsFromOfferName(''), []);
 });
 
 test('db.mjs executa queries parametrizadas para schema, cache e idempotência de webhook', async () => {

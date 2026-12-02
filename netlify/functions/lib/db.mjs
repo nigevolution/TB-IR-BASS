@@ -159,3 +159,11 @@ export async function markWebhookOrderResult(sql, orderId, { enrollmentStatus, g
     WHERE order_id = ${orderId}
   `;
 }
+
+export async function releaseWebhookOrderClaim(sql, orderId) {
+  if (!orderId) return;
+  await sql`
+    DELETE FROM cakto_webhook_orders
+    WHERE order_id = ${orderId}
+  `;
+}

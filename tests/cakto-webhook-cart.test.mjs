@@ -281,3 +281,113 @@ test('sendGa4Purchase envia payload multi-item via fetchImpl e omite quando não
     else process.env.GA4_API_SECRET = prevSec;
   }
 });
+
+test('processCaktoWebhookEvent sobrevive a erro do Postgres e matricula via offer.name', async () => {
+  const { processCaktoWebhookEvent } = await import(processorPath);
+  const secret = 'whsec-prod';
+  const now = 1_796_050_200;
+  const offerName = 'Kit Personalizado TB-BASS IR (4 IRs - 40% OFF): Bass Mods + Fender Ultra 2 + Music Man + Sadowsky Metroline';
+  const payload = {
+    event: 'purchase_approved',
+    data: {
+      id: '2cac832f-1831-4447-8cdd-6535cf8465be',
+      status: 'paid',
+      offer: { id: 'zoptiju', name: offerName, price: 129.6 },
+      checkoutUrl: 'https://pay.cakto.com.br/zoptiju?utm_source=organic',
+      product: { id: 'c20b2029-6be6-4449-bfb5-132290161ab8', name: 'Kit Personalizado TB-BASS IR' },
+      customer: { email: 'phmcz2019@gmail.com' }
+    }
+  };
+  const rawBody = JSON.stringify(payload);
+  const enrollments = [];
+  let legacyRec = null;
+  let ga4Calls = 0;
+
+  const res = await processCaktoWebhookEvent({
+    body: rawBody,
+    headers: {
+      'x-cakto-timestamp': String(now),
+      'x-cakto-signature': signCaktoPayload(rawBody, String(now), secret)
+    }
+  }, {
+    secret,
+    nowSeconds: now,
+    getSql: () => ({}),
+    ensureSchema: async () => {
+      throw new Error("password authentication failed for user 'neondb_owner'");
+    },
+    getAccessToken: async () => 'oauth-tok',
+    fetchOrder: async () => ({
+      id: '2cac832f-1831-4447-8cdd-6535cf8465be',
+      status: 'paid',
+      amount: 130.59,
+      baseAmount: 129.6,
+      checkoutUrl: 'https://pay.cakto.com.br/zoptiju?utm_source=organic',
+      customer: { email: 'phmcz2019@gmail.com' },
+      product: { id: 'c20b2029-6be6-4449-bfb5-132290161ab8', name: 'Kit Personalizado TB-BASS IR' }
+    }),
+    enrollInArea: async (_tok, areaId, email) => enrollments.push({ areaId, email }),
+    saveLegacyLicense: async (rec) => { legacyRec = rec; },
+    sendGa4: async () => {
+      ga4Calls += 1;
+      return { ok: true };
+    }
+  });
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(enrollments.length, 4);
+  assert.deepEqual(enrollments.map((e) => e.email), [
+    'phmcz2019@gmail.com',
+    'phmcz2019@gmail.com',
+    'phmcz2019@gmail.com',
+    'phmcz2019@gmail.com'
+  ]);
+  assert.ok(legacyRec);
+  assert.equal(ga4Calls, 1);
+});
+
+test('processCaktoWebhookEvent retorna 502 quando todas as matrículas V3 falham', async () => {
+  const { processCaktoWebhookEvent } = await import(processorPath);
+  const secret = 'whsec-prod';
+  const now = 1_796_050_300;
+  const payload = {
+    event: 'purchase_approved',
+    data: {
+      id: 'order-fail-enroll',
+      status: 'paid',
+      offer: {
+        id: 'offX',
+        name: 'Kit Personalizado TB-BASS IR (2 IRs - 10% OFF): Bass Mods + Fender Ultra 2'
+      },
+      product: { id: 'c20b2029-6be6-4449-bfb5-132290161ab8', name: 'Kit Personalizado TB-BASS IR' },
+      customer: { email: 'cliente@teste.com' }
+    }
+  };
+  const rawBody = JSON.stringify(payload);
+
+  const res = await processCaktoWebhookEvent({
+    body: rawBody,
+    headers: {
+      'x-cakto-timestamp': String(now),
+      'x-cakto-signature': signCaktoPayload(rawBody, String(now), secret)
+    }
+  }, {
+    secret,
+    nowSeconds: now,
+    getSql: () => null,
+    getAccessToken: async () => 'oauth-tok',
+    fetchOrder: async () => ({
+      id: 'order-fail-enroll',
+      status: 'paid',
+      customer: { email: 'cliente@teste.com' },
+      product: { id: 'c20b2029-6be6-4449-bfb5-132290161ab8', name: 'Kit Personalizado TB-BASS IR' }
+    }),
+    enrollInArea: async () => {
+      throw new Error('Cakto API 503');
+    },
+    sendGa4: async () => ({ skipped: true })
+  });
+
+  assert.equal(res.statusCode, 502);
+  assert.equal(res.body, 'cakto_enrollment_failed');
+});

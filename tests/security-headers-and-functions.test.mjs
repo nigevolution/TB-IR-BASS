@@ -69,9 +69,12 @@ test("security & bundling: functions usam ESM explícito, esbuild e import está
 
   const webhookSrc = fs.readFileSync(path.join(FUNCTIONS_DIR, "cakto-webhook.js"), "utf-8")
   assert.match(webhookSrc, /^import\s+\{\s*processCaktoWebhookEvent\s*\}\s+from\s+["']\.\/lib\/cakto-webhook-processor\.mjs["']/m)
+  assert.doesNotMatch(webhookSrc, /^export\s+(?:async\s+)?(?:function|const)\s+handler\b/m, "cakto-webhook.js deve usar export default (Runtime v2), não handler v1")
 
   const checkoutMod = await import(path.join(FUNCTIONS_DIR, "create-cart-checkout.mjs"))
   assert.equal(typeof checkoutMod.default, "function")
   const webhookMod = await import(path.join(FUNCTIONS_DIR, "cakto-webhook.js"))
-  assert.equal(typeof webhookMod.handler, "function")
+  assert.equal(typeof webhookMod.default, "function")
+  const healthRes = await webhookMod.default(new Request("https://tbbassir.com.br/.netlify/functions/cakto-webhook", { method: "GET" }))
+  assert.equal(healthRes.status, 200)
 })

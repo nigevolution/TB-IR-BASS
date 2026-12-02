@@ -3,6 +3,7 @@ import {
   IR_CATALOG_BY_ID,
   getCartParentProductId,
   resolveStaticIrIdsForProduct,
+  resolveIrIdsFromOfferName,
   resolveMemberAreasForIrIds
 } from './cart-catalog.mjs';
 import {
@@ -12,7 +13,8 @@ import {
   findOrderItemsByOfferId,
   findOrderItemsByProductId,
   claimWebhookOrder,
-  markWebhookOrderResult
+  markWebhookOrderResult,
+  releaseWebhookOrderClaim
 } from './db.mjs';
 import {
   getCaktoAccessToken,
@@ -145,26 +147,51 @@ async function resolveIrIdsForOrder({ sql, order, entry, findOrderItems, findOrd
 
   const primaryProductId = candidateProductIds[0] || '';
 
-  if (sql && findOrderItemsByOffer) {
+  let activeSql = sql;
+  if (activeSql && findOrderItemsByOffer) {
     for (const offerId of candidateOfferIds) {
-      const offerItems = await findOrderItemsByOffer(sql, offerId);
-      if (Array.isArray(offerItems) && offerItems.length > 0) {
-        return { productId: primaryProductId, irIds: offerItems };
+      try {
+        const offerItems = await findOrderItemsByOffer(activeSql, offerId);
+        if (Array.isArray(offerItems) && offerItems.length > 0) {
+          return { productId: primaryProductId, irIds: offerItems };
+        }
+      } catch (err) {
+        console.error('Webhook offer lookup failed', { offerId, message: err?.message || 'unknown' });
+        activeSql = null;
+        break;
       }
     }
   }
 
   const sharedParentId = getCartParentProductId();
   for (const productId of candidateProductIds) {
-    if (sql && productId !== sharedParentId) {
-      const dbItems = await findOrderItems(sql, productId);
-      if (Array.isArray(dbItems) && dbItems.length > 0) {
-        return { productId, irIds: dbItems };
+    if (activeSql && productId !== sharedParentId) {
+      try {
+        const dbItems = await findOrderItems(activeSql, productId);
+        if (Array.isArray(dbItems) && dbItems.length > 0) {
+          return { productId, irIds: dbItems };
+        }
+      } catch (err) {
+        console.error('Webhook product lookup failed', { productId, message: err?.message || 'unknown' });
+        activeSql = null;
       }
     }
     const staticItems = resolveStaticIrIdsForProduct(productId);
     if (staticItems.length > 0) {
       return { productId, irIds: staticItems };
+    }
+  }
+
+  const candidateOfferNames = [
+    entry?.offer?.name,
+    order?.offer?.name,
+    order?.product?.name,
+    entry?.product?.name
+  ];
+  for (const name of candidateOfferNames) {
+    const parsedItems = resolveIrIdsFromOfferName(name);
+    if (parsedItems.length > 0) {
+      return { productId: primaryProductId, irIds: parsedItems };
     }
   }
 
@@ -223,14 +250,23 @@ export async function processCaktoWebhookEvent(event = {}, deps = {}) {
   const findOrderItemsByOffer = deps.findOrderItemsByOffer || findOrderItemsByOfferId;
   const claimOrder = deps.claimOrder || claimWebhookOrder;
   const markOrderResult = deps.markOrderResult || markWebhookOrderResult;
+  const releaseClaim = deps.releaseClaim || releaseWebhookOrderClaim;
   const enrollInArea = deps.enrollInArea || enrollEmailInMemberArea;
   const saveLegacyLicense = deps.saveLegacyLicense || null;
   const sendGa4 = deps.sendGa4 || sendGa4Purchase;
   const memberMapOverride = deps.memberMapOverride || null;
 
-  const sql = getSql();
-  if (sql) {
-    await ensureSchema(sql);
+  let sql = null;
+  try {
+    sql = getSql();
+    if (sql) {
+      await ensureSchema(sql);
+    }
+  } catch (err) {
+    console.error('Webhook Postgres unavailable, continuing without cache', {
+      message: err?.message || 'unknown'
+    });
+    sql = null;
   }
 
   let caktoToken = null;
@@ -275,15 +311,24 @@ export async function processCaktoWebhookEvent(event = {}, deps = {}) {
       findOrderItemsByOffer
     });
 
-    if (sql) {
-      const claimed = await claimOrder(sql, {
-        orderId: canonicalOrderId,
-        customerEmail: fallbackEmail,
-        caktoProductId: productId || null,
-        itemIds: irIds
-      });
-      if (!claimed) {
-        continue;
+    let dbOrderSql = sql;
+    if (dbOrderSql) {
+      try {
+        const claimed = await claimOrder(dbOrderSql, {
+          orderId: canonicalOrderId,
+          customerEmail: fallbackEmail,
+          caktoProductId: productId || null,
+          itemIds: irIds
+        });
+        if (!claimed) {
+          continue;
+        }
+      } catch (err) {
+        console.error('Webhook order claim failed, proceeding to enroll', {
+          orderId: canonicalOrderId,
+          message: err?.message || 'unknown'
+        });
+        dbOrderSql = null;
       }
     }
 
@@ -305,19 +350,37 @@ export async function processCaktoWebhookEvent(event = {}, deps = {}) {
       }
     }
 
+    if (rawEmail && areaIds.length > 0 && enrolledAreas.length === 0 && enrollmentErrors.length > 0) {
+      if (dbOrderSql && (deps.releaseClaim || typeof dbOrderSql === 'function')) {
+        try {
+          await releaseClaim(dbOrderSql, canonicalOrderId);
+        } catch (err) {
+          console.error('Webhook claim release failed', { orderId: canonicalOrderId, message: err?.message || 'unknown' });
+        }
+      }
+      return { statusCode: 502, body: 'cakto_enrollment_failed' };
+    }
+
     const resolvedItems = buildResolvedItems(irIds, order);
 
     if (saveLegacyLicense) {
       const productLabel = resolvedItems.length > 0
         ? resolvedItems.map((item) => item.item_name).join(', ')
         : (order?.product?.name || order?.items?.map((i) => i.name).join(', ') || 'IR Combo');
-      await saveLegacyLicense({
-        email: fallbackEmail,
-        product: productLabel,
-        token: crypto.randomUUID(),
-        used: false,
-        expires_at: new Date(Date.now() + 1000 * 60 * 30).toISOString()
-      });
+      try {
+        await saveLegacyLicense({
+          email: fallbackEmail,
+          product: productLabel,
+          token: crypto.randomUUID(),
+          used: false,
+          expires_at: new Date(Date.now() + 1000 * 60 * 30).toISOString()
+        });
+      } catch (err) {
+        console.error('Legacy license insert failed', {
+          orderId: canonicalOrderId,
+          message: err?.message || 'unknown'
+        });
+      }
     }
 
     let ga4Sent = false;
@@ -341,18 +404,25 @@ export async function processCaktoWebhookEvent(event = {}, deps = {}) {
       });
     }
 
-    if (sql) {
+    if (dbOrderSql) {
       const resultStatus = enrollmentErrors.length > 0
         ? 'partial_error'
         : (enrolledAreas.length > 0 ? 'enrolled_v3' : 'legacy_only');
-      await markOrderResult(sql, canonicalOrderId, {
-        enrollmentStatus: {
-          status: resultStatus,
-          enrolledAreas,
-          errors: enrollmentErrors
-        },
-        ga4Sent
-      });
+      try {
+        await markOrderResult(dbOrderSql, canonicalOrderId, {
+          enrollmentStatus: {
+            status: resultStatus,
+            enrolledAreas,
+            errors: enrollmentErrors
+          },
+          ga4Sent
+        });
+      } catch (err) {
+        console.error('Webhook order result update failed', {
+          orderId: canonicalOrderId,
+          message: err?.message || 'unknown'
+        });
+      }
     }
   }
 
