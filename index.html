@@ -976,11 +976,41 @@
     }
     @media (max-width: 760px) {
       .tb-feedbacks { margin: 28px 14px 20px; padding: 28px 14px 26px; border-radius: 22px; }
-      .tb-feedback-stack { height: 250px; width: min(92vw, 370px); }
+      .tb-feedback-stack { height: 250px; width: min(100%, 350px); }
       .tb-feedback-stack-card { height: 225px; width: 80%; }
       .tb-feedback-dialog { width: 96vw; }
       .tb-feedback-view { min-height: 280px; }
     }
+    .tb-feedbacks-showcase {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+      align-items: center;
+      justify-items: center;
+      max-width: 880px;
+      margin: 0 auto;
+    }
+    @media (min-width: 860px) {
+      .tb-feedbacks-showcase {
+        grid-template-columns: minmax(260px, 290px) minmax(0, 1fr);
+        gap: 36px;
+      }
+    }
+    .tb-feedback-video-col,
+    .tb-feedback-prints-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+    .tb-feedback-video-col { gap: 12px; }
+    .tb-feedbacks .tb-feedback-video-stage {
+      width: min(100%, 290px);
+      padding: 8px;
+      border-radius: 28px;
+      border-color: rgba(56, 189, 248, 0.34);
+    }
+    .tb-feedback-video-stage .tb-sales-video-frame { border-radius: 21px; }
 
     .tb-feedback-quotes {
       display: grid;
@@ -2776,13 +2806,37 @@
 <section id="feedbacks-reais" class="tb-feedbacks" aria-labelledby="tbFeedbacksTitle">
   <span class="tb-feedbacks-kicker">Feedbacks reais</span>
   <h2 id="tbFeedbacksTitle">Quem testou, sentiu a diferença.</h2>
-  <p class="tb-feedbacks-intro">Relatos reais da comunidade TB-BASS IR. Toque na pilha para abrir os prints originais ou leia abaixo o relato de quem já usa.</p>
-  <button id="tbFeedbackStack" class="tb-feedback-stack" type="button" aria-label="Abrir galeria de feedbacks reais">
-    <span class="tb-feedback-stack-card"><img src="/assets/feedbacks/feedback-1.png" alt="Feedback real 1 da comunidade TB-BASS IR" loading="lazy" width="610" height="1356"></span>
-    <span class="tb-feedback-stack-card"><img src="/assets/feedbacks/feedback-2.png" alt="Feedback real 2 da comunidade TB-BASS IR" loading="lazy" width="610" height="1356"></span>
-    <span class="tb-feedback-stack-card"><img src="/assets/feedbacks/feedback-3.png" alt="Feedback real 3 da comunidade TB-BASS IR" loading="lazy" width="610" height="1356"></span>
-  </button>
-  <div class="tb-feedback-stack-label" aria-hidden="true">↗ Toque para ampliar os prints reais</div>
+  <p class="tb-feedbacks-intro">Relatos reais da comunidade TB-BASS IR. Assista aos depoimentos em áudio ou toque na pilha para ampliar os prints originais.</p>
+  <div class="tb-feedbacks-showcase">
+    <div class="tb-feedback-video-col">
+      <div class="tb-sales-video-stage tb-feedback-video-stage">
+        <div class="tb-sales-video-frame" id="tbFeedbackVideoFrame">
+          <video
+            id="tbFeedbackVideo"
+            class="tb-sales-video-player"
+            controls
+            playsinline
+            preload="none"
+            poster="/videos/premium/feedbacks-reais-poster.jpg"
+            src="/videos/premium/feedbacks-reais.mp4"
+            width="720"
+            height="1280"
+            aria-label="Relatos reais em áudio e prints de clientes TB-BASS IR">
+          </video>
+          <button type="button" class="tb-sales-video-play" id="tbFeedbackVideoPlay" aria-label="Assistir relatos reais em vídeo">Assistir relatos (0:35)</button>
+        </div>
+      </div>
+      <div class="tb-feedback-stack-label" aria-hidden="true">🔊 Áudios e prints reais de clientes</div>
+    </div>
+    <div class="tb-feedback-prints-col">
+      <button id="tbFeedbackStack" class="tb-feedback-stack" type="button" aria-label="Abrir galeria de feedbacks reais">
+        <span class="tb-feedback-stack-card"><img src="/assets/feedbacks/feedback-1.png" alt="Feedback real 1 da comunidade TB-BASS IR" loading="lazy" width="610" height="1356"></span>
+        <span class="tb-feedback-stack-card"><img src="/assets/feedbacks/feedback-2.png" alt="Feedback real 2 da comunidade TB-BASS IR" loading="lazy" width="610" height="1356"></span>
+        <span class="tb-feedback-stack-card"><img src="/assets/feedbacks/feedback-3.png" alt="Feedback real 3 da comunidade TB-BASS IR" loading="lazy" width="610" height="1356"></span>
+      </button>
+      <div class="tb-feedback-stack-label" aria-hidden="true">↗ Toque para ampliar os prints reais</div>
+    </div>
+  </div>
 
   <div class="tb-feedback-quotes" aria-label="Transcrições dos relatos dos baixistas">
     <blockquote class="tb-feedback-quote">
@@ -2903,19 +2957,23 @@
 </section>
 <script>
 (()=>{
-  const video=document.getElementById('tbSalesVideo');
-  const frame=document.getElementById('tbSalesVideoFrame');
-  const play=document.getElementById('tbSalesVideoPlay');
-  if(!video||!frame||!play)return;
-  const setPlaying = playing => {
-    frame.classList.toggle('is-playing', playing);
-    play.hidden = playing;
-    play.setAttribute('aria-hidden', String(playing));
-  };
-  play.addEventListener('click',()=>video.play());
-  video.addEventListener('play',()=>setPlaying(true));
-  video.addEventListener('pause',()=>setPlaying(false));
-  video.addEventListener('ended',()=>setPlaying(false));
+  const players = [['tbFeedbackVideo','tbFeedbackVideoFrame','tbFeedbackVideoPlay'],['tbSalesVideo','tbSalesVideoFrame','tbSalesVideoPlay']]
+    .map(([v,f,p])=>({video:document.getElementById(v),frame:document.getElementById(f),play:document.getElementById(p)}))
+    .filter(item=>item.video&&item.frame&&item.play);
+  players.forEach(item=>{
+    const setPlaying = playing => {
+      item.frame.classList.toggle('is-playing', playing);
+      item.play.hidden = playing;
+      item.play.setAttribute('aria-hidden', String(playing));
+    };
+    item.play.addEventListener('click',()=>item.video.play());
+    item.video.addEventListener('play',()=>{
+      players.forEach(other=>{if(other!==item&&!other.video.paused)other.video.pause();});
+      setPlaying(true);
+    });
+    item.video.addEventListener('pause',()=>setPlaying(false));
+    item.video.addEventListener('ended',()=>setPlaying(false));
+  });
 })();
 </script>
 

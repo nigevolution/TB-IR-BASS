@@ -105,3 +105,18 @@ test('animação CSS de faíscas na entrada roda uma única vez na sessão e res
   assert.match(html, /<div class="tb-entry-sparks" aria-hidden="true">/);
   assert.match(html, /tbEntrySparksSeen/);
 });
+
+test('seção #feedbacks-reais exibe vídeo vertical H.264 com preload none, poster e exclusividade de áudio', () => {
+  const html = fs.readFileSync(publicHtmlPath, 'utf8');
+  const sec = html.match(/<section id="feedbacks-reais"[\s\S]*?<\/section>/)?.[0] || '';
+  assert.match(sec, /id="tbFeedbackVideo"/);
+  assert.match(sec, /preload="none"/);
+  assert.match(sec, /src="\/videos\/premium\/feedbacks-reais\.mp4"/);
+  assert.match(sec, /poster="\/videos\/premium\/feedbacks-reais-poster\.jpg"/);
+  assert.match(sec, /id="tbFeedbackVideoPlay"/);
+  assert.match(sec, /id="tbFeedbackStack"/);
+  assert.match(html, /tbFeedbackVideo[^\n]*tbSalesVideo|tbSalesVideo[^\n]*tbFeedbackVideo/);
+  assert.equal(fs.existsSync(path.join(root, 'public/videos/premium/feedbacks-reais.mp4')), true);
+  assert.equal(fs.existsSync(path.join(root, 'public/videos/premium/feedbacks-reais-poster.jpg')), true);
+  assert.ok(fs.statSync(path.join(root, 'public/videos/premium/feedbacks-reais.mp4')).size > 0);
+});
