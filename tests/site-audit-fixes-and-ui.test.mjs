@@ -95,3 +95,13 @@ test('cards de produto exibem tag de perfil de timbre e cabeçalho alinhado', ()
   assert.match(store, /tb-card-top-row/);
   assert.match(store, /tb-tone-tag/);
 });
+
+test('animação CSS de faíscas na entrada roda uma única vez na sessão e respeita prefers-reduced-motion', () => {
+  const html = fs.readFileSync(publicHtmlPath, 'utf8');
+  assert.match(html, /\.tb-entry-sparks\s*\{[^}]*pointer-events:\s*none/);
+  assert.match(html, /@keyframes\s+tbSparkFloat\b/);
+  assert.match(html, /@keyframes\s+tbSparksCurtain\b/);
+  assert.match(html, /prefers-reduced-motion:\s*reduce[\s\S]*?\.tb-entry-sparks\s*\{\s*display:\s*none\s*!important;/);
+  assert.match(html, /<div class="tb-entry-sparks" aria-hidden="true">/);
+  assert.match(html, /tbEntrySparksSeen/);
+});

@@ -260,6 +260,80 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .bg-layer::before, .pedal-led { animation: none !important; }
+      .tb-entry-sparks { display: none !important; }
+    }
+
+    /* ANIMAÇÃO CSS DE FAÍSCAS NA PRIMEIRA ENTRADA */
+    .tb-entry-sparks {
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      pointer-events: none;
+      overflow: hidden;
+      mix-blend-mode: screen;
+      animation: tbSparksCurtain 7.8s ease-out forwards;
+    }
+    .tb-entry-sparks::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 65% 42% at 50% 92%, rgba(255, 115, 24, 0.22), transparent 72%),
+        radial-gradient(circle at 72% 44%, rgba(255, 148, 54, 0.14), transparent 46%);
+      animation: tbSparksGlow 6.8s ease-out forwards;
+    }
+    .tb-spark {
+      position: absolute;
+      left: var(--x, 50%);
+      top: var(--y, 95%);
+      width: var(--w, 4px);
+      height: var(--h, 4px);
+      border-radius: 999px;
+      background: radial-gradient(circle, #fff3d1 0%, #ff9d3b 48%, rgba(255, 86, 12, 0) 76%);
+      box-shadow: 0 0 var(--glow, 10px) rgba(255, 130, 28, 0.85);
+      opacity: 0;
+      will-change: transform, opacity;
+      animation: tbSparkFloat var(--dur, 4.4s) cubic-bezier(0.22, 0.61, 0.36, 1) var(--del, 0s) 1 forwards;
+    }
+    .tb-spark--streak {
+      background: linear-gradient(180deg, #fff5da 0%, #ff962e 55%, rgba(255, 76, 8, 0) 100%);
+      filter: drop-shadow(0 0 6px rgba(255, 128, 24, 0.9));
+    }
+    .tb-spark--bokeh {
+      filter: blur(1.6px);
+      background: radial-gradient(circle, #ffd58c 0%, #ff7b1c 56%, rgba(255, 76, 8, 0) 80%);
+      box-shadow: 0 0 18px rgba(255, 118, 22, 0.65);
+    }
+    @keyframes tbSparkFloat {
+      0% {
+        opacity: 0;
+        transform: translate3d(0, 18px, 0) rotate(var(--rot, 0deg)) scale(0.55);
+      }
+      14% {
+        opacity: var(--op, 0.92);
+      }
+      52% {
+        opacity: var(--op2, 0.78);
+        transform: translate3d(calc(var(--dx, 24px) * 0.52), calc(var(--dy, -65vh) * 0.5), 0) rotate(calc(var(--rot, 0deg) + 8deg)) scale(1.06);
+      }
+      82% {
+        opacity: var(--op, 0.85);
+      }
+      100% {
+        opacity: 0;
+        transform: translate3d(var(--dx, 24px), var(--dy, -65vh), 0) rotate(calc(var(--rot, 0deg) + 16deg)) scale(0.35);
+      }
+    }
+    @keyframes tbSparksGlow {
+      0% { opacity: 0; }
+      15% { opacity: 1; }
+      70% { opacity: 0.55; }
+      100% { opacity: 0; }
+    }
+    @keyframes tbSparksCurtain {
+      0%, 76% { opacity: 1; visibility: visible; }
+      99% { opacity: 0; visibility: visible; }
+      100% { opacity: 0; visibility: hidden; }
     }
 
     /* BARRA PROMOCIONAL COMPACTA */
@@ -2519,6 +2593,46 @@
 <body>
 
 <div class="bg-layer"></div>
+
+<div class="tb-entry-sparks" aria-hidden="true">
+  <i class="tb-spark tb-spark--streak" style="--x:6%;--y:92%;--w:3px;--h:11px;--dx:36px;--dy:-78vh;--rot:16deg;--dur:4.2s;--del:0.05s;--op:0.95;--glow:12px;"></i>
+  <i class="tb-spark" style="--x:11%;--y:84%;--w:4px;--h:4px;--dx:-22px;--dy:-62vh;--rot:0deg;--dur:4.9s;--del:0.15s;--op:0.88;"></i>
+  <i class="tb-spark tb-spark--bokeh" style="--x:15%;--y:96%;--w:9px;--h:9px;--dx:44px;--dy:-84vh;--rot:0deg;--dur:5.4s;--del:0.00s;--op:0.65;"></i>
+  <i class="tb-spark tb-spark--streak" style="--x:19%;--y:78%;--w:2.5px;--h:9px;--dx:28px;--dy:-58vh;--rot:14deg;--dur:3.9s;--del:0.35s;--op:0.92;"></i>
+  <i class="tb-spark" style="--x:24%;--y:94%;--w:3.5px;--h:3.5px;--dx:-30px;--dy:-74vh;--rot:0deg;--dur:4.6s;--del:0.20s;--op:0.9;"></i>
+  <i class="tb-spark tb-spark--streak" style="--x:28%;--y:88%;--w:3px;--h:12px;--dx:40px;--dy:-80vh;--rot:20deg;--dur:4.4s;--del:0.55s;--op:0.95;--glow:14px;"></i>
+  <i class="tb-spark tb-spark--bokeh" style="--x:33%;--y:98%;--w:7px;--h:7px;--dx:-18px;--dy:-70vh;--rot:0deg;--dur:5.2s;--del:0.10s;--op:0.68;"></i>
+  <i class="tb-spark" style="--x:37%;--y:80%;--w:3px;--h:3px;--dx:24px;--dy:-64vh;--rot:0deg;--dur:4.1s;--del:0.75s;--op:0.86;"></i>
+  <i class="tb-spark tb-spark--streak" style="--x:42%;--y:95%;--w:2.5px;--h:10px;--dx:-26px;--dy:-82vh;--rot:-15deg;--dur:4.7s;--del:0.25s;--op:0.9;"></i>
+  <i class="tb-spark" style="--x:47%;--y:89%;--w:4px;--h:4px;--dx:34px;--dy:-68vh;--rot:0deg;--dur:4.3s;--del:0.90s;--op:0.85;"></i>
+  <i class="tb-spark tb-spark--bokeh" style="--x:52%;--y:97%;--w:8px;--h:8px;--dx:-32px;--dy:-86vh;--rot:0deg;--dur:5.6s;--del:0.08s;--op:0.62;"></i>
+  <i class="tb-spark tb-spark--streak" style="--x:56%;--y:83%;--w:3px;--h:11px;--dx:48px;--dy:-72vh;--rot:22deg;--dur:4.0s;--del:0.45s;--op:0.96;--glow:14px;"></i>
+  <i class="tb-spark" style="--x:61%;--y:91%;--w:3.5px;--h:3.5px;--dx:-20px;--dy:-76vh;--rot:0deg;--dur:4.8s;--del:0.65s;--op:0.9;"></i>
+  <i class="tb-spark tb-spark--streak" style="--x:66%;--y:86%;--w:2.5px;--h:9px;--dx:32px;--dy:-66vh;--rot:12deg;--dur:3.8s;--del:0.18s;--op:0.94;"></i>
+  <i class="tb-spark tb-spark--bokeh" style="--x:70%;--y:95%;--w:10px;--h:10px;--dx:-40px;--dy:-88vh;--rot:0deg;--dur:5.5s;--del:0.30s;--op:0.6;"></i>
+  <i class="tb-spark" style="--x:74%;--y:79%;--w:4px;--h:4px;--dx:26px;--dy:-62vh;--rot:0deg;--dur:4.2s;--del:0.85s;--op:0.92;"></i>
+  <i class="tb-spark tb-spark--streak" style="--x:79%;--y:93%;--w:3px;--h:12px;--dx:42px;--dy:-82vh;--rot:18deg;--dur:4.5s;--del:0.12s;--op:0.95;--glow:14px;"></i>
+  <i class="tb-spark" style="--x:83%;--y:85%;--w:3px;--h:3px;--dx:-28px;--dy:-70vh;--rot:0deg;--dur:4.7s;--del:0.50s;--op:0.88;"></i>
+  <i class="tb-spark tb-spark--bokeh" style="--x:88%;--y:96%;--w:8px;--h:8px;--dx:34px;--dy:-84vh;--rot:0deg;--dur:5.3s;--del:0.22s;--op:0.64;"></i>
+  <i class="tb-spark tb-spark--streak" style="--x:92%;--y:88%;--w:2.5px;--h:10px;--dx:-36px;--dy:-74vh;--rot:-18deg;--dur:4.1s;--del:0.40s;--op:0.92;"></i>
+  <i class="tb-spark" style="--x:95%;--y:80%;--w:3.5px;--h:3.5px;--dx:-22px;--dy:-60vh;--rot:0deg;--dur:4.4s;--del:0.95s;--op:0.86;"></i>
+  <i class="tb-spark tb-spark--streak" style="--x:8%;--y:64%;--w:2.5px;--h:8px;--dx:30px;--dy:-52vh;--rot:15deg;--dur:3.7s;--del:1.10s;--op:0.88;"></i>
+  <i class="tb-spark" style="--x:17%;--y:68%;--w:3px;--h:3px;--dx:-16px;--dy:-48vh;--rot:0deg;--dur:4.0s;--del:1.30s;--op:0.84;"></i>
+  <i class="tb-spark tb-spark--bokeh" style="--x:26%;--y:72%;--w:6px;--h:6px;--dx:26px;--dy:-56vh;--rot:0deg;--dur:4.6s;--del:1.05s;--op:0.58;"></i>
+  <i class="tb-spark tb-spark--streak" style="--x:35%;--y:62%;--w:2.5px;--h:9px;--dx:-24px;--dy:-50vh;--rot:-12deg;--dur:3.8s;--del:1.45s;--op:0.9;"></i>
+  <i class="tb-spark" style="--x:45%;--y:70%;--w:3.5px;--h:3.5px;--dx:20px;--dy:-54vh;--rot:0deg;--dur:4.2s;--del:1.25s;--op:0.86;"></i>
+  <i class="tb-spark tb-spark--streak" style="--x:58%;--y:66%;--w:3px;--h:10px;--dx:38px;--dy:-56vh;--rot:19deg;--dur:3.9s;--del:1.15s;--op:0.92;"></i>
+  <i class="tb-spark tb-spark--bokeh" style="--x:68%;--y:74%;--w:7px;--h:7px;--dx:-28px;--dy:-60vh;--rot:0deg;--dur:4.8s;--del:1.40s;--op:0.56;"></i>
+  <i class="tb-spark" style="--x:77%;--y:60%;--w:3px;--h:3px;--dx:22px;--dy:-48vh;--rot:0deg;--dur:3.6s;--del:1.60s;--op:0.88;"></i>
+  <i class="tb-spark tb-spark--streak" style="--x:86%;--y:68%;--w:2.5px;--h:9px;--dx:-30px;--dy:-54vh;--rot:-14deg;--dur:4.1s;--del:1.20s;--op:0.9;"></i>
+  <i class="tb-spark tb-spark--bokeh" style="--x:93%;--y:70%;--w:6px;--h:6px;--dx:-18px;--dy:-52vh;--rot:0deg;--dur:4.5s;--del:1.55s;--op:0.6;"></i>
+  <i class="tb-spark tb-spark--streak" style="--x:14%;--y:99%;--w:3px;--h:11px;--dx:46px;--dy:-88vh;--rot:20deg;--dur:4.6s;--del:1.75s;--op:0.92;"></i>
+  <i class="tb-spark" style="--x:49%;--y:99%;--w:4px;--h:4px;--dx:-24px;--dy:-85vh;--rot:0deg;--dur:4.4s;--del:1.90s;--op:0.9;"></i>
+  <i class="tb-spark tb-spark--streak" style="--x:81%;--y:99%;--w:3px;--h:12px;--dx:36px;--dy:-90vh;--rot:16deg;--dur:4.7s;--del:1.80s;--op:0.94;"></i>
+</div>
+<script>
+(()=>{try{var e=document.querySelector('.tb-entry-sparks');if(!e)return;if(sessionStorage.getItem('tbEntrySparksSeen')==='1'){e.remove();return;}sessionStorage.setItem('tbEntrySparksSeen','1');setTimeout(()=>{if(e.isConnected)e.remove();},8200);}catch(_){}})();
+</script>
 
 <!-- BANNER FIXO TOPO BLACK FRIDAY -->
 <div id="tbBfBar" class="tb-bf-bar">
