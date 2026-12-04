@@ -216,61 +216,111 @@ export async function resolveDefaultAccessPlanId(
   return { planId, fromCache: false };
 }
 
-async function findExistingMemberInvitation(token, areaId, email, fetchFn = fetch) {
+async function findExistingMemberEnrollment(token, areaId, email, fetchFn = fetch) {
   const targetLower = email.toLowerCase();
-  const query = `?search=${encodeURIComponent(email)}&status=active,accepted`;
-  const data = await caktoRequest(`/members/areas/${encodeURIComponent(areaId)}/invitations/${query}`, {
+  const query = `?search=${encodeURIComponent(email)}`;
+  const data = await caktoRequest(`/members/areas/${encodeURIComponent(areaId)}/enrollments/${query}`, {
     token
   }, fetchFn);
   const results = Array.isArray(data?.results) ? data.results : [];
-  return results.find((inv) => {
-    const invEmail = String(inv?.email || '').trim().toLowerCase();
-    return invEmail === targetLower && (inv?.status === 'active' || inv?.status === 'accepted');
+  return results.find((enr) => {
+    const enrEmail = String(enr?.user?.email || '').trim().toLowerCase();
+    return enrEmail === targetLower && enr?.status === 'active';
   }) || null;
 }
 
-export async function enrollEmailInMemberArea(token, memberAreaId, email, fetchFn = fetch) {
+function buildImportFailureError(areaId, res) {
+  const rows = Array.isArray(res?.results) ? res.results : [];
+  const reasons = rows.map((row) => row?.reason).filter(Boolean).join('; ');
+  const err = new Error(
+    reasons
+      ? `Cakto POST /members/areas/${areaId}/enrollments/import/ failed: ${reasons}`
+      : `Cakto POST /members/areas/${areaId}/enrollments/import/ returned errors`
+  );
+  err.isImportFailure = true;
+  return err;
+}
+
+async function postEnrollmentImport(token, areaId, email, planId, fetchFn) {
+  const res = await caktoRequest(`/members/areas/${encodeURIComponent(areaId)}/enrollments/import/`, {
+    method: 'POST',
+    token,
+    body: {
+      items: [{ email }],
+      access_plan: planId
+    }
+  }, fetchFn);
+  if (Number(res?.summary?.erros || 0) > 0 || res?.status === 'failed') {
+    throw buildImportFailureError(areaId, res);
+  }
+  return res;
+}
+
+async function resolveAndRetryImport(token, areaId, email, planId, fromCache, err, fetchFn) {
+  if (err?.status !== 400 && !err?.isImportFailure) throw err;
+
+  if (fromCache) {
+    defaultAccessPlanCache.delete(areaId);
+    const refreshed = await resolveDefaultAccessPlanId(token, areaId, fetchFn, { forceRefresh: true });
+    if (refreshed.planId !== planId) {
+      try {
+        return {
+          planId: refreshed.planId,
+          result: await postEnrollmentImport(token, areaId, email, refreshed.planId, fetchFn)
+        };
+      } catch (retryErr) {
+        if (retryErr?.status !== 400 && !retryErr?.isImportFailure) throw retryErr;
+        err = retryErr;
+      }
+    }
+  }
+
+  const existing = await findExistingMemberEnrollment(token, areaId, email, fetchFn).catch(() => null);
+  if (existing) {
+    return { planId, result: { ...existing, alreadyExists: true }, shortCircuit: true };
+  }
+  throw err;
+}
+
+/**
+ * Enrolls a buyer directly in a Cakto Members V3 area via enrollments/import with active Vitalício access plan.
+ */
+export async function enrollEmailInMemberArea(
+  token,
+  memberAreaId,
+  email,
+  fetchFn = fetch,
+  { retryDelayMs = 2500 } = {}
+) {
   const resolvedAreaId = typeof memberAreaId === 'string'
     ? memberAreaId.trim()
     : String(memberAreaId?.memberAreaId || '').trim();
-  if (!resolvedAreaId) {
-    throw new Error('memberAreaId is required');
-  }
-  const targetEmail = String(email || '').trim();
-  if (!targetEmail) {
-    throw new Error('email is required');
-  }
+  if (!resolvedAreaId) throw new Error('memberAreaId is required');
 
-  const { planId, fromCache } = await resolveDefaultAccessPlanId(token, resolvedAreaId, fetchFn);
-  const invitePath = `/members/areas/${encodeURIComponent(resolvedAreaId)}/invitations/`;
+  const targetEmail = String(email || '').trim();
+  if (!targetEmail) throw new Error('email is required');
+
+  let { planId, fromCache } = await resolveDefaultAccessPlanId(token, resolvedAreaId, fetchFn);
+  let result;
 
   try {
-    return await caktoRequest(invitePath, {
-      method: 'POST',
-      token,
-      body: { email: targetEmail, access_plan: planId }
-    }, fetchFn);
+    result = await postEnrollmentImport(token, resolvedAreaId, targetEmail, planId, fetchFn);
   } catch (err) {
-    if (err?.status !== 400) throw err;
-
-    const existing = await findExistingMemberInvitation(token, resolvedAreaId, targetEmail, fetchFn)
-      .catch(() => null);
-    if (existing) {
-      return { ...existing, alreadyExists: true };
-    }
-
-    if (fromCache) {
-      defaultAccessPlanCache.delete(resolvedAreaId);
-      const refreshed = await resolveDefaultAccessPlanId(token, resolvedAreaId, fetchFn, { forceRefresh: true });
-      if (refreshed.planId !== planId) {
-        return caktoRequest(invitePath, {
-          method: 'POST',
-          token,
-          body: { email: targetEmail, access_plan: refreshed.planId }
-        }, fetchFn);
-      }
-    }
-
-    throw err;
+    const recovered = await resolveAndRetryImport(token, resolvedAreaId, targetEmail, planId, fromCache, err, fetchFn);
+    if (recovered.shortCircuit) return recovered.result;
+    planId = recovered.planId;
+    result = recovered.result;
   }
+
+  const needsProvisionRetry = Number(result?.summary?.convites || 0) > 0
+    && Number(result?.summary?.criados || 0) === 0
+    && Number(result?.summary?.ja_existe || 0) === 0;
+
+  if (needsProvisionRetry && retryDelayMs > 0) {
+    await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+    const retried = await postEnrollmentImport(token, resolvedAreaId, targetEmail, planId, fetchFn).catch(() => null);
+    if (retried) return retried;
+  }
+
+  return result;
 }

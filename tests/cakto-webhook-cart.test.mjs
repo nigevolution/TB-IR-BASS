@@ -402,14 +402,14 @@ test('processCaktoWebhookEvent retorna 502 quando todas as matrículas V3 falham
   assert.match(res.body, /^cakto_enrollment_failed: Cakto API 503/);
 });
 
-test('enrollEmailInMemberArea resolve access_plan Vitalício ativo e envia convite em /invitations/', async () => {
+test('enrollEmailInMemberArea resolve access_plan Vitalício ativo e matricula direto via /enrollments/import/', async () => {
   const { enrollEmailInMemberArea, clearDefaultAccessPlanCache } = await import(caktoClientPath);
   clearDefaultAccessPlanCache();
 
   const calls = [];
   const mockFetch = async (url, init = {}) => {
     calls.push({ url: String(url), method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : null });
-    if (String(url).endsWith('/members/areas/area-invite-1/access-plans/')) {
+    if (String(url).endsWith('/members/areas/area-import-1/access-plans/')) {
       return new Response(JSON.stringify({
         results: [
           { id: 'plan-old', name: 'Antigo', is_default: false, status: 'inactive' },
@@ -417,27 +417,27 @@ test('enrollEmailInMemberArea resolve access_plan Vitalício ativo e envia convi
         ]
       }), { status: 200 });
     }
-    if (String(url).endsWith('/members/areas/area-invite-1/invitations/')) {
+    if (String(url).endsWith('/members/areas/area-import-1/enrollments/import/')) {
       return new Response(JSON.stringify({
-        id: 'inv-1',
-        email: 'phmcz2019@gmail.com',
+        id: 'imp-1',
+        status: 'completed',
         access_plan: { name: 'Vitalício', duration_days: null },
-        status: 'active'
-      }), { status: 201 });
+        summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 }
+      }), { status: 200 });
     }
     return new Response('unexpected', { status: 404 });
   };
 
-  const result = await enrollEmailInMemberArea('tok-1', 'area-invite-1', ' phmcz2019@gmail.com ', mockFetch);
-  assert.equal(result.id, 'inv-1');
-  assert.equal(result.status, 'active');
+  const result = await enrollEmailInMemberArea('tok-1', 'area-import-1', ' landcher2@gmail.com ', mockFetch);
+  assert.equal(result.id, 'imp-1');
+  assert.equal(result.summary.criados, 1);
   assert.equal(calls.length, 2);
   assert.equal(calls[0].method, 'GET');
-  assert.match(calls[0].url, /\/members\/areas\/area-invite-1\/access-plans\/$/);
+  assert.match(calls[0].url, /\/members\/areas\/area-import-1\/access-plans\/$/);
   assert.equal(calls[1].method, 'POST');
-  assert.match(calls[1].url, /\/members\/areas\/area-invite-1\/invitations\/$/);
+  assert.match(calls[1].url, /\/members\/areas\/area-import-1\/enrollments\/import\/$/);
   assert.deepEqual(calls[1].body, {
-    email: 'phmcz2019@gmail.com',
+    items: [{ email: 'landcher2@gmail.com' }],
     access_plan: 'plan-vitalicio'
   });
 });
@@ -447,7 +447,7 @@ test('enrollEmailInMemberArea reutiliza cache do access_plan default em chamadas
   clearDefaultAccessPlanCache();
 
   let planFetches = 0;
-  let invitePosts = 0;
+  let importPosts = 0;
   const mockFetch = async (url) => {
     if (String(url).endsWith('/members/areas/area-cache-1/access-plans/')) {
       planFetches += 1;
@@ -455,57 +455,183 @@ test('enrollEmailInMemberArea reutiliza cache do access_plan default em chamadas
         results: [{ id: 'plan-cached', name: 'Vitalício', is_default: true, status: 'active' }]
       }), { status: 200 });
     }
-    if (String(url).endsWith('/members/areas/area-cache-1/invitations/')) {
-      invitePosts += 1;
-      return new Response(JSON.stringify({ id: `inv-${invitePosts}`, status: 'active' }), { status: 201 });
+    if (String(url).endsWith('/members/areas/area-cache-1/enrollments/import/')) {
+      importPosts += 1;
+      return new Response(JSON.stringify({
+        id: `imp-${importPosts}`,
+        status: 'completed',
+        summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 }
+      }), { status: 200 });
     }
     return new Response('unexpected', { status: 404 });
   };
 
-  await enrollEmailInMemberArea('tok-1', 'area-cache-1', 'um@teste.com', mockFetch);
-  await enrollEmailInMemberArea('tok-1', 'area-cache-1', 'dois@teste.com', mockFetch);
+  await enrollEmailInMemberArea('tok-1', 'area-cache-1', 'um@teste.com', mockFetch, { retryDelayMs: 0 });
+  await enrollEmailInMemberArea('tok-1', 'area-cache-1', 'dois@teste.com', mockFetch, { retryDelayMs: 0 });
 
   assert.equal(planFetches, 1);
-  assert.equal(invitePosts, 2);
+  assert.equal(importPosts, 2);
 });
 
-test('enrollEmailInMemberArea trata HTTP 400 de convite duplicado retornando convite ativo/aceito existente', async () => {
+test('enrollEmailInMemberArea preserva idempotência quando aluno já possui matrícula ativa (ja_existe: 1)', async () => {
   const { enrollEmailInMemberArea, clearDefaultAccessPlanCache } = await import(caktoClientPath);
   clearDefaultAccessPlanCache();
 
-  const mockFetch = async (url, init = {}) => {
+  let importCalls = 0;
+  const mockFetch = async (url) => {
+    if (String(url).endsWith('/members/areas/area-idemp-1/access-plans/')) {
+      return new Response(JSON.stringify({
+        results: [{ id: 'plan-idemp', name: 'Vitalício', is_default: true, status: 'active' }]
+      }), { status: 200 });
+    }
+    if (String(url).endsWith('/members/areas/area-idemp-1/enrollments/import/')) {
+      importCalls += 1;
+      return new Response(JSON.stringify({
+        id: 'imp-existing',
+        status: 'completed',
+        summary: { total: 1, criados: 0, convites: 0, ja_existe: 1, erros: 0 }
+      }), { status: 200 });
+    }
+    return new Response('unexpected', { status: 404 });
+  };
+
+  const result = await enrollEmailInMemberArea('tok-1', 'area-idemp-1', 'jaexiste@teste.com', mockFetch, { retryDelayMs: 5 });
+  assert.equal(result.id, 'imp-existing');
+  assert.equal(result.summary.ja_existe, 1);
+  assert.equal(importCalls, 1);
+});
+
+test('enrollEmailInMemberArea executa retry único após retryDelayMs quando 1a importação gera convite por conta recém-provisionada', async () => {
+  const { enrollEmailInMemberArea, clearDefaultAccessPlanCache } = await import(caktoClientPath);
+  clearDefaultAccessPlanCache();
+
+  let importCalls = 0;
+  const timestamps = [];
+  const mockFetch = async (url) => {
+    if (String(url).endsWith('/members/areas/area-retry-1/access-plans/')) {
+      return new Response(JSON.stringify({
+        results: [{ id: 'plan-retry', name: 'Vitalício', is_default: true, status: 'active' }]
+      }), { status: 200 });
+    }
+    if (String(url).endsWith('/members/areas/area-retry-1/enrollments/import/')) {
+      importCalls += 1;
+      timestamps.push(Date.now());
+      if (importCalls === 1) {
+        return new Response(JSON.stringify({
+          id: 'imp-try-1',
+          status: 'completed',
+          summary: { total: 1, criados: 0, convites: 1, ja_existe: 0, erros: 0 }
+        }), { status: 200 });
+      }
+      return new Response(JSON.stringify({
+        id: 'imp-try-2',
+        status: 'completed',
+        summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 }
+      }), { status: 200 });
+    }
+    return new Response('unexpected', { status: 404 });
+  };
+
+  const result = await enrollEmailInMemberArea('tok-1', 'area-retry-1', 'novo@teste.com', mockFetch, { retryDelayMs: 15 });
+  assert.equal(importCalls, 2);
+  assert.equal(result.id, 'imp-try-2');
+  assert.equal(result.summary.criados, 1);
+  assert.ok(timestamps[1] - timestamps[0] >= 10);
+});
+
+test('enrollEmailInMemberArea trata HTTP 400 ou summary.erros atualizando cache ou verificando matrícula ativa existente', async () => {
+  const { enrollEmailInMemberArea, clearDefaultAccessPlanCache } = await import(caktoClientPath);
+  clearDefaultAccessPlanCache();
+
+  let planCalls = 0;
+  let importCalls = 0;
+  const usedPlanIds = [];
+  const refreshFetch = async (url, init = {}) => {
+    if (String(url).endsWith('/members/areas/area-refresh-1/access-plans/')) {
+      planCalls += 1;
+      return new Response(JSON.stringify({
+        results: [{
+          id: planCalls === 1 ? 'plan-stale' : 'plan-fresh',
+          name: 'Vitalício',
+          is_default: true,
+          status: 'active'
+        }]
+      }), { status: 200 });
+    }
+    if (String(url).endsWith('/members/areas/area-refresh-1/enrollments/import/') && init.method === 'POST') {
+      importCalls += 1;
+      const body = JSON.parse(init.body);
+      usedPlanIds.push(body.access_plan);
+      if (body.access_plan === 'plan-stale') {
+        return new Response(JSON.stringify({ detail: 'Plano inválido' }), { status: 400 });
+      }
+      return new Response(JSON.stringify({
+        id: 'imp-refreshed',
+        status: 'completed',
+        summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 }
+      }), { status: 200 });
+    }
+    return new Response('unexpected', { status: 404 });
+  };
+
+  // Preenche o cache com plan-stale usando um primeiro aluno que falha com 400 e depois recupera com plan-fresh
+  await enrollEmailInMemberArea('tok-1', 'area-refresh-1', 'ok@teste.com', async (url) => {
+    if (String(url).endsWith('/access-plans/')) {
+      planCalls += 1;
+      return new Response(JSON.stringify({
+        results: [{ id: 'plan-stale', name: 'Vitalício', is_default: true, status: 'active' }]
+      }), { status: 200 });
+    }
+    return new Response(JSON.stringify({
+      id: 'imp-seed',
+      status: 'completed',
+      summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 }
+    }), { status: 200 });
+  }, { retryDelayMs: 0 });
+
+  const recovered = await enrollEmailInMemberArea('tok-1', 'area-refresh-1', 'recupera@teste.com', refreshFetch, { retryDelayMs: 0 });
+  assert.equal(recovered.id, 'imp-refreshed');
+  assert.deepEqual(usedPlanIds, ['plan-stale', 'plan-fresh']);
+
+  clearDefaultAccessPlanCache();
+  const existingEnrollmentFetch = async (url, init = {}) => {
     if (String(url).endsWith('/members/areas/area-dup-1/access-plans/')) {
       return new Response(JSON.stringify({
         results: [{ id: 'plan-dup', name: 'Vitalício', is_default: true, status: 'active' }]
       }), { status: 200 });
     }
-    if (String(url).endsWith('/members/areas/area-dup-1/invitations/') && init.method === 'POST') {
-      return new Response(JSON.stringify({ detail: 'Já existe um convite ativo para este e-mail.' }), { status: 400 });
+    if (String(url).endsWith('/members/areas/area-dup-1/enrollments/import/') && init.method === 'POST') {
+      return new Response(JSON.stringify({
+        id: 'imp-err',
+        status: 'completed',
+        summary: { total: 1, criados: 0, convites: 0, ja_existe: 0, erros: 1 },
+        results: [{ line: 1, email: 'marcos@teste.com', status: 'erro', reason: 'Aluno já matriculado' }]
+      }), { status: 200 });
     }
-    if (String(url).includes('/members/areas/area-dup-1/invitations/?')) {
+    if (String(url).includes('/members/areas/area-dup-1/enrollments/?')) {
       return new Response(JSON.stringify({
         results: [
-          { id: 'inv-other', email: 'outro@teste.com', status: 'active' },
-          { id: 'inv-existing', email: 'Marcos@Teste.com', status: 'accepted' }
+          { id: 'enr-other', status: 'active', user: { email: 'outro@teste.com' } },
+          { id: 'enr-existing', status: 'active', user: { email: 'Marcos@Teste.com' } }
         ]
       }), { status: 200 });
     }
     return new Response('unexpected', { status: 404 });
   };
 
-  const result = await enrollEmailInMemberArea('tok-1', 'area-dup-1', 'marcos@teste.com', mockFetch);
-  assert.equal(result.id, 'inv-existing');
-  assert.equal(result.status, 'accepted');
+  const result = await enrollEmailInMemberArea('tok-1', 'area-dup-1', 'marcos@teste.com', existingEnrollmentFetch, { retryDelayMs: 0 });
+  assert.equal(result.id, 'enr-existing');
+  assert.equal(result.status, 'active');
   assert.equal(result.alreadyExists, true);
 });
 
-test('enrollEmailInMemberArea propaga erro quando não existe access_plan ativo ou 400 sem convite existente', async () => {
+test('enrollEmailInMemberArea propaga erro quando não existe access_plan ativo ou falha sem matrícula ativa', async () => {
   const { enrollEmailInMemberArea, clearDefaultAccessPlanCache } = await import(caktoClientPath);
   clearDefaultAccessPlanCache();
 
   const noPlanFetch = async () => new Response(JSON.stringify({ results: [] }), { status: 200 });
   await assert.rejects(
-    () => enrollEmailInMemberArea('tok-1', 'area-noplan', 'cliente@teste.com', noPlanFetch),
+    () => enrollEmailInMemberArea('tok-1', 'area-noplan', 'cliente@teste.com', noPlanFetch, { retryDelayMs: 0 }),
     /No active access plan/i
   );
 
@@ -516,17 +642,22 @@ test('enrollEmailInMemberArea propaga erro quando não existe access_plan ativo 
         results: [{ id: 'plan-1', name: 'Vitalício', is_default: true, status: 'active' }]
       }), { status: 200 });
     }
-    if (String(url).endsWith('/invitations/') && init.method === 'POST') {
-      return new Response(JSON.stringify({ detail: 'Plano inválido' }), { status: 400 });
+    if (String(url).endsWith('/enrollments/import/') && init.method === 'POST') {
+      return new Response(JSON.stringify({
+        id: 'imp-fail',
+        status: 'failed',
+        summary: { total: 1, criados: 0, convites: 0, ja_existe: 0, erros: 1 },
+        results: [{ line: 1, email: 'cliente@teste.com', status: 'erro', reason: 'E-mail bloqueado' }]
+      }), { status: 200 });
     }
-    if (String(url).includes('/invitations/?')) {
+    if (String(url).includes('/enrollments/?')) {
       return new Response(JSON.stringify({ results: [] }), { status: 200 });
     }
     return new Response('unexpected', { status: 404 });
   };
 
   await assert.rejects(
-    () => enrollEmailInMemberArea('tok-1', 'area-bad-400', 'cliente@teste.com', realErrorFetch),
-    /Cakto POST .*\/invitations\/ failed \(400\)/
+    () => enrollEmailInMemberArea('tok-1', 'area-bad-import', 'cliente@teste.com', realErrorFetch, { retryDelayMs: 0 }),
+    /E-mail bloqueado|enrollments\/import/i
   );
 });
