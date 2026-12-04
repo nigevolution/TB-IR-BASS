@@ -290,7 +290,7 @@ export async function enrollEmailInMemberArea(
   memberAreaId,
   email,
   fetchFn = fetch,
-  { retryDelayMs = 2500 } = {}
+  { retryDelayMs = 0 } = {}
 ) {
   const resolvedAreaId = typeof memberAreaId === 'string'
     ? memberAreaId.trim()

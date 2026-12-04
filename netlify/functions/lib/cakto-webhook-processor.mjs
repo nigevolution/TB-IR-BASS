@@ -200,6 +200,57 @@ async function resolveIrIdsForOrder({ sql, order, entry, findOrderItems, findOrd
   return { productId: primaryProductId, irIds: [] };
 }
 
+function isInviteOnlySummary(enrollmentResult) {
+  const summary = enrollmentResult?.summary;
+  if (!summary || typeof summary !== 'object') return false;
+  return Number(summary.convites || 0) > 0
+    && Number(summary.criados || 0) === 0
+    && Number(summary.ja_existe || 0) === 0;
+}
+
+async function enrollAreasWithProvisionRetry({
+  areaIds,
+  token,
+  email,
+  enrollInArea,
+  provisionRetryDelayMs = 1500
+}) {
+  const enrolledAreas = [];
+  const enrollmentErrors = [];
+  if (!email || !Array.isArray(areaIds) || areaIds.length === 0) {
+    return { enrolledAreas, enrollmentErrors };
+  }
+
+  const firstPass = await Promise.allSettled(
+    areaIds.map((areaId) => enrollInArea(token, areaId, email))
+  );
+
+  const inviteOnlyAreaIds = [];
+  firstPass.forEach((outcome, index) => {
+    const areaId = areaIds[index];
+    if (outcome.status === 'fulfilled') {
+      enrolledAreas.push(areaId);
+      if (isInviteOnlySummary(outcome.value)) {
+        inviteOnlyAreaIds.push(areaId);
+      }
+      return;
+    }
+    enrollmentErrors.push({
+      areaId,
+      message: outcome.reason?.message || 'enrollment_failed'
+    });
+  });
+
+  if (inviteOnlyAreaIds.length > 0 && provisionRetryDelayMs > 0) {
+    await new Promise((resolve) => setTimeout(resolve, provisionRetryDelayMs));
+    await Promise.allSettled(
+      inviteOnlyAreaIds.map((areaId) => enrollInArea(token, areaId, email))
+    );
+  }
+
+  return { enrolledAreas, enrollmentErrors };
+}
+
 /**
  * Processa eventos do webhook da Cakto com validação de origem, idempotência no Postgres,
  * matrícula automática na Cakto Members V3 e disparo de compra multi-item no GA4.
@@ -254,6 +305,9 @@ export async function processCaktoWebhookEvent(event = {}, deps = {}) {
   const markOrderResult = deps.markOrderResult || markWebhookOrderResult;
   const releaseClaim = deps.releaseClaim || releaseWebhookOrderClaim;
   const enrollInArea = deps.enrollInArea || enrollEmailInMemberArea;
+  const provisionRetryDelayMs = Number.isFinite(deps.provisionRetryDelayMs)
+    ? deps.provisionRetryDelayMs
+    : 1500;
   const saveLegacyLicense = deps.saveLegacyLicense || null;
   const sendGa4 = deps.sendGa4 || sendGa4Purchase;
   const memberMapOverride = deps.memberMapOverride || null;
@@ -335,22 +389,13 @@ export async function processCaktoWebhookEvent(event = {}, deps = {}) {
     }
 
     const areaIds = resolveAreaIds(irIds, memberMapOverride);
-    const enrolledAreas = [];
-    const enrollmentErrors = [];
-
-    if (rawEmail && areaIds.length > 0) {
-      for (const areaId of areaIds) {
-        try {
-          await enrollInArea(token, areaId, rawEmail);
-          enrolledAreas.push(areaId);
-        } catch (err) {
-          enrollmentErrors.push({
-            areaId,
-            message: err?.message || 'enrollment_failed'
-          });
-        }
-      }
-    }
+    const { enrolledAreas, enrollmentErrors } = await enrollAreasWithProvisionRetry({
+      areaIds,
+      token,
+      email: rawEmail,
+      enrollInArea,
+      provisionRetryDelayMs
+    });
 
     if (rawEmail && areaIds.length > 0 && enrolledAreas.length === 0 && enrollmentErrors.length > 0) {
       if (dbOrderSql && (deps.releaseClaim || typeof dbOrderSql === 'function')) {

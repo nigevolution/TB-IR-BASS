@@ -661,3 +661,116 @@ test('enrollEmailInMemberArea propaga erro quando não existe access_plan ativo 
     /E-mail bloqueado|enrollments\/import/i
   );
 });
+
+test('enrollEmailInMemberArea usa retryDelayMs = 0 por padrão sem dormir por área', async () => {
+  const { enrollEmailInMemberArea, clearDefaultAccessPlanCache } = await import(caktoClientPath);
+  clearDefaultAccessPlanCache();
+
+  let importCalls = 0;
+  const mockFetch = async (url) => {
+    if (String(url).endsWith('/members/areas/area-noretry-default/access-plans/')) {
+      return new Response(JSON.stringify({
+        results: [{ id: 'plan-nr', name: 'Vitalício', is_default: true, status: 'active' }]
+      }), { status: 200 });
+    }
+    if (String(url).endsWith('/members/areas/area-noretry-default/enrollments/import/')) {
+      importCalls += 1;
+      return new Response(JSON.stringify({
+        id: 'imp-conv-1',
+        status: 'completed',
+        summary: { total: 1, criados: 0, convites: 1, ja_existe: 0, erros: 0 }
+      }), { status: 200 });
+    }
+    return new Response('unexpected', { status: 404 });
+  };
+
+  const startedAt = Date.now();
+  const res = await enrollEmailInMemberArea('tok-1', 'area-noretry-default', 'novo@teste.com', mockFetch);
+  const elapsedMs = Date.now() - startedAt;
+
+  assert.equal(importCalls, 1);
+  assert.equal(res.summary.convites, 1);
+  assert.ok(elapsedMs < 200, `Esperava retorno rápido sem sleep default, levou ${elapsedMs}ms`);
+});
+
+test('processCaktoWebhookEvent matricula áreas em paralelo e executa 1 retry global apenas nas áreas com convite', async () => {
+  const { processCaktoWebhookEvent } = await import(processorPath);
+  const secret = 'whsec-prod';
+  const now = 1_796_050_500;
+  const offerName = 'Kit Personalizado TB-BASS IR (4 IRs - 40% OFF): Bass Mods + Fender Ultra 2 + Fodera + TRB JP2';
+  const payload = {
+    event: 'purchase_approved',
+    data: {
+      id: 'order-parallel-1',
+      status: 'paid',
+      offer: { id: 'offPar1', name: offerName },
+      product: { id: 'c20b2029-6be6-4449-bfb5-132290161ab8', name: 'Kit Personalizado TB-BASS IR' },
+      customer: { email: 'comprador@tbbassir.com.br' }
+    }
+  };
+  const rawBody = JSON.stringify(payload);
+
+  const areaFender = '0c617f73-0af3-476c-97a1-7d07e2f9027d';
+  const areaBassMods = 'ae33689f-0afd-4f37-9e85-f6e19a56127e';
+  const areaFodera = '5e910044-ad31-4c58-8710-400e79b2219c';
+  const areaTrb = 'f62966c3-1de2-4829-a4ba-78418f6efe26';
+
+  const callsByArea = new Map();
+  let activeInFlight = 0;
+  let maxInFlight = 0;
+  let markResultPayload = null;
+
+  const res = await processCaktoWebhookEvent({
+    body: rawBody,
+    headers: {
+      'x-cakto-timestamp': String(now),
+      'x-cakto-signature': signCaktoPayload(rawBody, String(now), secret)
+    }
+  }, {
+    secret,
+    nowSeconds: now,
+    provisionRetryDelayMs: 15,
+    getSql: () => ({}),
+    ensureSchema: async () => {},
+    findOrderItemsByOffer: async () => [],
+    findOrderItems: async () => [],
+    getAccessToken: async () => 'oauth-tok',
+    fetchOrder: async () => ({
+      id: 'order-parallel-1',
+      status: 'paid',
+      amount: 159.6,
+      customer: { email: 'comprador@tbbassir.com.br' },
+      product: { id: 'c20b2029-6be6-4449-bfb5-132290161ab8', name: 'Kit Personalizado TB-BASS IR' }
+    }),
+    claimOrder: async () => true,
+    markOrderResult: async (_sql, _id, data) => {
+      markResultPayload = data;
+    },
+    enrollInArea: async (_tok, areaId) => {
+      activeInFlight += 1;
+      maxInFlight = Math.max(maxInFlight, activeInFlight);
+      const count = (callsByArea.get(areaId) || 0) + 1;
+      callsByArea.set(areaId, count);
+      await new Promise((r) => setTimeout(r, 12));
+      activeInFlight -= 1;
+
+      if (areaId === areaFender) {
+        return { id: 'imp-fender', status: 'completed', summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 } };
+      }
+      if (count === 1) {
+        return { id: `imp-1-${areaId}`, status: 'completed', summary: { total: 1, criados: 0, convites: 1, ja_existe: 0, erros: 0 } };
+      }
+      return { id: `imp-2-${areaId}`, status: 'completed', summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 } };
+    },
+    sendGa4: async () => ({ ok: true })
+  });
+
+  assert.equal(res.statusCode, 200);
+  assert.ok(maxInFlight >= 2, `Esperava chamadas concorrentes em paralelo, maxInFlight=${maxInFlight}`);
+  assert.equal(callsByArea.get(areaFender), 1);
+  assert.equal(callsByArea.get(areaBassMods), 2);
+  assert.equal(callsByArea.get(areaFodera), 2);
+  assert.equal(callsByArea.get(areaTrb), 2);
+  assert.equal(markResultPayload?.enrollmentStatus?.status, 'enrolled_v3');
+  assert.equal(markResultPayload?.enrollmentStatus?.enrolledAreas?.length, 4);
+});

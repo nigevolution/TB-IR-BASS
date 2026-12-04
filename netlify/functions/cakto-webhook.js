@@ -31,7 +31,7 @@ export default async function caktoWebhook(req) {
   const responseHeaders = {
     "content-type": "text/plain; charset=utf-8",
     "x-fn-runtime": "v2",
-    "x-fn-rev": "v2-direct-import-v3"
+    "x-fn-rev": "v2-direct-import-parallel"
   }
   if (method !== "POST") {
     return new Response("ok", { status: 200, headers: responseHeaders })
