@@ -80,12 +80,13 @@ test('HTML carrega sistema tipográfico editorial (Outfit, Plus Jakarta Sans, Je
   assert.match(html, /\.bg-layer[\s\S]*background-size:/);
 });
 
-test('seções de toda a página usam painéis estruturados Studio Rack e FAQ com indicador visual', () => {
+test('seções de toda a página usam painéis estruturados Studio Rack, FAQ com indicador visual e rodapé editorial sem selos genéricos', () => {
   const html = fs.readFileSync(publicHtmlPath, 'utf8');
   assert.match(html, /class="tb-catalog-panel"/);
-  assert.match(html, /class="tb-trust-grid"/);
-  assert.match(html, /class="tb-trust-card"/);
   assert.match(html, /class="tb-footer-inner"/);
+  assert.match(html, /class="tb-footer-grid"/);
+  assert.doesNotMatch(html, /class="tb-trust-grid"|class="tb-footer-badges"/);
+  assert.doesNotMatch(html, /Certificado SSL Ativo|Domínio Autenticado|Pagamento Seguro Antifraude|Site 100% Seguro|Checkout Protegido/);
   assert.match(html, /#faq\s+summary::after/);
 });
 
