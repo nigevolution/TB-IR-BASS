@@ -1779,7 +1779,7 @@ if(grid){
           <span class="tb-spec-chip">WAV 24-bit</span>
           <span class="tb-spec-chip">AM4Data (Tank-B)</span>
           <span class="tb-spec-chip">NAM</span>
-          <span class="tb-spec-chip">Entrega imediata</span>
+          <span class="tb-spec-chip">IR WAV imediato</span>
         </div>` : ""}
         ${p.cupom ? `<div class="coupon-badge">Cupom: ${p.cupom}</div>` : ``}
         ${p.status ? `<div class="status">${p.status}</div>` : ``}

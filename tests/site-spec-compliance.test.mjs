@@ -233,3 +233,31 @@ test('Imagens 16:9 studio-v2 existem para os 20 IRs e home mantém paridade com 
   assert.match(feed, /\/assets\/instruments\/studio-v2\/fender-ultra-2\.jpg/);
   assert.equal(read('public/index.html'), read('index.html'), 'public/index.html e index.html devem ser idênticos');
 });
+
+test('P2-13: remove textos genéricos de template e alinha entrega imediata de IR WAV com liberação em 7 dias para AM4Data e NAM em todas as páginas', () => {
+  const home = read('public/index.html');
+  const store = read('public/js/store.js');
+  const tankb = read('public/como-instalar-ir-na-tank-b/index.html');
+  const irUltra = read('public/ir/fender-ultra-2/index.html');
+  const hub = read('public/ir-para-baixo/index.html');
+  const obrigado = read('public/obrigado/index.html');
+  const privacy = read('public/politica-de-privacidade/index.html');
+  const terms = read('public/termos-de-uso/index.html');
+  const refund = read('public/politica-de-devolucao/index.html');
+
+  for (const text of [home, tankb]) {
+    assert.doesNotMatch(text, /4\.9\/5 estrelas|Mais de 500 baixistas|mais lendários do mundo|CONHEÇA A EXPERIÊNCIA|Desconto Máximo Black|real, humano e dedicado/i);
+  }
+  assert.doesNotMatch(store, /tb-spec-chip">Entrega imediata<\/span>/);
+  assert.match(store, /tb-spec-chip">IR WAV imediato<\/span>/);
+
+  assert.doesNotMatch(tankb, /tb-bass-ir-store-apresentacao\.mp4/);
+  assert.match(tankb, /\/videos\/premium\/criativo-1\.mp4/);
+
+  assert.doesNotMatch(irUltra, /testar opções usando o áudio do seu próprio baixo|Esta opção é voltada a baixistas que querem comparar o perfil descrito no catálogo/);
+  assert.doesNotMatch(hub, /recurso de teste com o áudio do seu próprio baixo/);
+
+  for (const doc of [home, tankb, irUltra, obrigado, privacy, terms, refund]) {
+    assert.match(doc, /7 dias/i);
+  }
+});
