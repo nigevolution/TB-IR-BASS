@@ -29,7 +29,7 @@ test('cart-catalog mantém paridade 1:1 com front-end, preços corretos e mapeia
   assert.equal(catalog.getCartParentProductId(), 'c20b2029-6be6-4449-bfb5-132290161ab8');
 
   const quoteDynamic = catalog.resolveServerCartQuote(['fodera', 'fender-1978', 'lakland-ss44-75'], {
-    now: Date.parse('2026-12-06T12:00:00-03:00')
+    now: Date.parse('2026-12-07T12:00:00-03:00')
   });
   assert.equal(quoteDynamic.mode, 'dynamic');
   assert.equal(quoteDynamic.discountPercent, 20);
@@ -37,7 +37,7 @@ test('cart-catalog mantém paridade 1:1 com front-end, preços corretos e mapeia
   assert.equal(quoteDynamic.priceCents, 18960);
 
   const quoteQuadActive = catalog.resolveServerCartQuote(['trb-jp2', 'sadowsky-m5', 'lakland-ss44-75', 'sadowsky-nyc'], {
-    now: Date.parse('2026-12-06T23:59:59-03:00')
+    now: Date.parse('2026-12-13T23:59:59-03:00')
   });
   assert.equal(quoteQuadActive.mode, 'dynamic');
   assert.equal(quoteQuadActive.discountPercent, 40);
@@ -45,7 +45,7 @@ test('cart-catalog mantém paridade 1:1 com front-end, preços corretos e mapeia
   assert.equal(quoteQuadActive.priceCents, 16560);
 
   const quoteQuadExpired = catalog.resolveServerCartQuote(['trb-jp2', 'sadowsky-m5', 'lakland-ss44-75', 'sadowsky-nyc'], {
-    now: Date.parse('2026-12-07T00:00:00-03:00')
+    now: Date.parse('2026-12-14T00:00:00-03:00')
   });
   assert.equal(quoteQuadExpired.mode, 'dynamic');
   assert.equal(quoteQuadExpired.discountPercent, 20);
@@ -53,7 +53,7 @@ test('cart-catalog mantém paridade 1:1 com front-end, preços corretos e mapeia
   assert.equal(quoteQuadExpired.priceCents, 22080);
 
   const quotePair = catalog.resolveServerCartQuote(['sadowsky-metroline', 'fender-ultra-2'], {
-    now: Date.parse('2026-12-06T12:00:00-03:00')
+    now: Date.parse('2026-12-07T12:00:00-03:00')
   });
   assert.equal(quotePair.mode, 'dynamic');
   assert.equal(quotePair.discountPercent, 10);

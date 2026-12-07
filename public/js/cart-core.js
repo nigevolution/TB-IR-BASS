@@ -36,7 +36,7 @@
 
   const IR_BY_ID = new Map(IR_CATALOG_ITEMS.map((item) => [item.irId, item]));
 
-  const BLACK_FRIDAY_40_END_ISO = '2026-12-06T23:59:59.999-03:00';
+  const BLACK_FRIDAY_40_END_ISO = '2026-12-13T23:59:59.999-03:00';
   const BLACK_FRIDAY_40_END_MS = Date.parse(BLACK_FRIDAY_40_END_ISO);
 
   function resolveNowMs(now) {
@@ -48,7 +48,7 @@
   }
 
   /**
-   * Returns true while the 40% Black Friday tier is active (through Dec 6, 2026 BRT).
+   * Returns true while the 40% Black Friday tier is active (through Dec 13, 2026 BRT).
    */
   function isBlackFriday40Active(now) {
     const ts = resolveNowMs(now);
@@ -92,7 +92,7 @@
         nextTierPercent: 10,
         itemsMissingForMax,
         upsellHint: promo40Active
-          ? 'Adicione 2 IRs para 10% OFF, 3 para 20% ou 4+ IRs para 40% OFF (até 06/12/2026).'
+          ? 'Adicione 2 IRs para 10% OFF, 3 para 20% ou 4+ IRs para 40% OFF (até 13/12/2026).'
           : 'Adicione 2 IRs para liberar 10% OFF ou 3+ IRs para 20% OFF.'
       };
     }
@@ -103,7 +103,7 @@
         nextTierPercent: 10,
         itemsMissingForMax,
         upsellHint: promo40Active
-          ? 'Adicione +1 IR para 10% OFF, ou monte 4+ IRs para liberar 40% OFF até 06/12/2026.'
+          ? 'Adicione +1 IR para 10% OFF, ou monte 4+ IRs para liberar 40% OFF até 13/12/2026.'
           : 'Adicione +1 IR para ganhar 10% OFF automático (ou +2 IRs para 20% OFF).'
       };
     }
@@ -135,7 +135,7 @@
       nextTierPercent: null,
       itemsMissingForMax: 0,
       upsellHint: promo40Active
-        ? '🔥 Desconto máximo Black Friday de 40% OFF ativado (válido até 06/12/2026)!'
+        ? '🔥 Desconto máximo Black Friday de 40% OFF ativado (válido até 13/12/2026)!'
         : 'Desconto máximo progressivo de 20% OFF aplicado!'
     };
   }

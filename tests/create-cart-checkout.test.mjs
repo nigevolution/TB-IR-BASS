@@ -40,7 +40,7 @@ test('create-cart-checkout devolve oferta direta para 1 IR preservando tracking 
       tracking: { gclid: 'GCLID_123', ga_client_id: '11.22', ignored_evil: 'x' }
     })
   }), {
-    now: Date.parse('2026-12-06T12:00:00-03:00'),
+    now: Date.parse('2026-12-07T12:00:00-03:00'),
     createOffer: async () => { caktoCalls += 1; }
   });
 
@@ -62,7 +62,7 @@ test('create-cart-checkout devolve oferta direta para 1 IR preservando tracking 
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ irIds: ['trb-jp2', 'sadowsky-m5', 'lakland-ss44-75', 'sadowsky-nyc'] })
   }), {
-    now: Date.parse('2026-12-06T23:59:59-03:00'),
+    now: Date.parse('2026-12-13T23:59:59-03:00'),
     getSql: () => ({}),
     ensureSchema: async () => {},
     findCached: async (_sql, _k, cents) => {
@@ -83,7 +83,7 @@ test('create-cart-checkout devolve oferta direta para 1 IR preservando tracking 
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ irIds: ['trb-jp2', 'sadowsky-m5', 'lakland-ss44-75', 'sadowsky-nyc'] })
   }), {
-    now: Date.parse('2026-12-07T00:00:00-03:00'),
+    now: Date.parse('2026-12-14T00:00:00-03:00'),
     getSql: () => ({}),
     ensureSchema: async () => {},
     findCached: async (_sql, _k, cents) => {

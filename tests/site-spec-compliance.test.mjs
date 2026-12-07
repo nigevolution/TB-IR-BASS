@@ -40,12 +40,12 @@ test('P0-1: vitrine progressiva e carrinho corrigem texto de parcelamento sem pr
   );
 });
 
-test('P0-2: campanha Black Friday exibe data explícita de encerramento até 06/12/2026', () => {
+test('P0-2: campanha Black Friday exibe data explícita de encerramento até 13/12/2026', () => {
   const html = read('public/index.html');
   const bfBar = html.match(/<div id="tbBfBar"[\s\S]*?<\/div>/)?.[0] || '';
   const kitHeader = html.match(/<div class="kit-header">[\s\S]*?<\/div>/)?.[0] || '';
-  assert.match(bfBar, /06\/12\/2026/);
-  assert.match(kitHeader, /06\/12\/2026/);
+  assert.match(bfBar, /13\/12\/2026/);
+  assert.match(kitHeader, /13\/12\/2026/);
 });
 
 test('P0-3: lista de pedaleiras remove Zoom B1 Four/B3n e corrige Mooer, Boss e Zoom B6 em todo o site', () => {

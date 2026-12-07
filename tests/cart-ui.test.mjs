@@ -16,7 +16,7 @@ test('HTML inclui botão de carrinho no header, dialog nativo, CSS seguro e scri
   assert.match(html, /class="tb-nav-actions"[\s\S]*?id="tbCartHeaderBtn"/);
   assert.match(html, /id="tbCartCount"/);
   assert.match(html, /<dialog\s+id="tbCartDialog"[^>]*closedby="any"[^>]*aria-labelledby="tbCartTitle"/);
-  assert.match(html, /id="tbCartHint"[^>]*>Adicione 2 IRs para 10% OFF, 3 para 20% ou 4\+ para 40% OFF \(até 06\/12\/2026\)\.</);
+  assert.match(html, /id="tbCartHint"[^>]*>Adicione 2 IRs para 10% OFF, 3 para 20% ou 4\+ para 40% OFF \(até 13\/12\/2026\)\.</);
   assert.match(html, /<progress\s+id="tbCartProgress"[^>]*max="4"/);
   assert.match(html, /<progress\s+id="tbKitProgress"[^>]*max="4"/);
   assert.doesNotMatch(html, /::-webkit-progress-value,\s*[^{]*::-moz-progress-bar/);
@@ -153,7 +153,7 @@ test('runtime: submitCheckout só dispara gtag após checkoutUrl válida e toggl
   const gtagCalls = [];
   const storage = new Map();
   let fetchMode = 'fail';
-  let fakeNowMs = Date.parse('2026-12-06T15:00:00-03:00');
+  let fakeNowMs = Date.parse('2026-12-07T15:00:00-03:00');
   const FakeDate = class extends Date {
     static now() { return fakeNowMs; }
     static parse(s) { return Date.parse(s); }
@@ -238,8 +238,8 @@ test('runtime: submitCheckout só dispara gtag após checkoutUrl válida e toggl
   assert.equal(gtagCalls.length, 2, 'deve disparar begin_checkout + conversion apenas após resposta ok');
   assert.equal(ctx.window.location.href, 'https://pay.cakto.com.br/ok99');
 
-  // Após expiração (07/12/2026 00:00-03:00), UI cai para 20% máximo e oculta promessa de 40%
-  fakeNowMs = Date.parse('2026-12-07T00:00:00.000-03:00');
+  // Após expiração (14/12/2026 00:00-03:00), UI cai para 20% máximo e oculta promessa de 40%
+  fakeNowMs = Date.parse('2026-12-14T00:00:00.000-03:00');
   const ctxExpired = { ...ctx, Date: FakeDate, window: { ...ctx.window } };
   vm.runInNewContext(core, ctxExpired);
   ctxExpired.window.TBBassCartCore = ctxExpired.TBBassCartCore;
