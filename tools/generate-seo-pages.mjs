@@ -126,7 +126,7 @@ const cartDrawerHtml = `<dialog id="tbCartDialog" class="tb-cart-drawer" closedb
     <button type="button" id="tbCartCloseBtn" class="tb-cart-close-btn" autofocus aria-label="Fechar carrinho">Fechar</button>
   </div>
   <div class="tb-cart-hint-wrap">
-    <div id="tbCartHint" class="tb-cart-hint">Adicione 2 IRs para 10% OFF, 3 para 20% ou 4+ para 40% OFF (até 06/12/2026).</div>
+    <div id="tbCartHint" class="tb-cart-hint">Adicione 2 IRs para 10% OFF, 3 para 20% ou 4+ para 40% OFF (até 13/12/2026).</div>
     <progress id="tbCartProgress" class="tb-kit-progress is-compact" max="4" value="0" aria-labelledby="tbCartHint"></progress>
   </div>
   <ul id="tbCartItems" class="tb-cart-items" role="list"></ul>
@@ -153,8 +153,8 @@ const cartDrawerHtml = `<dialog id="tbCartDialog" class="tb-cart-drawer" closedb
   </div>
 </aside>
 <div id="tbCartLiveRegion" class="sr-only" aria-live="polite" aria-atomic="true"></div>
-<script defer src="/js/cart-core.js?v=20261202-40off"></script>
-<script defer src="/js/cart-ui.js?v=20261202-40off"></script>`;
+<script defer src="/js/cart-core.js?v=20261207-40off"></script>
+<script defer src="/js/cart-ui.js?v=20261207-40off"></script>`;
 
 const headerCartHtml = `<header class="top"><a class="brand" href="/">TB-BASS IR</a><button type="button" id="tbCartHeaderBtn" class="tb-cart-header-btn" aria-label="Abrir carrinho (0 itens)" aria-controls="tbCartDialog"><span>Carrinho</span><span id="tbCartCount" class="tb-cart-badge">0</span></button></header>`;
 

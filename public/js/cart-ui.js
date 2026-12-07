@@ -314,7 +314,7 @@
       const empty = document.createElement('p');
       empty.className = 'tb-cart-empty';
       empty.textContent = pricing.promo40Active
-        ? 'Seu carrinho está vazio. Adicione 2 IRs para 10% OFF, 3 para 20% ou 4+ para 40% OFF (até 06/12/2026).'
+        ? 'Seu carrinho está vazio. Adicione 2 IRs para 10% OFF, 3 para 20% ou 4+ para 40% OFF (até 13/12/2026).'
         : 'Seu carrinho está vazio. Adicione 2 ou mais IRs para liberar desconto progressivo.';
       refs.list.appendChild(empty);
     } else {

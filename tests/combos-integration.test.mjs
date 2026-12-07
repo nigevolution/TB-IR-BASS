@@ -18,7 +18,7 @@ test('combos prontos removidos do store.js e da home', () => {
   assert.doesNotMatch(html, /id="combos-vitrine"|id="combos-grid"/);
 });
 
-test('home substitui combos pela vitrine interativa Monte Seu Kit 40% OFF até 06/12/2026', () => {
+test('home substitui combos pela vitrine interativa Monte Seu Kit 40% OFF até 13/12/2026', () => {
   const html = fs.readFileSync(indexHtmlPath, 'utf-8');
   const storeJs = fs.readFileSync(storeJsPath, 'utf-8');
 
@@ -29,6 +29,6 @@ test('home substitui combos pela vitrine interativa Monte Seu Kit 40% OFF até 0
   assert.match(html, /data-tier="3"/);
   assert.match(html, /data-tier="4"/);
   assert.match(html, /40% OFF/);
-  assert.match(html, /06\/12\/2026/);
+  assert.match(html, /13\/12\/2026/);
   assert.match(storeJs, /#kit-vitrine|kit-vitrine/);
 });

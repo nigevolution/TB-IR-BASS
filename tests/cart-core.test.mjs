@@ -7,8 +7,8 @@ const require = createRequire(import.meta.url);
 const root = path.resolve(import.meta.dirname, '..');
 const cartCorePath = path.join(root, 'public', 'js', 'cart-core.js');
 
-const BEFORE_DEADLINE = Date.parse('2026-12-06T23:59:59.999-03:00');
-const AFTER_DEADLINE = Date.parse('2026-12-07T00:00:00.000-03:00');
+const BEFORE_DEADLINE = Date.parse('2026-12-13T23:59:59.999-03:00');
+const AFTER_DEADLINE = Date.parse('2026-12-14T00:00:00.000-03:00');
 
 function loadCartCore() {
   delete require.cache[require.resolve(cartCorePath)];
@@ -32,16 +32,16 @@ test('sanitiza e deduplica irIds ignorando inválidos, TrackPilot e combos', () 
   assert.deepEqual(clean, ['fender-ultra-2', 'sadowsky-metroline']);
 });
 
-test('isBlackFriday40Active respeita 2026-12-06 23:59:59-03:00 inclusive e expira após meia-noite BRT', () => {
+test('isBlackFriday40Active respeita 2026-12-13 23:59:59-03:00 inclusive e expira após meia-noite BRT', () => {
   const { isBlackFriday40Active, BLACK_FRIDAY_40_END_ISO } = loadCartCore();
-  assert.equal(BLACK_FRIDAY_40_END_ISO, '2026-12-06T23:59:59.999-03:00');
-  assert.equal(isBlackFriday40Active(Date.parse('2026-12-02T12:00:00-03:00')), true);
+  assert.equal(BLACK_FRIDAY_40_END_ISO, '2026-12-13T23:59:59.999-03:00');
+  assert.equal(isBlackFriday40Active(Date.parse('2026-12-07T12:00:00-03:00')), true);
   assert.equal(isBlackFriday40Active(BEFORE_DEADLINE), true);
   assert.equal(isBlackFriday40Active(AFTER_DEADLINE), false);
   assert.equal(isBlackFriday40Active('data-invalida'), false);
 });
 
-test('carrinho vazio ou com 1 IR não aplica desconto e informa escada até 06/12/2026', () => {
+test('carrinho vazio ou com 1 IR não aplica desconto e informa escada até 13/12/2026', () => {
   const { calculateCartPricing } = loadCartCore();
   const empty = calculateCartPricing([], { now: BEFORE_DEADLINE });
   assert.equal(empty.count, 0);
@@ -100,7 +100,7 @@ test('aplica 10% (2 IRs), 20% (3 IRs) e 40% OFF (4+ IRs) antes do prazo com efei
   assert.equal(fiveItems.finalTotal, 171);
 });
 
-test('após 06/12/2026 23:59:59-03:00 regra de 40% expira automaticamente e limita 3+ e 4+ IRs em 20% OFF', () => {
+test('após 13/12/2026 23:59:59-03:00 regra de 40% expira automaticamente e limita 3+ e 4+ IRs em 20% OFF', () => {
   const { calculateCartPricing } = loadCartCore();
 
   const emptyExpired = calculateCartPricing([], { now: AFTER_DEADLINE });
