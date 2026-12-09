@@ -7,7 +7,7 @@
   // UTMs: parâmetros de campanha para repasse ao checkout Cakto
   (function persistClickIds() {
     const p = new URLSearchParams(location.search);
-    for (const k of ['gclid', 'gbraid', 'wbraid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
+    for (const k of ['gclid', 'gbraid', 'wbraid', 'fbclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
       const v = p.get(k);
       if (v) sessionStorage.setItem('tb_' + k, v);
     }
@@ -27,7 +27,7 @@
     if (ga.client_id) url.searchParams.set('ga_client_id', ga.client_id);
     if (ga.session_id) url.searchParams.set('ga_session_id', ga.session_id);
     // Repassa parâmetros de anúncio persistidos em sessionStorage
-    for (const k of ['gclid', 'gbraid', 'wbraid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
+    for (const k of ['gclid', 'gbraid', 'wbraid', 'fbclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
       const v = sessionStorage.getItem('tb_' + k);
       if (v && !url.searchParams.has(k)) url.searchParams.set(k, v);
     }
@@ -59,6 +59,13 @@
       const link = event.target.closest?.('[data-tb-checkout]');
       if (link) {
         updateLink(link);
+        if (typeof fbq === 'function') {
+          const productId = link.dataset.productId || location.pathname.split('/').filter(Boolean).at(-1) || '';
+          fbq('track', 'InitiateCheckout', {
+            ...(productId ? { content_ids: [productId], content_type: 'product' } : {}),
+            currency: 'BRL'
+          });
+        }
         // Dispara begin_checkout no GA4 e conversão no Google Ads ao clicar no checkout
         if (typeof gtag === 'function') {
           gtag('event', 'begin_checkout', {

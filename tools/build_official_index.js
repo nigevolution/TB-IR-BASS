@@ -14,6 +14,7 @@ const html = `<!DOCTYPE html>
   <meta name="keywords" content="IR para baixo, impulse response baixo, ir tank b, ir cuvave, presets tank b, impulse response contrabaixo, timbres de baixo, pack ir baixo, sadowsky ir, fender bass ir">
   <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="facebook-domain-verification" content="jhzgzbnq5xgn7hw33xx7caun9rdusq" />
   <link rel="canonical" href="https://tbbassir.com.br/">
   <link rel="icon" href="/logo.png">
   <meta property="og:type" content="website">
@@ -82,12 +83,15 @@ const html = `<!DOCTYPE html>
   s.parentNode.insertBefore(t,s)}(window, document,'script',
   'https://connect.facebook.net/en_US/fbevents.js');
   fbq('init', '1147738740851849');
+  fbq('init', '3042810826051489');
   fbq('track', 'PageView');
   fbq('track', 'ViewContent');
   </script>
   <noscript>
     <img height="1" width="1" style="display:none"
     src="https://www.facebook.com/tr?id=1147738740851849&ev=PageView&noscript=1"/>
+    <img height="1" width="1" style="display:none"
+    src="https://www.facebook.com/tr?id=3042810826051489&ev=PageView&noscript=1"/>
   </noscript>
   <!-- End Meta Pixel Code -->
 

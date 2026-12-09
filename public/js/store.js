@@ -1581,6 +1581,16 @@ function openTrackedCheckout(link, itemId){
       currency: "BRL"
     });
   }
+  if(p && !isTrackPilotName(p.nome) && typeof fbq === "function"){
+    const item = getAnalyticsItem(p);
+    fbq("track", "InitiateCheckout", {
+      content_name: item.item_name,
+      content_ids: [item.item_id],
+      content_type: "product",
+      currency: "BRL",
+      value: item && item.price != null ? item.price : 1.0
+    });
+  }
   sendTrackPilotClickRecord(p, clickId, sessionId, trackedUrl);
   window.open(trackedUrl, "_blank");
 }

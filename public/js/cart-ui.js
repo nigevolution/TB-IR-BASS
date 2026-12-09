@@ -74,6 +74,16 @@
   }
 
   function fireCheckoutAnalytics(pricing) {
+    if (typeof window.fbq === 'function') {
+      window.fbq('track', 'InitiateCheckout', {
+        content_name: 'Kit Personalizado TB-BASS IR',
+        content_ids: pricing.items.map((item) => item.irId),
+        content_type: 'product',
+        num_items: pricing.count,
+        currency: 'BRL',
+        value: pricing.finalTotal
+      });
+    }
     if (typeof window.gtag !== 'function') return;
     const gaItems = pricing.items.map((item) => ({
       item_id: item.irId,
