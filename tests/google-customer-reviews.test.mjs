@@ -20,7 +20,8 @@ test('página de obrigado contém o módulo opt-in oficial do Google Customer Re
 test('página de obrigado preserva privacidade e rastreamento de conversão', () => {
   assert.match(obrigadoHtml, /<meta name="robots" content="noindex,nofollow">/);
   assert.match(obrigadoHtml, /googletagmanager\.com\/gtag\/js\?id=G-FNRVG1V5MC/);
-  assert.match(obrigadoHtml, /1147738740851849/);
+  assert.match(obrigadoHtml, /3042810826051489/);
+  assert.doesNotMatch(obrigadoHtml, /1147738740851849/);
   assert.match(obrigadoHtml, /'track',\s*'Purchase'/);
 });
 

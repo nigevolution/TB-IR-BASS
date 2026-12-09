@@ -10,22 +10,22 @@ const NEW_PIXEL_ID = '3042810826051489';
 const LEGACY_PIXEL_ID = '1147738740851849';
 const DOMAIN_TOKEN = 'jhzgzbnq5xgn7hw33xx7caun9rdusq';
 
-test('home e obrigado incluem verificação de domínio e inicializam ambos os pixels Meta', () => {
+test('home e obrigado incluem verificação de domínio, inicializam o novo Pixel Meta e removem o antigo', () => {
   for (const rel of ['public/index.html', 'index.html', 'tools/build_official_index.js']) {
     const src = read(rel);
     assert.match(src, new RegExp(`<meta\\s+name="facebook-domain-verification"\\s+content="${DOMAIN_TOKEN}"\\s*/?>`));
-    assert.match(src, new RegExp(`fbq\\(['"]init['"],\\s*['"]${LEGACY_PIXEL_ID}['"]\\)`));
     assert.match(src, new RegExp(`fbq\\(['"]init['"],\\s*['"]${NEW_PIXEL_ID}['"]\\)`));
     assert.match(src, new RegExp(`facebook\\.com/tr\\?id=${NEW_PIXEL_ID}&ev=PageView`));
+    assert.doesNotMatch(src, new RegExp(LEGACY_PIXEL_ID));
   }
 
   const obrigado = read('public/obrigado/index.html');
-  assert.match(obrigado, new RegExp(`fbq\\(['"]init['"],\\s*['"]${LEGACY_PIXEL_ID}['"]\\)`));
   assert.match(obrigado, new RegExp(`fbq\\(['"]init['"],\\s*['"]${NEW_PIXEL_ID}['"]\\)`));
   assert.match(obrigado, new RegExp(`facebook\\.com/tr\\?id=${NEW_PIXEL_ID}&ev=Purchase`));
+  assert.doesNotMatch(obrigado, new RegExp(LEGACY_PIXEL_ID));
 });
 
-test('páginas SEO, vídeo e tutorial carregam o novo Pixel Meta e scripts disparam InitiateCheckout', () => {
+test('páginas SEO, vídeo e tutorial carregam apenas o novo Pixel Meta e scripts disparam InitiateCheckout', () => {
   const landingPages = [
     'public/video.html',
     'public/video2.html',
@@ -41,6 +41,7 @@ test('páginas SEO, vídeo e tutorial carregam o novo Pixel Meta e scripts dispa
   for (const rel of landingPages) {
     const src = read(rel);
     assert.match(src, new RegExp(NEW_PIXEL_ID), `Pixel ${NEW_PIXEL_ID} ausente em ${rel}`);
+    assert.doesNotMatch(src, new RegExp(LEGACY_PIXEL_ID), `Pixel antigo ${LEGACY_PIXEL_ID} ainda presente em ${rel}`);
     assert.match(src, /fbevents\.js/, `fbevents.js ausente em ${rel}`);
   }
 

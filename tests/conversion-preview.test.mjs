@@ -79,7 +79,8 @@ test('campanha TrackPilot não exibe o vídeo de apresentação exclusivo dos IR
 });
 
 test('pixels existentes permanecem preservados', () => {
-  assert.match(html, /1147738740851849/);
+  assert.match(html, /3042810826051489/);
+  assert.doesNotMatch(html, /1147738740851849/);
   assert.match(html, /6a1f37d4b460776ed0169286/);
 });
 
