@@ -67,6 +67,22 @@ export async function ensureCartSchema(sql) {
         processed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `;
+    await sql`
+      CREATE TABLE IF NOT EXISTS cakto_buyer_directory (
+        order_id TEXT PRIMARY KEY,
+        customer_email TEXT NOT NULL,
+        customer_phone TEXT,
+        phone_last8 TEXT,
+        customer_name TEXT,
+        product_name TEXT,
+        order_status TEXT NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `;
+    await sql`
+      CREATE INDEX IF NOT EXISTS idx_cakto_buyer_directory_last8
+      ON cakto_buyer_directory (phone_last8)
+    `;
   };
   if (sql === cachedSql) {
     schemaReadyPromise = run().catch((err) => {
@@ -165,5 +181,39 @@ export async function releaseWebhookOrderClaim(sql, orderId) {
   await sql`
     DELETE FROM cakto_webhook_orders
     WHERE order_id = ${orderId}
+  `;
+}
+
+export async function upsertBuyerDirectoryRecord(sql, record) {
+  if (!sql || !record?.orderId) return;
+  await sql`
+    INSERT INTO cakto_buyer_directory (
+      order_id,
+      customer_email,
+      customer_phone,
+      phone_last8,
+      customer_name,
+      product_name,
+      order_status,
+      updated_at
+    )
+    VALUES (
+      ${record.orderId},
+      ${String(record.customerEmail || '').trim().toLowerCase()},
+      ${record.customerPhone || null},
+      ${record.phoneLast8 || null},
+      ${record.customerName || null},
+      ${record.productName || null},
+      ${String(record.orderStatus || 'unknown').trim().toLowerCase()},
+      NOW()
+    )
+    ON CONFLICT (order_id)
+    DO UPDATE SET
+      order_status = EXCLUDED.order_status,
+      customer_phone = COALESCE(EXCLUDED.customer_phone, cakto_buyer_directory.customer_phone),
+      phone_last8 = COALESCE(EXCLUDED.phone_last8, cakto_buyer_directory.phone_last8),
+      customer_name = COALESCE(EXCLUDED.customer_name, cakto_buyer_directory.customer_name),
+      product_name = COALESCE(EXCLUDED.product_name, cakto_buyer_directory.product_name),
+      updated_at = NOW()
   `;
 }

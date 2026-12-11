@@ -14,16 +14,24 @@ import {
   findOrderItemsByProductId,
   claimWebhookOrder,
   markWebhookOrderResult,
-  releaseWebhookOrderClaim
+  releaseWebhookOrderClaim,
+  upsertBuyerDirectoryRecord
 } from './db.mjs';
 import {
   getCaktoAccessToken,
   fetchCaktoOrder,
   enrollEmailInMemberArea
 } from './cakto-client.mjs';
+import { normalizePhoneVariants } from './buyer-verification.mjs';
 import { sendGa4Purchase } from './ga4-purchase.mjs';
 
 const MAX_CLOCK_SKEW_SECONDS = 300;
+const STATUS_TRACKED_EVENTS = new Set([
+  'refund',
+  'chargeback',
+  'subscription_canceled',
+  'subscription_renewed'
+]);
 
 function safeTimingEqual(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string') return false;
@@ -251,6 +259,36 @@ async function enrollAreasWithProvisionRetry({
   return { enrolledAreas, enrollmentErrors };
 }
 
+async function persistBuyerDirectoryEntry({ sql, upsertBuyer, hasCustomUpsert, order, eventName }) {
+  if (!sql || typeof upsertBuyer !== 'function' || !order?.id) return;
+  if (!hasCustomUpsert && typeof sql !== 'function') return;
+  try {
+    const phoneDigits = String(order?.customer?.phone || '').replace(/\D/g, '');
+    const phoneInfo = normalizePhoneVariants(phoneDigits);
+    const derivedStatus = eventName === 'refund'
+      ? 'refunded'
+      : (eventName === 'chargeback'
+        ? 'chargedback'
+        : (eventName === 'subscription_canceled'
+          ? 'canceled'
+          : (order?.status || 'paid')));
+    await upsertBuyer(sql, {
+      orderId: String(order.id),
+      customerEmail: order?.customer?.email || '',
+      customerPhone: phoneDigits || null,
+      phoneLast8: phoneInfo.last8 || null,
+      customerName: order?.customer?.name || null,
+      productName: order?.product?.name || order?.offer?.name || null,
+      orderStatus: derivedStatus
+    });
+  } catch (err) {
+    console.error('Buyer directory upsert failed', {
+      orderId: String(order?.id || ''),
+      message: err?.message || 'unknown'
+    });
+  }
+}
+
 /**
  * Processa eventos do webhook da Cakto com validação de origem, idempotência no Postgres,
  * matrícula automática na Cakto Members V3 e disparo de compra multi-item no GA4.
@@ -281,7 +319,8 @@ export async function processCaktoWebhookEvent(event = {}, deps = {}) {
   }
 
   const eventName = String(payload?.event || '').trim();
-  if (eventName && eventName !== 'purchase_approved') {
+  const isTrackedLifecycleEvent = STATUS_TRACKED_EVENTS.has(eventName);
+  if (eventName && eventName !== 'purchase_approved' && !isTrackedLifecycleEvent) {
     return { statusCode: 200, body: 'ignored_event' };
   }
 
@@ -304,6 +343,7 @@ export async function processCaktoWebhookEvent(event = {}, deps = {}) {
   const claimOrder = deps.claimOrder || claimWebhookOrder;
   const markOrderResult = deps.markOrderResult || markWebhookOrderResult;
   const releaseClaim = deps.releaseClaim || releaseWebhookOrderClaim;
+  const upsertBuyer = deps.upsertBuyer || upsertBuyerDirectoryRecord;
   const enrollInArea = deps.enrollInArea || enrollEmailInMemberArea;
   const provisionRetryDelayMs = Number.isFinite(deps.provisionRetryDelayMs)
     ? deps.provisionRetryDelayMs
@@ -346,6 +386,18 @@ export async function processCaktoWebhookEvent(event = {}, deps = {}) {
       order = await fetchOrder(token, entryOrderId);
     } catch {
       return { statusCode: 502, body: 'cakto_order_error' };
+    }
+
+    await persistBuyerDirectoryEntry({
+      sql,
+      upsertBuyer,
+      hasCustomUpsert: typeof deps.upsertBuyer === 'function',
+      order,
+      eventName
+    });
+    if (isTrackedLifecycleEvent && eventName !== 'subscription_renewed') {
+      hadPendingOnly = false;
+      continue;
     }
 
     if (order?.status !== 'paid') {
