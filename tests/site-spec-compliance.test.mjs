@@ -197,7 +197,7 @@ test('P1-9 e P1-10: instrução WhatsApp sai dos 20 cards para modal único e to
   assert.match(cartUi, /querySelector\('\.buy-btn'\)/, 'cart-ui.js deve ancorar .add-to-cart-btn em .buy-btn');
 });
 
-test('P1-11: Combo 1 alinhado para Fender Ultra 2 IR e Hero destaca #1 Fender Ultra 2 IR com imagens studio-v2', () => {
+test('P1-11: Combo 1 alinhado para Fender Ultra 2 IR e Hero destaca estúdio + top 3 com imagens studio-v2', () => {
   const home = read('public/index.html');
   const store = read('public/js/store.js');
   const cartCore = read('public/js/cart-core.js');
@@ -206,9 +206,10 @@ test('P1-11: Combo 1 alinhado para Fender Ultra 2 IR e Hero destaca #1 Fender Ul
   assert.match(store, /Fender Ultra 2 IR/);
   assert.doesNotMatch(cartCore, /Fender American Ultra/);
 
-  assert.match(home, /<div class="stage-rank-badge" id="heroStageRank">🔥 #1 MAIS VENDIDO<\/div>/);
-  assert.match(home, /<img src="\/assets\/instruments\/studio-v2\/fender-ultra-2\.jpg"[^>]*id="heroStageImg"/);
-  assert.match(home, /id="heroStageName">FENDER ULTRA II<\/span>/);
+  assert.match(home, /<div class="stage-rank-badge" id="heroStageRank">⚡ SINAL STUDIO → PEDALEIRA<\/div>/);
+  assert.match(home, /<img src="\/baixo-pedaleira-hero\.jpg"[^>]*id="heroStageImg"/);
+  assert.match(home, /id="heroStageName">BAIXO \+ PEDALEIRA<\/span>/);
+  assert.match(home, /\/assets\/instruments\/studio-v2\/fender-ultra-2\.jpg/);
   assert.match(home, /\/assets\/instruments\/studio-v2\/sadowsky-metroline\.jpg/);
   assert.match(home, /\/assets\/instruments\/studio-v2\/trb-jp2\.jpg/);
 });

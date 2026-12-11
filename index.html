@@ -749,7 +749,7 @@
       .conversion-shell { grid-template-columns: 1fr; gap: 36px; padding: 40px 18px 20px; }
       .conversion-shell h1 { font-size: clamp(2rem, 8vw, 3rem); }
       .stage-card { max-width: 420px; margin: 0 auto; width: 100%; }
-      .gear-bass { height: 230px; }
+      .gear-bass { aspect-ratio: 16 / 9; height: auto; }
     }
 
     /* CONVERSION TRUST */
@@ -2735,21 +2735,22 @@
 
   <div class="conversion-right">
     <div class="stage-card" id="heroStageCard">
-      <div class="stage-rank-badge" id="heroStageRank">🔥 #1 MAIS VENDIDO</div>
+      <div class="stage-rank-badge" id="heroStageRank">⚡ SINAL STUDIO → PEDALEIRA</div>
       <div class="gear-bass-wrap">
-        <img src="/assets/instruments/studio-v2/fender-ultra-2.jpg" alt="Fender Ultra II Jazz Bass" class="gear-bass" id="heroStageImg" width="1280" height="720" fetchpriority="high" decoding="async">
+        <img src="/baixo-pedaleira-hero.jpg" alt="Contrabaixo 5 cordas conectado à pedaleira com onda sonora TB-BASS IR" class="gear-bass" id="heroStageImg" width="1344" height="756" fetchpriority="high" decoding="async">
       </div>
       <div class="gear-pedal-badge">
         <div style="display:flex;align-items:center;gap:10px;">
           <div class="pedal-led"></div>
-          <span style="font-weight:800;letter-spacing:0.5px;color:#fff;" id="heroStageName">FENDER ULTRA II</span>
+          <span style="font-weight:800;letter-spacing:0.5px;color:#fff;" id="heroStageName">BAIXO + PEDALEIRA</span>
         </div>
         <span style="color:var(--accent);font-weight:800;font-size:12px;">WAV 24-BIT • AM4Data • NAM</span>
       </div>
       <div class="stage-indicators">
-        <button type="button" class="stage-dot active" onclick="switchStage(0)" aria-label="Ver 1º mais vendido"></button>
-        <button type="button" class="stage-dot" onclick="switchStage(1)" aria-label="Ver 2º mais vendido"></button>
-        <button type="button" class="stage-dot" onclick="switchStage(2)" aria-label="Ver 3º mais vendido"></button>
+        <button type="button" class="stage-dot active" onclick="switchStage(0)" aria-label="Ver visão estúdio na pedaleira"></button>
+        <button type="button" class="stage-dot" onclick="switchStage(1)" aria-label="Ver 1º mais vendido"></button>
+        <button type="button" class="stage-dot" onclick="switchStage(2)" aria-label="Ver 2º mais vendido"></button>
+        <button type="button" class="stage-dot" onclick="switchStage(3)" aria-label="Ver 3º mais vendido"></button>
       </div>
     </div>
   </div>
@@ -3252,6 +3253,12 @@ function trackTBBassWhatsappClick(contact){
 <script>
 const topBasses = [
   {
+    name: "BAIXO + PEDALEIRA",
+    rank: "⚡ SINAL STUDIO → PEDALEIRA",
+    img: "/baixo-pedaleira-hero.jpg",
+    alt: "Contrabaixo 5 cordas conectado à pedaleira com onda sonora TB-BASS IR"
+  },
+  {
     name: "FENDER ULTRA II",
     rank: "🔥 #1 MAIS VENDIDO",
     img: "/assets/instruments/studio-v2/fender-ultra-2.jpg",
@@ -3307,7 +3314,7 @@ function startStageAutoRotate() {
   stageInterval = setInterval(() => {
     const next = (currentStageIndex + 1) % topBasses.length;
     switchStage(next);
-  }, 4000);
+  }, 12000);
 }
 
 startStageAutoRotate();
