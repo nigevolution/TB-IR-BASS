@@ -1858,9 +1858,35 @@ if(grid){
       const instrumentPhoto = p.irId === "sadowsky-nyc"
         ? `/assets/instruments/studio-v2/${p.irId}.jpg?v=20261130-full`
         : `/assets/instruments/studio-v2/${p.irId}.jpg`;
+      const hatByIr = {
+        "bass-mods":                  { left: 80.3, top: 21.5 },
+        "fender-1978":                { left: 76.9, top: 19.7 },
+        "fender-american-elite-2018": { left: 78.6, top: 18.4 },
+        "fender-ultra-2":             { left: 77.2, top: 19.8 },
+        "fodera-elite-dlx":           { left: 81.0, top: 17.3 },
+        "fodera":                     { left: 81.3, top: 21.5 },
+        "gl-l2500":                   { left: 79.0, top: 20.6 },
+        "ken-smith":                  { left: 81.6, top: 25.0 },
+        "kubicki-ex-factor":          { left: 81.8, top: 22.7 },
+        "lakland-ss44-75":            { left: 80.0, top: 21.7 },
+        "mayones":                    { left: 81.4, top: 23.3 },
+        "mtd-kingston-zx":            { left: 80.0, top: 20.9 },
+        "mtd":                        { left: 81.6, top: 21.5 },
+        "music-man":                  { left: 80.0, top: 20.5 },
+        "sadowsky-m5":                { left: 77.6, top: 23.9 },
+        "sadowsky-metroline":         { left: 79.2, top: 21.7 },
+        "sadowsky-nyc":               { left: 77.5, top: 20.8 },
+        "swing":                      { left: 79.1, top: 7.1 },
+        "trb-jp2":                    { left: 79.6, top: 21.9 },
+        "warwick-corvette":           { left: 81.7, top: 16.1 }
+      };
+      const hatPos = hatByIr[p.irId] || { left: 79.2, top: 21.0 };
+      const hatStyle = `left:${hatPos.left}%;top:${hatPos.top}%;right:auto;width:13.8%;transform:rotate(4deg);`;
+      const xmasHatImg = `<img class="tb-xmas-hat" src="/assets/natal-hat-real.png" alt="" width="512" height="440" style="${hatStyle}" aria-hidden="true" decoding="async">`;
+      card.classList.add("tb-xmas-card");
       card.insertAdjacentHTML(
         "afterbegin",
-        `<div class="tb-instrument-photo"><img src="${instrumentPhoto}" alt="${instrumentAlt}" width="1280" height="720" loading="lazy" decoding="async" onerror="this.closest('.tb-instrument-photo').style.display='none'"></div>`
+        `<div class="tb-instrument-photo tb-xmas-photo"><img src="${instrumentPhoto}" alt="${instrumentAlt}" width="1280" height="720" loading="lazy" decoding="async" onerror="this.closest('.tb-instrument-photo').style.display='none'">${xmasHatImg}<span class="tb-xmas-snow" aria-hidden="true"></span></div>`
       );
     }
 

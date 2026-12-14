@@ -107,7 +107,7 @@ test('galeria de feedbacks oferece navegação e gesto móvel', () => {
 });
 
 test('hero abre com visual estúdio baixo + pedaleira em 16:9 sem citar modelo único', () => {
-  assert.match(html, /<img[^>]*src="\/baixo-pedaleira-hero\.jpg"[^>]*id="heroStageImg"/);
+  assert.match(html, /<img[^>]*src="\/baixo-pedaleira-(hero|natal)\.jpg"[^>]*id="heroStageImg"/);
   assert.match(html, /id="heroStageName">BAIXO \+ PEDALEIRA<\/span>/);
   assert.doesNotMatch(html, /id="heroStageName">[^<]*TANK-B/i);
   assert.ok(fs.existsSync(path.join(root, 'public/baixo-pedaleira-hero.jpg')));

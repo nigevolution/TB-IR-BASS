@@ -40,12 +40,12 @@ test('P0-1: vitrine progressiva e carrinho corrigem texto de parcelamento sem pr
   );
 });
 
-test('P0-2: campanha Black Friday exibe data explícita de encerramento até 13/12/2026', () => {
+test('P0-2: campanha Oferta de Natal exibe aviso de tempo limitado e data explícita até 25/12/2026', () => {
   const html = read('public/index.html');
   const bfBar = html.match(/<div id="tbBfBar"[\s\S]*?<\/div>/)?.[0] || '';
   const kitHeader = html.match(/<div class="kit-header">[\s\S]*?<\/div>/)?.[0] || '';
-  assert.match(bfBar, /13\/12\/2026/);
-  assert.match(kitHeader, /13\/12\/2026/);
+  assert.match(bfBar, /OFERTA DE NATAL[\s\S]*POR TEMPO LIMITADO[\s\S]*25\/12\/2026/i);
+  assert.match(kitHeader, /OFERTA DE NATAL[\s\S]*POR TEMPO LIMITADO[\s\S]*25\/12\/2026/i);
 });
 
 test('P0-3: lista de pedaleiras remove Zoom B1 Four/B3n e corrige Mooer, Boss e Zoom B6 em todo o site', () => {
@@ -207,7 +207,7 @@ test('P1-11: Combo 1 alinhado para Fender Ultra 2 IR e Hero destaca estúdio + t
   assert.doesNotMatch(cartCore, /Fender American Ultra/);
 
   assert.match(home, /<div class="stage-rank-badge" id="heroStageRank">⚡ SINAL STUDIO → PEDALEIRA<\/div>/);
-  assert.match(home, /<img src="\/baixo-pedaleira-hero\.jpg"[^>]*id="heroStageImg"/);
+  assert.match(home, /<img src="\/baixo-pedaleira-(hero|natal)\.jpg"[^>]*id="heroStageImg"/);
   assert.match(home, /id="heroStageName">BAIXO \+ PEDALEIRA<\/span>/);
   assert.match(home, /\/assets\/instruments\/studio-v2\/fender-ultra-2\.jpg/);
   assert.match(home, /\/assets\/instruments\/studio-v2\/sadowsky-metroline\.jpg/);
