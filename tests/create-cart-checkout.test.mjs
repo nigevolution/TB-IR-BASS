@@ -264,6 +264,10 @@ test('cakto-client executa OAuth token, createCaktoDynamicProduct, fetchCaktoOrd
     );
     assert.equal(created.productId, 'prod-created');
     assert.equal(created.checkoutUrl, 'https://pay.cakto.com.br/offer-default');
+    const prodCreateCall = calls.find((c) => c.url.endsWith('/products/'));
+    const prodCreateBody = JSON.parse(prodCreateCall.body);
+    assert.equal(prodCreateBody.defaultPaymentMethod, 'pix');
+    assert.equal(prodCreateBody.paymentsOrder[0], 'pix');
 
     const createdOffer = await cakto.createCaktoDynamicOffer(
       tok,

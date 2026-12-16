@@ -65,6 +65,16 @@ async function caktoRequest(path, { method = 'GET', token, body }, fetchFn = fet
 }
 
 export async function createCaktoDynamicProduct(token, { name, description, price }, fetchFn = fetch) {
+  const paymentOrder = [
+    'pix',
+    'credit_card',
+    'picpay',
+    'applepay',
+    'googlepay',
+    'pagaleve',
+    'multi_card',
+    'card_pix'
+  ];
   const created = await caktoRequest('/products/', {
     method: 'POST',
     token,
@@ -77,16 +87,9 @@ export async function createCaktoDynamicProduct(token, { name, description, pric
       status: 'active',
       contentDeliveries: ['disabled'],
       salesPage: 'https://tbbassir.com.br/',
-      paymentMethods: [
-        'pix',
-        'credit_card',
-        'picpay',
-        'applepay',
-        'googlepay',
-        'pagaleve',
-        'multi_card',
-        'card_pix'
-      ]
+      defaultPaymentMethod: 'pix',
+      paymentsOrder: paymentOrder,
+      paymentMethods: paymentOrder
     }
   }, fetchFn);
 
