@@ -97,11 +97,13 @@ test('cards de produto exibem tag de perfil de timbre e cabeçalho alinhado', ()
   assert.match(store, /tb-tone-tag/);
 });
 
-test('animação antiga de faíscas laranjas foi removida e neve natalina respeita prefers-reduced-motion', () => {
+test('animação antiga de faíscas e neve de tela cheia foram removidas e neve fica apenas nas caixinhas respeitando prefers-reduced-motion', () => {
   const html = fs.readFileSync(publicHtmlPath, 'utf8');
   assert.doesNotMatch(html, /tb-entry-sparks|tbSparkFloat|tbSparksCurtain|tbEntrySparksSeen/);
-  assert.match(html, /id="tbXmasSnowCanvas"/);
-  assert.match(html, /prefers-reduced-motion:\s*reduce[\s\S]*?\.tb-xmas-snow-canvas\s*\{\s*display:\s*none\s*!important;/);
+  assert.doesNotMatch(html, /tbXmasSnowCanvas|tb-xmas-snow-canvas|tb-xmas-snowfall/);
+  assert.match(html, /\.tb-xmas-snow::before/);
+  assert.match(html, /@keyframes\s+tbBoxSnowFront\b/);
+  assert.match(html, /prefers-reduced-motion:\s*reduce[\s\S]*?\.tb-xmas-snow::before,\s*\.tb-xmas-snow::after\s*\{\s*animation:\s*none\s*!important;/);
 });
 
 test('seção #feedbacks-reais exibe vídeo vertical H.264 com preload none, poster e exclusividade de áudio', () => {
