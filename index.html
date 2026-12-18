@@ -1507,56 +1507,6 @@
       transition: transform 0.3s ease !important;
     }
     .tb-product-card:hover .tb-instrument-photo > img:not(.tb-xmas-hat) { transform: scale(1.04) !important; }
-    .tb-card-video-pill {
-      position: absolute;
-      left: 10px;
-      bottom: 10px;
-      z-index: 5;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      min-height: 30px;
-      padding: 4px 11px 4px 5px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 148, 54, 0.56);
-      background: rgba(9, 11, 17, 0.86);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      color: #f8fafc;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.02em;
-      cursor: pointer;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
-      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
-    }
-    .tb-card-video-pill:hover,
-    .tb-card-video-pill:focus-visible {
-      transform: translateY(-1px);
-      border-color: #ff9436;
-      background: rgba(20, 24, 36, 0.96);
-      box-shadow: 0 8px 22px rgba(255, 148, 54, 0.3);
-    }
-    .tb-card-video-pill-icon {
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: var(--accent-gradient);
-      display: inline-grid;
-      place-items: center;
-      flex-shrink: 0;
-      box-shadow: 0 2px 8px rgba(255, 108, 22, 0.45);
-    }
-    .tb-card-video-pill-icon::before {
-      content: "";
-      width: 0;
-      height: 0;
-      margin-left: 2px;
-      border-top: 4.5px solid transparent;
-      border-bottom: 4.5px solid transparent;
-      border-left: 7.5px solid #08080a;
-    }
     .tb-xmas-hat {
       position: absolute;
       left: 79.2%;
@@ -1776,6 +1726,53 @@
       font-weight: 900;
       color: #fff;
       letter-spacing: -0.025em;
+    }
+    .tb-card-video-btn {
+      width: 100%;
+      min-height: 42px;
+      padding: 0 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 148, 54, 0.45);
+      background: linear-gradient(135deg, rgba(255, 148, 54, 0.14) 0%, rgba(255, 92, 16, 0.08) 100%);
+      color: #ffd5a8;
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .tb-card-video-btn:hover,
+    .tb-card-video-btn:focus-visible {
+      transform: translateY(-1px);
+      border-color: #ff9436;
+      background: linear-gradient(135deg, rgba(255, 148, 54, 0.24) 0%, rgba(255, 92, 16, 0.16) 100%);
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(255, 148, 54, 0.24);
+    }
+    .tb-card-video-btn:active { transform: translateY(0); }
+    .tb-card-video-btn-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent-gradient);
+      display: inline-grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(255, 108, 22, 0.45);
+    }
+    .tb-card-video-btn-icon::before {
+      content: "";
+      width: 0;
+      height: 0;
+      margin-left: 2px;
+      border-top: 4.5px solid transparent;
+      border-bottom: 4.5px solid transparent;
+      border-left: 7.5px solid #08080a;
     }
     .buy-btn {
       width: 100%;
@@ -3693,7 +3690,7 @@ function trackTBBassWhatsappClick(contact){
 <!-- STORE SCRIPTS (ORDEM MANDATÓRIA) -->
 <script src="js/browser-ir-demo.js?v=all20-browser-demo-20260907"></script>
 <script src="js/cart-core.js?v=20261214-natal"></script>
-<script src="js/store.js?v=20261218-ver-video"></script>
+<script src="js/store.js?v=20261218-video-btn"></script>
 <script src="js/cart-ui.js?v=20261214-natal"></script>
 
 <!-- HERO TOP 3 STAGE AUTO-SWITCHER -->

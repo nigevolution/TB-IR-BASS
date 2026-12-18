@@ -2020,6 +2020,11 @@ if(grid){
     html += `<div class="tb-card-footer">`;
     html += priceHtml;
 
+    if(p.irId && !p.release){
+      const safeLabel = getDisplayProductName(p).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+      html += `<button type="button" class="tb-card-video-btn" data-video-ir="${p.irId}" aria-label="Ver vídeo de demonstração de ${safeLabel}"><span class="tb-card-video-btn-icon" aria-hidden="true"></span><span>Ver vídeo</span></button>`;
+    }
+
     if(showBuy && p.link && !p.release){
       const buyLabel = getBuyButtonLabel(p.nome);
       if(isTrackPilotName(p.nome)){
@@ -2083,12 +2088,10 @@ if(grid){
       const hatPos = hatByIr[p.irId] || { left: 79.2, top: 21.0 };
       const hatStyle = `left:${hatPos.left}%;top:${hatPos.top}%;right:auto;width:13.8%;transform:rotate(4deg);`;
       const xmasHatImg = `<img class="tb-xmas-hat" src="/assets/natal-hat-real.png" alt="" width="512" height="440" style="${hatStyle}" aria-hidden="true" decoding="async">`;
-      const safeLabel = getDisplayProductName(p).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-      const videoPillBtn = `<button type="button" class="tb-card-video-pill" data-video-ir="${p.irId}" aria-label="Ver vídeo de demonstração de ${safeLabel}"><span class="tb-card-video-pill-icon" aria-hidden="true"></span><span>Ver vídeo</span></button>`;
       card.classList.add("tb-xmas-card");
       card.insertAdjacentHTML(
         "afterbegin",
-        `<div class="tb-instrument-photo tb-xmas-photo"><img src="${instrumentPhoto}" alt="${instrumentAlt}" width="1280" height="720" loading="lazy" decoding="async" onerror="this.closest('.tb-instrument-photo').style.display='none'">${xmasHatImg}${videoPillBtn}<span class="tb-xmas-snow" aria-hidden="true"></span></div>`
+        `<div class="tb-instrument-photo tb-xmas-photo"><img src="${instrumentPhoto}" alt="${instrumentAlt}" width="1280" height="720" loading="lazy" decoding="async" onerror="this.closest('.tb-instrument-photo').style.display='none'">${xmasHatImg}<span class="tb-xmas-snow" aria-hidden="true"></span></div>`
       );
     }
 
@@ -2099,9 +2102,9 @@ if(grid){
       window.TBBrowserIRDemo.attachToCard({ card, product: p });
     }
 
-    const videoPillEl = card.querySelector(".tb-card-video-pill");
-    if(videoPillEl && p.irId){
-      videoPillEl.addEventListener("click",(ev)=>{
+    const videoBtnEl = card.querySelector(".tb-card-video-btn");
+    if(videoBtnEl && p.irId){
+      videoBtnEl.addEventListener("click",(ev)=>{
         ev.preventDefault();
         ev.stopPropagation();
         openCardVideoModal(p.irId);

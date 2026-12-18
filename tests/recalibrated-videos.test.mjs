@@ -38,12 +38,12 @@ test("todos os 20 produtos IR possuem MP4 recalibrado e poster em public/videos/
   }
 });
 
-test("store.js implementa gatilho nos cards, modal 9:16 e comparador sem marcadores legados", () => {
+test("store.js posiciona botão Ver vídeo acima de Comprar agora e abre modal 9:16 sem marcadores legados", () => {
   const storeSource = fs.readFileSync(STORE_JS_PATH, "utf8");
 
   assert.match(storeSource, /\/videos\/ir\/\$\{encodeURIComponent\(irId\)\}\.mp4/);
   assert.match(storeSource, /\/videos\/ir\/poster\.jpg/);
-  assert.match(storeSource, /tb-card-video-pill/);
+  assert.match(storeSource, /tb-card-video-btn/);
   assert.match(storeSource, /<span>Ver vídeo<\/span>/);
   assert.match(storeSource, /tbCardVideoDialog/);
   assert.match(storeSource, /tbCardVideoPlayer/);
@@ -53,15 +53,22 @@ test("store.js implementa gatilho nos cards, modal 9:16 e comparador sem marcado
   assert.match(storeSource, /openCardVideoModal/);
   assert.match(storeSource, /loadedmetadata/);
 
-  assert.doesNotMatch(storeSource, /class="video-btn"|▶ Ver vídeo|<audio preload="none"/);
+  const priceIdx = storeSource.indexOf("html += priceHtml;");
+  const videoBtnIdx = storeSource.indexOf('class="tb-card-video-btn"');
+  const buyIdx = storeSource.indexOf('<button class="buy-btn"');
+  assert.ok(priceIdx !== -1 && videoBtnIdx !== -1 && buyIdx !== -1, "elementos do rodapé do card devem existir");
+  assert.ok(priceIdx < videoBtnIdx && videoBtnIdx < buyIdx, "Ver vídeo deve aparecer entre o preço e o botão Comprar agora");
+
+  assert.doesNotMatch(storeSource, /class="video-btn"|▶ Ver vídeo|<audio preload="none"|tb-card-video-pill/);
 });
 
-test("public/index.html e index.html estão sincronizados com estilos do modal e exclusividade de áudio", () => {
+test("public/index.html e index.html estão sincronizados com estilos do modal e botão acima do checkout", () => {
   const publicHtml = fs.readFileSync(PUBLIC_HTML_PATH, "utf8");
   const rootHtml = fs.readFileSync(ROOT_HTML_PATH, "utf8");
 
   assert.equal(publicHtml, rootHtml, "public/index.html e index.html devem permanecer idênticos");
-  assert.match(publicHtml, /\.tb-card-video-pill/);
+  assert.match(publicHtml, /\.tb-card-video-btn/);
   assert.match(publicHtml, /dialog\.tb-video-dialog/);
   assert.match(publicHtml, /tbCardVideoPlayer/);
+  assert.doesNotMatch(publicHtml, /\.tb-card-video-pill/);
 });
