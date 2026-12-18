@@ -1507,6 +1507,56 @@
       transition: transform 0.3s ease !important;
     }
     .tb-product-card:hover .tb-instrument-photo > img:not(.tb-xmas-hat) { transform: scale(1.04) !important; }
+    .tb-card-video-pill {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      z-index: 5;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 30px;
+      padding: 4px 11px 4px 5px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 148, 54, 0.56);
+      background: rgba(9, 11, 17, 0.86);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f8fafc;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+    .tb-card-video-pill:hover,
+    .tb-card-video-pill:focus-visible {
+      transform: translateY(-1px);
+      border-color: #ff9436;
+      background: rgba(20, 24, 36, 0.96);
+      box-shadow: 0 8px 22px rgba(255, 148, 54, 0.3);
+    }
+    .tb-card-video-pill-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent-gradient);
+      display: inline-grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(255, 108, 22, 0.45);
+    }
+    .tb-card-video-pill-icon::before {
+      content: "";
+      width: 0;
+      height: 0;
+      margin-left: 2px;
+      border-top: 4.5px solid transparent;
+      border-bottom: 4.5px solid transparent;
+      border-left: 7.5px solid #08080a;
+    }
     .tb-xmas-hat {
       position: absolute;
       left: 79.2%;
@@ -2795,6 +2845,223 @@
       .tb-cart-label { display: none; }
       .tb-cart-header-btn { height: 36px; padding: 0 9px; }
     }
+    dialog.tb-video-dialog {
+      width: min(94vw, 760px);
+      max-width: calc(100vw - 20px);
+      max-height: 92dvh;
+      margin: auto;
+      padding: 0;
+      border: 1px solid rgba(255, 148, 54, 0.38);
+      border-radius: 24px;
+      background: linear-gradient(165deg, #151824 0%, #0b0d14 100%);
+      color: var(--text);
+      box-shadow: 0 32px 100px rgba(0, 0, 0, 0.88);
+      overflow-y: auto;
+    }
+    dialog.tb-video-dialog::backdrop {
+      background: rgba(4, 6, 12, 0.84);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    dialog.tb-video-dialog::before {
+      content: "";
+      display: block;
+      height: 2px;
+      width: 100%;
+      background: linear-gradient(90deg, rgba(220, 38, 38, 0.8), rgba(255, 148, 54, 0.95), rgba(34, 197, 94, 0.8));
+    }
+    .tb-video-dialog-grid {
+      display: grid;
+      grid-template-columns: minmax(220px, 276px) minmax(0, 1fr);
+      gap: 22px;
+      padding: 20px 22px 22px;
+      align-items: start;
+    }
+    .tb-video-dialog-stage {
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      max-height: 70dvh;
+      margin: 0 auto;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #040508;
+      border: 1px solid rgba(255, 148, 54, 0.36);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72);
+    }
+    .tb-video-dialog-stage video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #020305;
+      outline: none;
+    }
+    .tb-video-dialog-info {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+    .tb-video-dialog-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .tb-video-dialog-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 148, 54, 0.14);
+      border: 1px solid rgba(255, 148, 54, 0.36);
+      color: #ffb876;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .tb-video-dialog-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .tb-video-dialog-close:hover { background: rgba(255, 255, 255, 0.12); }
+    .tb-video-dialog-title-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .tb-video-dialog-info h2 {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 900;
+      line-height: 1.18;
+      color: #fff;
+    }
+    .tb-video-dialog-desc {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.52;
+      color: var(--text-muted);
+    }
+    .tb-video-compare-box {
+      padding: 13px 14px;
+      border-radius: 14px;
+      background: #0a0c13;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tb-video-compare-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffbe80;
+    }
+    .tb-video-select {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #141824;
+      color: #fff;
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tb-video-nav-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .tb-video-nav-btn {
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: #eef2ff;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tb-video-nav-btn:hover {
+      border-color: var(--accent);
+      background: rgba(255, 148, 54, 0.14);
+    }
+    .tb-video-compare-hint {
+      margin: 0;
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+    .tb-video-dialog-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: auto;
+    }
+    .tb-video-dialog-price {
+      font-family: var(--font-display);
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: #fff;
+    }
+    .tb-video-dialog-buy {
+      width: 100%;
+      min-height: 46px;
+      border-radius: 12px;
+      border: 1px solid rgba(254, 202, 202, 0.28);
+      background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+      color: #fff;
+      font-family: var(--font-display);
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(220, 38, 38, 0.36);
+    }
+    .tb-video-dialog-buy:hover { filter: brightness(1.06); }
+    .tb-video-dialog-cart {
+      width: 100%;
+      min-height: 40px;
+      border-radius: 10px;
+      border: 1px solid rgba(34, 197, 94, 0.48);
+      background: rgba(22, 163, 74, 0.14);
+      color: #86efac;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tb-video-dialog-cart.is-added {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: #22c55e;
+      color: #dcfce7;
+    }
+    @media (max-width: 680px) {
+      dialog.tb-video-dialog { width: min(96vw, 430px); border-radius: 20px; }
+      .tb-video-dialog-grid { grid-template-columns: 1fr; gap: 14px; padding: 14px 16px 18px; }
+      .tb-video-dialog-stage { width: min(100%, 220px); max-height: 44dvh; }
+      .tb-video-dialog-info h2 { font-size: 1.24rem; }
+    }
   </style>
 </head>
 
@@ -3118,6 +3385,8 @@
     item.play.addEventListener('click',()=>item.video.play());
     item.video.addEventListener('play',()=>{
       players.forEach(other=>{if(other!==item&&!other.video.paused)other.video.pause();});
+      const cardVideo = document.getElementById('tbCardVideoPlayer');
+      if(cardVideo && !cardVideo.paused) cardVideo.pause();
       setPlaying(true);
     });
     item.video.addEventListener('pause',()=>setPlaying(false));
@@ -3424,7 +3693,7 @@ function trackTBBassWhatsappClick(contact){
 <!-- STORE SCRIPTS (ORDEM MANDATÓRIA) -->
 <script src="js/browser-ir-demo.js?v=all20-browser-demo-20260907"></script>
 <script src="js/cart-core.js?v=20261214-natal"></script>
-<script src="js/store.js?v=20261214-natal"></script>
+<script src="js/store.js?v=20261218-ver-video"></script>
 <script src="js/cart-ui.js?v=20261214-natal"></script>
 
 <!-- HERO TOP 3 STAGE AUTO-SWITCHER -->

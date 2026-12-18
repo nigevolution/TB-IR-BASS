@@ -1335,6 +1335,206 @@ if(typeof window !== "undefined"){
   window.openIRTestSupport = openIRTestSupport;
 }
 
+const RECALIBRATED_VIDEO_POSTER = "/videos/ir/poster.jpg";
+let cardVideoSwitchToken = 0;
+let activeCardVideoIrId = "";
+
+function getRecalibratedVideoUrl(productOrId){
+  const irId = typeof productOrId === "string" ? productOrId : (productOrId && productOrId.irId);
+  return irId ? `/videos/ir/${encodeURIComponent(irId)}.mp4` : "";
+}
+
+function getRecalibratedVideoProducts(){
+  if(typeof produtos === "undefined" || !Array.isArray(produtos)){
+    return [];
+  }
+  return produtos.filter((item)=>Boolean(item && item.irId));
+}
+
+function extractCardVideoMeta(irId, product){
+  const cardEl = document.querySelector(`#produtos .card[data-item-id="${irId}"]`);
+  const title = (product ? getDisplayProductName(product) : "")
+    || cardEl?.querySelector("h3")?.textContent?.trim()
+    || irId;
+  const rawTone = (typeof toneProfileForProduct === "function" && product?.nome)
+    ? toneProfileForProduct(product.nome)
+    : "";
+  const toneEntry = (rawTone && typeof TONE_PROFILE_LABELS !== "undefined")
+    ? TONE_PROFILE_LABELS[rawTone]
+    : "";
+  const fallbackTone = typeof toneEntry === "string"
+    ? toneEntry
+    : (toneEntry && typeof toneEntry === "object" && (toneEntry.label || toneEntry.title || toneEntry.name))
+      || (typeof rawTone === "string" && rawTone)
+      || "Recalibrado Studio";
+  const toneLabel = cardEl?.querySelector(".tb-tone-tag")?.textContent?.trim() || fallbackTone;
+  const descEl = Array.from(cardEl?.querySelectorAll("p") || []).find(
+    (node)=>!node.closest('[class*="price"], [class*="preco"]')
+  );
+  const desc = (product && (product.desc || product.descricao || product.resumo))
+    || descEl?.textContent?.trim()
+    || "";
+  const domPrice = cardEl?.querySelector('[class*="price"], [class*="preco"], .valor')?.textContent?.replace(/\s+/g, " ").trim() || "";
+  const rawCakto = typeof precosCakto !== "undefined" ? precosCakto?.[irId] : null;
+  const numericPrice = toNumberOrNull(product?.preco ?? product?.price ?? rawCakto?.price ?? rawCakto?.preco);
+  const priceText = domPrice || (numericPrice !== null ? formatBRL(numericPrice) : "");
+  return { cardEl, title, toneLabel, desc, priceText };
+}
+
+function syncCardVideoCartButton(cartBtn, irId){
+  if(!cartBtn) return;
+  const cardCartBtn = irId ? document.querySelector(`#produtos .card[data-item-id="${irId}"] .add-to-cart-btn`) : null;
+  const isAdded = Boolean(cardCartBtn && cardCartBtn.classList.contains("is-added"));
+  cartBtn.classList.toggle("is-added", isAdded);
+  cartBtn.textContent = isAdded ? "✓ No carrinho (ver)" : "+ Adicionar ao carrinho";
+  cartBtn.disabled = !cardCartBtn;
+}
+
+function bindCardVideoModalEvents(dlg){
+  const player = dlg.querySelector("#tbCardVideoPlayer");
+  const selectEl = dlg.querySelector("#tbCardVideoSelect");
+  const prevBtn = dlg.querySelector("#tbVideoPrevBtn");
+  const nextBtn = dlg.querySelector("#tbVideoNextBtn");
+  const closeBtn = dlg.querySelector("#tbVideoModalClose");
+  const buyBtn = dlg.querySelector("#tbVideoModalBuyBtn");
+  const cartBtn = dlg.querySelector("#tbVideoModalCartBtn");
+
+  const stepProduct = (delta)=>{
+    const items = getRecalibratedVideoProducts();
+    if(!items.length) return;
+    const idx = Math.max(0, items.findIndex((item)=>item.irId === activeCardVideoIrId));
+    const nextItem = items[(idx + delta + items.length) % items.length];
+    if(nextItem) loadCardVideoProduct(nextItem.irId, { resetTime: false, forceAutoplay: false });
+  };
+
+  closeBtn?.addEventListener("click", ()=>dlg.close());
+  dlg.addEventListener("click", (ev)=>{ if(ev.target === dlg) dlg.close(); });
+  dlg.addEventListener("close", ()=>{
+    cardVideoSwitchToken++;
+    if(player && !player.paused) player.pause();
+  });
+  player?.addEventListener("play", ()=>{
+    const feedback = document.getElementById("tbFeedbackVideo");
+    const sales = document.getElementById("tbSalesVideo");
+    if(feedback && !feedback.paused) feedback.pause();
+    if(sales && !sales.paused) sales.pause();
+  });
+  selectEl?.addEventListener("change", ()=>{
+    if(selectEl.value) loadCardVideoProduct(selectEl.value, { resetTime: false, forceAutoplay: false });
+  });
+  prevBtn?.addEventListener("click", ()=>stepProduct(-1));
+  nextBtn?.addEventListener("click", ()=>stepProduct(1));
+  buyBtn?.addEventListener("click", ()=>{
+    if(!activeCardVideoIrId) return;
+    const cardBuy = document.querySelector(`#produtos .card[data-item-id="${activeCardVideoIrId}"] .buy-btn`);
+    if(cardBuy){
+      cardBuy.click();
+      return;
+    }
+    const product = getAnalyticsProductById(activeCardVideoIrId);
+    if(product && product.link) openTrackedCheckout(product.link, activeCardVideoIrId);
+  });
+  cartBtn?.addEventListener("click", ()=>{
+    if(!activeCardVideoIrId) return;
+    const cardCart = document.querySelector(`#produtos .card[data-item-id="${activeCardVideoIrId}"] .add-to-cart-btn`);
+    if(!cardCart) return;
+    if(cardCart.classList.contains("is-added")){
+      dlg.close();
+      cardCart.click();
+      return;
+    }
+    cardCart.click();
+    syncCardVideoCartButton(cartBtn, activeCardVideoIrId);
+    requestAnimationFrame(()=>syncCardVideoCartButton(cartBtn, activeCardVideoIrId));
+  });
+}
+
+function buildCardVideoOptionsMarkup(items){
+  return items.map((item)=>{
+    const label = getDisplayProductName(item).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+    return `<option value="${item.irId}">${label}</option>`;
+  }).join("");
+}
+
+function ensureCardVideoDialog(){
+  let dlg = document.getElementById("tbCardVideoDialog");
+  if(dlg) return dlg;
+  dlg = document.createElement("dialog");
+  dlg.id = "tbCardVideoDialog";
+  dlg.className = "tb-video-dialog";
+  dlg.setAttribute("closedby", "any");
+  dlg.setAttribute("aria-labelledby", "tbVideoModalTitle");
+  const optionsHtml = buildCardVideoOptionsMarkup(getRecalibratedVideoProducts());
+  dlg.innerHTML = `<div class="tb-video-dialog-grid"><div class="tb-video-dialog-stage"><video id="tbCardVideoPlayer" controls playsinline preload="none" poster="${RECALIBRATED_VIDEO_POSTER}" width="720" height="1280"></video></div><div class="tb-video-dialog-info"><div class="tb-video-dialog-head"><span class="tb-video-dialog-kicker">TIMBRE RECALIBRADO • 10S</span><button type="button" id="tbVideoModalClose" class="tb-video-dialog-close" aria-label="Fechar vídeo" autofocus>✕</button></div><div class="tb-video-dialog-title-wrap"><span id="tbVideoModalTone" class="tb-tone-tag"></span><h2 id="tbVideoModalTitle"></h2></div><p id="tbVideoModalDesc" class="tb-video-dialog-desc"></p><div class="tb-video-compare-box"><div class="tb-video-compare-top"><span>Comparar timbres no mesmo groove</span><span id="tbVideoModalCounter"></span></div><select id="tbCardVideoSelect" class="tb-video-select" aria-label="Selecionar outro IR para comparar no vídeo">${optionsHtml}</select><div class="tb-video-nav-row"><button type="button" id="tbVideoPrevBtn" class="tb-video-nav-btn">← Anterior</button><button type="button" id="tbVideoNextBtn" class="tb-video-nav-btn">Próximo →</button></div><p class="tb-video-compare-hint">Trocar mantém o exato segundo do groove para comparação direta.</p></div><div class="tb-video-dialog-actions"><div id="tbVideoModalPrice" class="tb-video-dialog-price"></div><button type="button" id="tbVideoModalBuyBtn" class="tb-video-dialog-buy">Comprar agora</button><button type="button" id="tbVideoModalCartBtn" class="tb-video-dialog-cart">+ Adicionar ao carrinho</button></div></div></div>`;
+  document.body.appendChild(dlg);
+  bindCardVideoModalEvents(dlg);
+  return dlg;
+}
+
+function loadCardVideoProduct(irId, options){
+  const opts = options || {};
+  const items = getRecalibratedVideoProducts();
+  const idx = items.findIndex((item)=>item.irId === irId);
+  const product = (idx >= 0 ? items[idx] : getAnalyticsProductById(irId)) || null;
+  if(!product || !product.irId) return;
+  const dlg = ensureCardVideoDialog();
+  const player = dlg.querySelector("#tbCardVideoPlayer");
+  if(!player) return;
+
+  const wasEnded = Boolean(player.ended || (player.duration > 0 && player.currentTime >= player.duration - 0.15));
+  const resumeTime = (opts.resetTime || wasEnded) ? 0 : (Number.isFinite(player.currentTime) ? player.currentTime : 0);
+  const shouldPlay = Boolean(opts.forceAutoplay || wasEnded || (!player.paused && !player.ended));
+
+  activeCardVideoIrId = product.irId;
+  const meta = extractCardVideoMeta(product.irId, product);
+  dlg.querySelector("#tbVideoModalTitle").textContent = meta.title;
+  dlg.querySelector("#tbVideoModalTone").textContent = meta.toneLabel;
+  dlg.querySelector("#tbVideoModalDesc").textContent = meta.desc;
+  dlg.querySelector("#tbVideoModalPrice").textContent = meta.priceText;
+  dlg.querySelector("#tbVideoModalCounter").textContent = items.length ? `${Math.max(1, idx + 1)} / ${items.length}` : "";
+  const selectEl = dlg.querySelector("#tbCardVideoSelect");
+  if(selectEl) selectEl.value = product.irId;
+  syncCardVideoCartButton(dlg.querySelector("#tbVideoModalCartBtn"), product.irId);
+
+  const token = ++cardVideoSwitchToken;
+  const targetSrc = getRecalibratedVideoUrl(product);
+  const syncPlayback = ()=>{
+    if(token !== cardVideoSwitchToken) return;
+    if(resumeTime > 0 && (!player.duration || resumeTime < player.duration)){
+      try{ player.currentTime = resumeTime; }catch{}
+    }
+    if(shouldPlay){
+      const p = player.play();
+      if(p && typeof p.catch === "function") p.catch(()=>{});
+    }
+  };
+  if(player.getAttribute("src") !== targetSrc){
+    player.pause();
+    player.setAttribute("src", targetSrc);
+    player.load();
+    player.addEventListener("loadedmetadata", syncPlayback, { once: true });
+  } else {
+    syncPlayback();
+  }
+}
+
+function openCardVideoModal(irId){
+  if(!irId) return;
+  const dlg = ensureCardVideoDialog();
+  if(!dlg.open){
+    if(typeof dlg.showModal === "function"){
+      dlg.showModal();
+    } else {
+      dlg.setAttribute("open", "");
+    }
+  }
+  loadCardVideoProduct(irId, { resetTime: true, forceAutoplay: true });
+}
+
+if(typeof window !== "undefined"){
+  window.openCardVideoModal = openCardVideoModal;
+}
+
 function openIRTest(productId, productName){
   ensureIRTestModal();
 
@@ -1883,10 +2083,12 @@ if(grid){
       const hatPos = hatByIr[p.irId] || { left: 79.2, top: 21.0 };
       const hatStyle = `left:${hatPos.left}%;top:${hatPos.top}%;right:auto;width:13.8%;transform:rotate(4deg);`;
       const xmasHatImg = `<img class="tb-xmas-hat" src="/assets/natal-hat-real.png" alt="" width="512" height="440" style="${hatStyle}" aria-hidden="true" decoding="async">`;
+      const safeLabel = getDisplayProductName(p).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+      const videoPillBtn = `<button type="button" class="tb-card-video-pill" data-video-ir="${p.irId}" aria-label="Ver vídeo de demonstração de ${safeLabel}"><span class="tb-card-video-pill-icon" aria-hidden="true"></span><span>Ver vídeo</span></button>`;
       card.classList.add("tb-xmas-card");
       card.insertAdjacentHTML(
         "afterbegin",
-        `<div class="tb-instrument-photo tb-xmas-photo"><img src="${instrumentPhoto}" alt="${instrumentAlt}" width="1280" height="720" loading="lazy" decoding="async" onerror="this.closest('.tb-instrument-photo').style.display='none'">${xmasHatImg}<span class="tb-xmas-snow" aria-hidden="true"></span></div>`
+        `<div class="tb-instrument-photo tb-xmas-photo"><img src="${instrumentPhoto}" alt="${instrumentAlt}" width="1280" height="720" loading="lazy" decoding="async" onerror="this.closest('.tb-instrument-photo').style.display='none'">${xmasHatImg}${videoPillBtn}<span class="tb-xmas-snow" aria-hidden="true"></span></div>`
       );
     }
 
@@ -1895,6 +2097,15 @@ if(grid){
 
     if(window.TBBrowserIRDemo && typeof window.TBBrowserIRDemo.attachToCard === "function"){
       window.TBBrowserIRDemo.attachToCard({ card, product: p });
+    }
+
+    const videoPillEl = card.querySelector(".tb-card-video-pill");
+    if(videoPillEl && p.irId){
+      videoPillEl.addEventListener("click",(ev)=>{
+        ev.preventDefault();
+        ev.stopPropagation();
+        openCardVideoModal(p.irId);
+      });
     }
 
     const tryBtn = card.querySelector(".try-ir-btn");
