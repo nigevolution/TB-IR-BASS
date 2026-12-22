@@ -4,6 +4,10 @@
 [functions]
   node_bundler = "esbuild"
 
+[[edge_functions]]
+  function = "geo-redirect"
+  path = "/*"
+
 [[redirects]]
   from = "/L/*"
   to = "/.netlify/functions/vault?token=:splat"

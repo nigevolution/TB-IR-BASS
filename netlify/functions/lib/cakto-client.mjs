@@ -2,25 +2,26 @@ import { getEnv } from './db.mjs';
 
 const CAKTO_API_BASE = 'https://api.cakto.com.br/public_api';
 
-let cachedToken = null;
-let cachedTokenExpiresAt = 0;
+const tokenCacheByKey = new Map();
 
 /**
- * Authenticates against Cakto OAuth2 endpoint and caches token briefly in memory.
+ * Authenticates against Cakto OAuth2 endpoint and caches token briefly per credential scope.
  */
-export async function getCaktoAccessToken(fetchFn = fetch) {
-  const staticToken = getEnv('CAKTO_TOKEN');
+export async function getCaktoAccessToken(fetchFn = fetch, credentials = null) {
+  const staticToken = credentials ? '' : getEnv('CAKTO_TOKEN');
   if (staticToken) return staticToken;
 
-  const now = Date.now();
-  if (cachedToken && now < cachedTokenExpiresAt - 60_000) {
-    return cachedToken;
-  }
-
-  const clientId = getEnv('CACKTO_CLIENT_ID') || getEnv('CAKTO_CLIENT_ID');
-  const clientSecret = getEnv('CACKTO_CLIENT_SECRET') || getEnv('CAKTO_CLIENT_SECRET');
+  const clientId = credentials?.clientId || getEnv('CACKTO_CLIENT_ID') || getEnv('CAKTO_CLIENT_ID');
+  const clientSecret = credentials?.clientSecret || getEnv('CACKTO_CLIENT_SECRET') || getEnv('CAKTO_CLIENT_SECRET');
   if (!clientId || !clientSecret) {
     throw new Error('Cakto OAuth credentials not configured');
+  }
+
+  const cacheKey = `${clientId}`;
+  const now = Date.now();
+  const entry = tokenCacheByKey.get(cacheKey);
+  if (entry && now < entry.expiresAt - 60_000) {
+    return entry.token;
   }
 
   const res = await fetchFn(`${CAKTO_API_BASE}/token/`, {
@@ -37,10 +38,12 @@ export async function getCaktoAccessToken(fetchFn = fetch) {
   }
 
   const data = await res.json();
-  cachedToken = data.access_token;
   const ttlSec = Number(data.expires_in) || 36000;
-  cachedTokenExpiresAt = now + ttlSec * 1000;
-  return cachedToken;
+  tokenCacheByKey.set(cacheKey, {
+    token: data.access_token,
+    expiresAt: now + ttlSec * 1000
+  });
+  return data.access_token;
 }
 
 async function caktoRequest(path, { method = 'GET', token, body }, fetchFn = fetch) {
@@ -116,7 +119,7 @@ export async function createCaktoDynamicProduct(token, { name, description, pric
 /**
  * Creates a priced offer under an existing coproduced parent product so checkout inherits revenue split.
  */
-export async function createCaktoDynamicOffer(token, { parentProductId, name, price }, fetchFn = fetch) {
+export async function createCaktoDynamicOffer(token, { parentProductId, name, price, currency = 'BRL' }, fetchFn = fetch) {
   if (!parentProductId) {
     throw new Error('parentProductId is required to create offer');
   }
@@ -129,7 +132,7 @@ export async function createCaktoDynamicOffer(token, { parentProductId, name, pr
       product: parentProductId,
       status: 'active',
       type: 'unique',
-      currency: 'BRL',
+      currency,
       intervalType: 'lifetime',
       interval: 1
     }
