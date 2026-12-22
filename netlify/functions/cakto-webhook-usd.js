@@ -7,16 +7,32 @@ import {
   getEnv,
   getSqlClient,
   ensureCartSchema,
-  findOrderItemsByOfferId,
-  claimWebhookOrder,
-  markWebhookOrderResult,
-  releaseWebhookOrderClaim
+  findOrderItemsByOfferId
 } from './lib/db.mjs';
-import { getCaktoAccessToken, enrollEmailInMemberArea } from './lib/cakto-client.mjs';
+import {
+  clearUsdCaktoTokenCache,
+  getUsdCaktoAccessToken,
+  checkUsdMemberEnrollment,
+  checkUsdMemberInvitation,
+  importUsdMemberEmail
+} from './lib/usd-cakto-client.mjs';
+import {
+  DEFAULT_WEBHOOK_LEASE_SECONDS,
+  safeDbErrorTag,
+  ensureUsdDeliverySchema,
+  claimJobForWebhook,
+  checkpointAreasState,
+  saveJobOutcome,
+  mirrorLegacyOrderSummary
+} from './lib/usd-delivery-store.mjs';
+import {
+  buildTokenFailureOutcome,
+  executeDeliveryJob,
+  sanitizeErrorCode
+} from './lib/usd-delivery-engine.mjs';
 
-const DEFAULT_PROVISION_RETRY_DELAY_MS = 1500;
 const DEFAULT_REQUEST_DEADLINE_MS = 6500;
-const MIN_RETRY_CALL_BUDGET_MS = 1500;
+const DEFAULT_WEBHOOK_HTTP_TIMEOUT_MS = 3500;
 
 function json(payload, status = 200) {
   return new Response(JSON.stringify(payload), {
@@ -31,147 +47,6 @@ function normalizeEntries(rawData) {
   return [];
 }
 
-function parseNonNegativeCount(raw) {
-  if (raw === undefined || raw === null || raw === '') return 0;
-  const num = Number(raw);
-  return Number.isFinite(num) && num >= 0 ? num : null;
-}
-
-function classifyEnrollmentResult(result) {
-  if (!result || typeof result !== 'object') {
-    return { status: 'error', message: 'empty_enrollment_result' };
-  }
-  const summary = result.summary && typeof result.summary === 'object' ? result.summary : {};
-  const erros = parseNonNegativeCount(summary.erros);
-  if (result.status === 'failed' || erros === null || erros > 0) {
-    return { status: 'error', message: 'enrollment_reported_errors' };
-  }
-  const criados = parseNonNegativeCount(summary.criados) ?? 0;
-  const jaExiste = parseNonNegativeCount(summary.ja_existe) ?? 0;
-  if (result.alreadyExists === true || criados > 0 || jaExiste > 0) {
-    return { status: 'enrolled_active' };
-  }
-  const convites = parseNonNegativeCount(summary.convites) ?? 0;
-  if (convites > 0) {
-    return { status: 'invited_pending' };
-  }
-  return { status: 'error', message: 'unrecognized_enrollment_result' };
-}
-
-function extractPreviouslyActive(existingStatus) {
-  const activeMap = new Map();
-  const candidates = [
-    ...(Array.isArray(existingStatus?.enrolled) ? existingStatus.enrolled : []),
-    ...(Array.isArray(existingStatus?.results) ? existingStatus.results : [])
-  ];
-  for (const entry of candidates) {
-    if (!entry?.memberAreaId || entry.status !== 'enrolled_active') continue;
-    activeMap.set(entry.memberAreaId, {
-      irId: entry.irId || entry.memberAreaId,
-      memberAreaId: entry.memberAreaId,
-      status: 'enrolled_active'
-    });
-  }
-  return activeMap;
-}
-
-function extractPreviouslyInvited(existingStatus) {
-  const invitedMap = new Map();
-  const candidates = [
-    ...(Array.isArray(existingStatus?.invited) ? existingStatus.invited : []),
-    ...(Array.isArray(existingStatus?.results) ? existingStatus.results : [])
-  ];
-  for (const entry of candidates) {
-    if (!entry?.memberAreaId || entry.status !== 'invited_pending') continue;
-    invitedMap.set(entry.memberAreaId, {
-      irId: entry.irId || entry.memberAreaId,
-      memberAreaId: entry.memberAreaId,
-      status: 'invited_pending'
-    });
-  }
-  return invitedMap;
-}
-
-function buildEnrollmentSummary(results) {
-  const enrolled = results.filter((r) => r.status === 'enrolled_active');
-  const invited = results.filter((r) => r.status === 'invited_pending');
-  const errors = results.filter((r) => r.status === 'error');
-  const status = errors.length > 0
-    ? (enrolled.length === 0 && invited.length === 0 ? 'failed' : 'partial_error')
-    : (invited.length > 0 ? 'invited_pending' : 'enrolled_v3');
-
-  return {
-    status,
-    enrolled,
-    invited,
-    errors,
-    results,
-    count: enrolled.length,
-    invitedCount: invited.length,
-    errorCount: errors.length
-  };
-}
-
-function sanitizeErrorCode(err) {
-  const status = Number(err?.status);
-  if (Number.isFinite(status) && status >= 400) return `cakto_http_${status}`;
-  if (err?.isImportFailure) return 'cakto_import_failed';
-  return 'enrollment_failed';
-}
-
-async function tryAcquireResumeLease(sql, claimKey) {
-  if (typeof sql !== 'function') {
-    return { action: 'duplicate' };
-  }
-  const rows = await sql`
-    UPDATE cakto_webhook_orders AS t
-    SET enrollment_status = jsonb_set(COALESCE(t.enrollment_status, '{}'::jsonb), '{status}', '"processing"'::jsonb, true),
-        processed_at = NOW()
-    FROM (
-      SELECT order_id, enrollment_status AS prev_status
-      FROM cakto_webhook_orders
-      WHERE order_id = ${claimKey}
-        AND (
-          enrollment_status->>'status' IN ('invited_pending', 'partial_error', 'failed')
-          OR (
-            (enrollment_status IS NULL OR enrollment_status->>'status' = 'processing')
-            AND processed_at < NOW() - INTERVAL '60 seconds'
-          )
-        )
-      FOR UPDATE
-    ) AS prev
-    WHERE t.order_id = prev.order_id
-    RETURNING t.order_id, prev.prev_status
-  `;
-  if (rows?.length > 0) {
-    return { action: 'resume', existingStatus: rows[0].prev_status || {} };
-  }
-  const existingRows = await sql`
-    SELECT order_id, enrollment_status
-    FROM cakto_webhook_orders
-    WHERE order_id = ${claimKey}
-    LIMIT 1
-  `;
-  const row = existingRows?.[0];
-  const st = row?.enrollment_status?.status;
-  if (row && (row.enrollment_status == null || st === 'processing')) {
-    return { action: 'in_progress' };
-  }
-  return { action: 'duplicate' };
-}
-
-async function acquireOrderProcessing({ sql, claimKey, email, productId, irIds, claimOrder, claimResume }) {
-  const claimed = await claimOrder(sql, {
-    orderId: claimKey,
-    customerEmail: email,
-    caktoProductId: productId,
-    itemIds: irIds
-  });
-  if (claimed) return { action: 'fresh', existingStatus: null };
-  if (typeof claimResume === 'function') return claimResume(sql, claimKey);
-  return tryAcquireResumeLease(sql, claimKey);
-}
-
 async function resolveAreasForOrder(data, ctx) {
   const offerId = String(data?.offer?.id || '').trim();
   const offerName = String(data?.offer?.name || data?.product?.name || '').trim();
@@ -184,7 +59,7 @@ async function resolveAreasForOrder(data, ctx) {
         irIds = cachedItems;
       }
     } catch (err) {
-      console.error('[cakto-webhook-usd] findByOffer failed:', err?.message || err);
+      console.error('[cakto-webhook-usd] findByOffer failed:', safeDbErrorTag(err));
     }
   }
 
@@ -200,126 +75,55 @@ async function resolveAreasForOrder(data, ctx) {
   return { irIds, areas };
 }
 
-async function enrollAreasWithRetry({
-  areas,
-  previouslyInvited,
-  token,
-  email,
-  enroll,
-  deadlineAt,
-  provisionRetryDelayMs
-}) {
-  const firstOutcomes = await Promise.allSettled(
-    areas.map((area) => enroll(token, area.memberAreaId, email))
-  );
-  const byArea = new Map();
-  const pendingRetry = [];
-
-  firstOutcomes.forEach((outcome, idx) => {
-    const area = areas[idx];
-    const hadPriorInvite = previouslyInvited.has(area.memberAreaId);
-    if (outcome.status === 'rejected') {
-      console.error('[cakto-webhook-usd] area error:', area.memberAreaId, outcome.reason?.message || outcome.reason);
-      byArea.set(area.memberAreaId, hadPriorInvite
-        ? { irId: area.irId, memberAreaId: area.memberAreaId, status: 'invited_pending', retryError: sanitizeErrorCode(outcome.reason) }
-        : { irId: area.irId, memberAreaId: area.memberAreaId, status: 'error', message: sanitizeErrorCode(outcome.reason) });
-      return;
+function buildOrderHttpResponse(orderId, execOutcome) {
+  const { summary, overallStatus, areasState, nextRetryAt } = execOutcome;
+  const isRetryableFailure = overallStatus === 'failed'
+    || overallStatus === 'partial_error'
+    || overallStatus === 'exhausted';
+  return {
+    httpStatus: isRetryableFailure ? 500 : 200,
+    body: {
+      ok: !isRetryableFailure,
+      status: overallStatus,
+      orderId,
+      enrolledCount: summary.count,
+      invitedCount: summary.invitedCount,
+      errorCount: summary.errorCount,
+      manualCount: summary.manualCount,
+      nextRetryAt,
+      enrolled: summary.enrolled,
+      invited: summary.invited,
+      errors: summary.errors,
+      manual: summary.manual,
+      results: areasState
     }
-    const classified = classifyEnrollmentResult(outcome.value);
-    if (classified.status === 'error' && hadPriorInvite) {
-      byArea.set(area.memberAreaId, {
-        irId: area.irId,
-        memberAreaId: area.memberAreaId,
-        status: 'invited_pending',
-        retryError: classified.message
-      });
-      return;
-    }
-    byArea.set(area.memberAreaId, { irId: area.irId, memberAreaId: area.memberAreaId, ...classified });
-    if (classified.status === 'invited_pending') pendingRetry.push(area);
-  });
-
-  const remainingMs = deadlineAt - Date.now();
-  const canRetry = pendingRetry.length > 0 && provisionRetryDelayMs > 0 && remainingMs > MIN_RETRY_CALL_BUDGET_MS;
-  if (canRetry) {
-    const waitMs = Math.min(provisionRetryDelayMs, Math.max(0, remainingMs - MIN_RETRY_CALL_BUDGET_MS));
-    if (waitMs > 0 && (deadlineAt - Date.now() - waitMs) >= MIN_RETRY_CALL_BUDGET_MS) {
-      await new Promise((resolve) => setTimeout(resolve, waitMs));
-    }
-    if ((deadlineAt - Date.now()) >= MIN_RETRY_CALL_BUDGET_MS) {
-      const retryOutcomes = await Promise.allSettled(
-        pendingRetry.map((area) => enroll(token, area.memberAreaId, email))
-      );
-      retryOutcomes.forEach((outcome, idx) => {
-        const area = pendingRetry[idx];
-        if (outcome.status === 'rejected') {
-          console.error('[cakto-webhook-usd] area retry error:', area.memberAreaId, outcome.reason?.message || outcome.reason);
-          byArea.set(area.memberAreaId, {
-            irId: area.irId,
-            memberAreaId: area.memberAreaId,
-            status: 'invited_pending',
-            retryError: sanitizeErrorCode(outcome.reason)
-          });
-          return;
-        }
-        const classified = classifyEnrollmentResult(outcome.value);
-        byArea.set(
-          area.memberAreaId,
-          classified.status === 'enrolled_active'
-            ? { irId: area.irId, memberAreaId: area.memberAreaId, status: 'enrolled_active' }
-            : {
-                irId: area.irId,
-                memberAreaId: area.memberAreaId,
-                status: 'invited_pending',
-                ...(classified.status === 'error' ? { retryError: classified.message } : {})
-              }
-        );
-      });
-    }
-  }
-
-  return areas.map((area) => byArea.get(area.memberAreaId));
+  };
 }
 
-function mergeOrderResults(areas, previouslyActive, previouslyInvited, attemptedResults) {
-  const merged = new Map();
-  for (const [id, entry] of previouslyInvited) merged.set(id, entry);
-  for (const [id, entry] of previouslyActive) merged.set(id, entry);
-  for (const res of attemptedResults) {
-    if (res?.memberAreaId) merged.set(res.memberAreaId, res);
-  }
-  const ordered = [];
-  for (const area of areas) {
-    if (merged.has(area.memberAreaId)) {
-      ordered.push(merged.get(area.memberAreaId));
-      merged.delete(area.memberAreaId);
-    }
-  }
-  for (const leftover of merged.values()) ordered.push(leftover);
-  return ordered;
-}
-
-async function restoreOnFailure(ctx, claimKey, acquisition, summary) {
-  if (acquisition.action === 'fresh') {
-    await ctx.releaseOrder(ctx.sql, claimKey).catch((err) => {
-      console.error('[cakto-webhook-usd] releaseOrder failed:', claimKey, err?.message || err);
-    });
-    return;
-  }
-  const prev = acquisition.existingStatus && typeof acquisition.existingStatus === 'object' && !Array.isArray(acquisition.existingStatus)
-    ? acquisition.existingStatus
-    : {};
-  const hasProgress = (Array.isArray(prev.enrolled) && prev.enrolled.length > 0)
-    || (Array.isArray(prev.invited) && prev.invited.length > 0);
-  const resumablePrev = ['invited_pending', 'partial_error', 'failed'].includes(prev.status)
-    ? prev
-    : { ...prev, status: hasProgress ? 'partial_error' : 'failed' };
-  const fallbackStatus = summary?.invitedCount > 0 || summary?.count > 0
-    ? summary
-    : resumablePrev;
-  await ctx.markOrder(ctx.sql, claimKey, { enrollmentStatus: fallbackStatus, ga4Sent: false }).catch((err) => {
-    console.error('[cakto-webhook-usd] restore markOrder failed:', claimKey, err?.message || err);
+async function persistAndMirrorOutcome(ctx, { orderId, email, productId, irIds, job, outcome }) {
+  const saveRes = await ctx.saveOutcome(ctx.sql, {
+    orderId,
+    leaseToken: job.leaseToken,
+    areasState: outcome.areasState,
+    overallStatus: outcome.overallStatus,
+    attemptCount: outcome.attemptCount,
+    pollCount: outcome.pollCount,
+    nextRetryAt: outcome.nextRetryAt,
+    lastError: outcome.lastError
   });
+  if (!saveRes?.saved) {
+    return saveRes;
+  }
+  await ctx.mirrorLegacy(ctx.sql, {
+    orderId,
+    customerEmail: email,
+    caktoProductId: productId,
+    itemIds: irIds,
+    outcome
+  }).catch((err) => {
+    console.error('[cakto-webhook-usd] mirrorLegacy failed:', orderId, safeDbErrorTag(err));
+  });
+  return saveRes;
 }
 
 async function processSingleOrderEntry(data, ctx) {
@@ -345,115 +149,108 @@ async function processSingleOrderEntry(data, ctx) {
   }
 
   const claimKey = `usd:${orderId}`;
-  let acquisition;
+  const productId = String(data?.product?.id || '');
+  let claim;
   try {
-    acquisition = await acquireOrderProcessing({
-      sql: ctx.sql,
-      claimKey,
-      email,
-      productId: String(data?.product?.id || ''),
-      irIds,
-      claimOrder: ctx.claimOrder,
-      claimResume: ctx.claimResume
+    claim = await ctx.claimJob(ctx.sql, {
+      orderId: claimKey,
+      customerEmail: email,
+      caktoProductId: productId,
+      itemIds: irIds,
+      areas,
+      leaseSeconds: ctx.leaseSeconds,
+      nowIso: new Date(ctx.nowMs).toISOString()
     });
   } catch (err) {
-    console.error('[cakto-webhook-usd] claim failed:', err?.message || err);
+    console.error('[cakto-webhook-usd] claim failed:', safeDbErrorTag(err));
     return { httpStatus: 500, body: { error: 'Order claim failed', orderId } };
   }
 
-  if (acquisition.action === 'duplicate') {
+  if (claim.action === 'duplicate') {
     return { httpStatus: 200, body: { ok: true, duplicate: true, orderId } };
   }
-  if (acquisition.action === 'in_progress') {
+  if (claim.action === 'terminal') {
+    return { httpStatus: 200, body: { ok: true, terminal: true, status: claim.status, orderId } };
+  }
+  if (claim.action === 'in_progress') {
     return { httpStatus: 200, body: { ok: true, inProgress: true, orderId } };
   }
 
-  const previouslyActive = acquisition.action === 'resume'
-    ? extractPreviouslyActive(acquisition.existingStatus)
-    : new Map();
-  const previouslyInvited = acquisition.action === 'resume'
-    ? extractPreviouslyInvited(acquisition.existingStatus)
-    : new Map();
-  const areasToAttempt = areas.filter((area) => !previouslyActive.has(area.memberAreaId));
-
+  const job = claim.job;
+  const remainingForToken = ctx.deadlineAt - Date.now() - 250;
   let token;
-  if (areasToAttempt.length > 0) {
-    try {
-      token = await ctx.getToken();
-    } catch (err) {
-      await restoreOnFailure(ctx, claimKey, acquisition, null);
-      console.error('[cakto-webhook-usd] token failed:', err?.message || err);
-      return { httpStatus: 500, body: { error: 'Enrollment failed', orderId } };
-    }
-  }
-
-  const attemptedResults = areasToAttempt.length > 0
-    ? await enrollAreasWithRetry({
-        areas: areasToAttempt,
-        previouslyInvited,
-        token,
-        email,
-        enroll: ctx.enroll,
-        deadlineAt: ctx.deadlineAt,
-        provisionRetryDelayMs: ctx.provisionRetryDelayMs
-      })
-    : [];
-
-  const mergedResults = mergeOrderResults(areas, previouslyActive, previouslyInvited, attemptedResults);
-  const summary = buildEnrollmentSummary(mergedResults);
-
-  if (summary.status === 'failed') {
-    await restoreOnFailure(ctx, claimKey, acquisition, summary);
-    console.error('[cakto-webhook-usd]', orderId, 'all areas failed');
-    return {
-      httpStatus: 500,
-      body: {
-        error: 'Enrollment failed',
-        status: 'failed',
-        orderId,
-        enrolledCount: 0,
-        invitedCount: 0,
-        errorCount: summary.errorCount
-      }
-    };
+  if (remainingForToken < 250) {
+    const tokenTimeoutOutcome = buildTokenFailureOutcome(job, 'deadline_before_token', ctx.nowMs);
+    await persistAndMirrorOutcome(ctx, { orderId: claimKey, email, productId, irIds, job, outcome: tokenTimeoutOutcome })
+      .catch((err) => console.error('[cakto-webhook-usd] save deadline fail:', claimKey, safeDbErrorTag(err)));
+    return { httpStatus: 500, body: { error: 'Enrollment deferred', status: tokenTimeoutOutcome.overallStatus, orderId, errorCount: 1 } };
   }
 
   try {
-    await ctx.markOrder(ctx.sql, claimKey, { enrollmentStatus: summary, ga4Sent: false });
+    token = await ctx.getToken(Math.min(ctx.httpTimeoutMs, remainingForToken));
   } catch (err) {
-    console.error('[cakto-webhook-usd] markOrder failed:', claimKey, err?.message || err);
+    const code = sanitizeErrorCode(err);
+    const tokenOutcome = buildTokenFailureOutcome(job, code, ctx.nowMs, err?.retryAfterSeconds);
+    await persistAndMirrorOutcome(ctx, { orderId: claimKey, email, productId, irIds, job, outcome: tokenOutcome })
+      .catch((saveErr) => console.error('[cakto-webhook-usd] save token fail:', claimKey, safeDbErrorTag(saveErr)));
+    console.error('[cakto-webhook-usd] token failed:', orderId, code);
+    return {
+      httpStatus: 500,
+      body: { error: 'Enrollment failed', status: tokenOutcome.overallStatus, orderId, nextRetryAt: tokenOutcome.nextRetryAt, errorCount: 1 }
+    };
+  }
+
+  let execOutcome;
+  try {
+    execOutcome = await executeDeliveryJob({
+      job,
+      token,
+      deadlineAt: ctx.deadlineAt,
+      httpTimeoutMs: ctx.httpTimeoutMs,
+      nowMs: ctx.nowMs,
+      checkpointAreas: (areasState) => ctx.checkpointAreas(ctx.sql, {
+        orderId: claimKey,
+        leaseToken: job.leaseToken,
+        areasState
+      }),
+      importEmail: ctx.importEmail,
+      checkEnrollment: ctx.checkEnrollment,
+      checkInvitation: ctx.checkInvitation,
+      onUnauthorized: () => clearUsdCaktoTokenCache()
+    });
+  } catch (err) {
+    console.error('[cakto-webhook-usd] execute failed:', orderId, safeDbErrorTag(err));
+    return { httpStatus: 500, body: { error: 'Enrollment failed', orderId } };
+  }
+
+  if (execOutcome.fencedOut) {
+    return { httpStatus: 200, body: { ok: true, inProgress: true, fencedOut: true, orderId } };
+  }
+
+  let saveRes;
+  try {
+    saveRes = await persistAndMirrorOutcome(ctx, {
+      orderId: claimKey,
+      email,
+      productId,
+      irIds,
+      job,
+      outcome: execOutcome
+    });
+  } catch (err) {
+    console.error('[cakto-webhook-usd] saveOutcome failed:', claimKey, safeDbErrorTag(err));
     return { httpStatus: 500, body: { error: 'Enrollment persistence failed', orderId } };
   }
 
-  if (summary.status === 'invited_pending') {
-    const retryErrorCount = summary.invited.filter((r) => r.retryError).length;
-    console.warn('[cakto-webhook-usd] invited_pending', {
-      orderId,
-      invitedCount: summary.invitedCount,
-      retryErrorCount
-    });
-  } else if (summary.status === 'partial_error') {
-    console.error('[cakto-webhook-usd] partial_error', { orderId, errorCount: summary.errorCount });
+  if (!saveRes?.saved) {
+    return { httpStatus: 200, body: { ok: true, inProgress: true, fencedOut: true, orderId } };
   }
 
-  return {
-    httpStatus: summary.errorCount > 0 ? 500 : 200,
-    body: {
-      ok: summary.errorCount === 0,
-      status: summary.status,
-      orderId,
-      enrolledCount: summary.count,
-      invitedCount: summary.invitedCount,
-      errorCount: summary.errorCount,
-      enrolled: summary.enrolled,
-      invited: summary.invited,
-      errors: summary.errors,
-      results: summary.results
-    }
-  };
+  return buildOrderHttpResponse(orderId, execOutcome);
 }
 
 export async function processUsdWebhookRequest(req, deps = {}) {
+  const nowMs = Number.isFinite(deps.nowMs) ? deps.nowMs : Date.now();
   const requestDeadlineMs = Number.isFinite(deps.requestDeadlineMs)
     ? deps.requestDeadlineMs
     : DEFAULT_REQUEST_DEADLINE_MS;
@@ -488,30 +285,35 @@ export async function processUsdWebhookRequest(req, deps = {}) {
   let sql;
   try {
     sql = (deps.getSql || getSqlClient)();
-    await (deps.ensureSchema || ensureCartSchema)(sql);
+    const ensureSchema = deps.ensureSchema || (async (s) => {
+      await ensureCartSchema(s);
+      await ensureUsdDeliverySchema(s);
+    });
+    await ensureSchema(sql);
   } catch (err) {
-    console.error('[cakto-webhook-usd] database init failed:', err?.message || err);
+    console.error('[cakto-webhook-usd] database init failed:', safeDbErrorTag(err));
     return json({ error: 'Database unavailable' }, 500);
   }
 
-  const provisionRetryDelayMs = Number.isFinite(deps.provisionRetryDelayMs)
-    ? deps.provisionRetryDelayMs
-    : DEFAULT_PROVISION_RETRY_DELAY_MS;
-
   const ctx = {
     sql,
-    findByOffer: deps.findByOffer || findOrderItemsByOfferId,
-    claimOrder: deps.claimOrder || claimWebhookOrder,
-    claimResume: deps.claimResume,
-    markOrder: deps.markOrder || markWebhookOrderResult,
-    releaseOrder: deps.releaseOrder || releaseWebhookOrderClaim,
-    enroll: deps.enroll || enrollEmailInMemberArea,
-    getToken: deps.getAccessToken || (() => getCaktoAccessToken(fetch, {
-      clientId: getEnv('CAKTO_USD_CLIENT_ID', ''),
-      clientSecret: getEnv('CAKTO_USD_CLIENT_SECRET', '')
-    })),
+    nowMs,
     deadlineAt,
-    provisionRetryDelayMs
+    leaseSeconds: Number.isFinite(deps.leaseSeconds) ? deps.leaseSeconds : DEFAULT_WEBHOOK_LEASE_SECONDS,
+    httpTimeoutMs: Number.isFinite(deps.httpTimeoutMs) ? deps.httpTimeoutMs : DEFAULT_WEBHOOK_HTTP_TIMEOUT_MS,
+    findByOffer: deps.findByOffer || findOrderItemsByOfferId,
+    claimJob: deps.claimJob || claimJobForWebhook,
+    checkpointAreas: deps.checkpointAreas || checkpointAreasState,
+    saveOutcome: deps.saveOutcome || saveJobOutcome,
+    mirrorLegacy: deps.mirrorLegacy || mirrorLegacyOrderSummary,
+    importEmail: deps.importEmail || ((tok, areaId, email, t) => importUsdMemberEmail(tok, areaId, email, fetch, { timeoutMs: t })),
+    checkEnrollment: deps.checkEnrollment || ((tok, areaId, email, t) => checkUsdMemberEnrollment(tok, areaId, email, fetch, { timeoutMs: t })),
+    checkInvitation: deps.checkInvitation || ((tok, areaId, email, t) => checkUsdMemberInvitation(tok, areaId, email, fetch, { timeoutMs: t })),
+    getToken: deps.getAccessToken || ((t) => getUsdCaktoAccessToken(fetch, {
+      clientId: getEnv('CAKTO_USD_CLIENT_ID', ''),
+      clientSecret: getEnv('CAKTO_USD_CLIENT_SECRET', ''),
+      timeoutMs: t
+    }))
   };
 
   if (entries.length === 1) {
@@ -540,7 +342,7 @@ export async function processUsdWebhookRequest(req, deps = {}) {
     try {
       outcomes.push(await processSingleOrderEntry(entry, ctx));
     } catch (err) {
-      console.error('[cakto-webhook-usd] batch item failed:', id, err?.message || err);
+      console.error('[cakto-webhook-usd] batch item failed:', id, safeDbErrorTag(err));
       outcomes.push({
         httpStatus: 500,
         body: { ok: false, error: 'Order processing failed', orderId: id || null, errorCount: 1 }

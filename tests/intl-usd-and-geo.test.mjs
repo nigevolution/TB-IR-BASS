@@ -15,7 +15,8 @@ import {
 } from "../netlify/functions/lib/cart-catalog-usd.mjs";
 import { createUsdCartCheckoutHandler } from "../netlify/functions/create-cart-checkout-usd.mjs";
 import caktoWebhookUsdDefault, { processUsdWebhookRequest } from "../netlify/functions/cakto-webhook-usd.js";
-import { enrollEmailInMemberArea, clearDefaultAccessPlanCache } from "../netlify/functions/lib/cakto-client.mjs";
+import { clearUsdCaktoCaches, importUsdMemberEmail } from "../netlify/functions/lib/usd-cakto-client.mjs";
+import { buildInitialAreasState } from "../netlify/functions/lib/usd-delivery-engine.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const EN_HTML = path.join(ROOT, "public", "en", "index.html");
@@ -333,7 +334,8 @@ test("cakto-webhook-usd: health, HMAC auth, enrollment, idempotency, offer-name 
   assert.equal((await ignoredRes.json()).ignored, true);
 
   const enrolledCalls = [];
-  let markedArgs = null;
+  let savedOutcome = null;
+  let mirroredArgs = null;
   let claimedRecord = null;
   const okRes = await processUsdWebhookRequest(
     signedReq({
@@ -348,16 +350,39 @@ test("cakto-webhook-usd: health, HMAC auth, enrollment, idempotency, offer-name 
     {
       secret,
       nowSeconds: nowSec,
+      nowMs: nowSec * 1000,
       getSql: () => ({}),
       ensureSchema: async () => {},
       findByOffer: async () => [],
-      claimOrder: async (_sql, rec) => { claimedRecord = rec; return true; },
+      claimJob: async (_sql, rec) => {
+        claimedRecord = rec;
+        return {
+          action: "fresh",
+          job: {
+            orderId: rec.orderId,
+            customerEmail: rec.customerEmail,
+            caktoProductId: rec.caktoProductId,
+            itemIds: rec.itemIds,
+            areasState: buildInitialAreasState(rec.areas, rec.nowIso),
+            prevStatus: "processing",
+            attemptCount: 0,
+            pollCount: 0,
+            maxAttempts: 8,
+            maxPolls: 12,
+            leaseToken: "11111111-1111-4111-8111-111111111111"
+          }
+        };
+      },
+      checkpointAreas: async () => ({ saved: true }),
       getAccessToken: async () => "tok-usd",
-      enroll: async (tok, areaId, email) => {
+      importEmail: async (tok, areaId, email) => {
         enrolledCalls.push({ tok, areaId, email });
         return { status: "completed", summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 } };
       },
-      markOrder: async (_sql, orderId, result) => { markedArgs = { orderId, result }; }
+      checkEnrollment: async () => ({ found: false }),
+      checkInvitation: async () => ({ found: false }),
+      saveOutcome: async (_sql, out) => { savedOutcome = out; return { saved: true }; },
+      mirrorLegacy: async (_sql, args) => { mirroredArgs = args; }
     }
   );
   assert.equal(okRes.status, 200);
@@ -366,9 +391,10 @@ test("cakto-webhook-usd: health, HMAC auth, enrollment, idempotency, offer-name 
   assert.equal(claimedRecord.orderId, "usd:ord-3");
   assert.equal(enrolledCalls.length, 2);
   assert.equal(enrolledCalls[0].email, "buyer@example.com");
-  assert.equal(markedArgs.orderId, "usd:ord-3");
-  assert.equal(markedArgs.result.ga4Sent, false);
-  assert.equal(markedArgs.result.enrollmentStatus.status, "enrolled_v3");
+  assert.equal(savedOutcome.orderId, "usd:ord-3");
+  assert.equal(savedOutcome.overallStatus, "enrolled_v3");
+  assert.equal(savedOutcome.nextRetryAt, null);
+  assert.equal(mirroredArgs.orderId, "usd:ord-3");
 
   let dupEnrolled = false;
   const dupRes = await processUsdWebhookRequest(
@@ -382,14 +408,14 @@ test("cakto-webhook-usd: health, HMAC auth, enrollment, idempotency, offer-name 
       getSql: () => ({}),
       ensureSchema: async () => {},
       findByOffer: async () => ["fender-ultra-2"],
-      claimOrder: async () => false,
-      enroll: async () => { dupEnrolled = true; }
+      claimJob: async () => ({ action: "duplicate", status: "enrolled_v3" }),
+      importEmail: async () => { dupEnrolled = true; }
     }
   );
   assert.equal((await dupRes.json()).duplicate, true);
   assert.equal(dupEnrolled, false);
 
-  let releasedKey = null;
+  let failedSaved = null;
   const failRes = await processUsdWebhookRequest(
     signedReq({
       event: "purchase_approved",
@@ -398,22 +424,44 @@ test("cakto-webhook-usd: health, HMAC auth, enrollment, idempotency, offer-name 
     {
       secret,
       nowSeconds: nowSec,
+      nowMs: nowSec * 1000,
       getSql: () => ({}),
       ensureSchema: async () => {},
       findByOffer: async () => ["fender-ultra-2"],
-      claimOrder: async () => true,
+      claimJob: async (_sql, rec) => ({
+        action: "fresh",
+        job: {
+          orderId: rec.orderId,
+          customerEmail: rec.customerEmail,
+          areasState: buildInitialAreasState(rec.areas, rec.nowIso),
+          prevStatus: "processing",
+          attemptCount: 0,
+          pollCount: 0,
+          maxAttempts: 8,
+          maxPolls: 12,
+          leaseToken: "22222222-2222-4222-8222-222222222222"
+        }
+      }),
+      checkpointAreas: async () => ({ saved: true }),
       getAccessToken: async () => "tok-usd",
-      enroll: async () => { throw new Error("cakto down"); },
-      releaseOrder: async (_sql, key) => { releasedKey = key; }
+      importEmail: async () => { throw new Error("cakto down"); },
+      checkEnrollment: async () => ({ found: false }),
+      checkInvitation: async () => ({ found: false }),
+      saveOutcome: async (_sql, out) => { failedSaved = out; return { saved: true }; },
+      mirrorLegacy: async () => {}
     }
   );
   assert.equal(failRes.status, 500);
-  assert.equal(releasedKey, "usd:ord-4");
+  assert.equal(failedSaved.orderId, "usd:ord-4");
+  assert.equal(failedSaved.overallStatus, "failed");
+  assert.equal(failedSaved.attemptCount, 1);
+  assert.ok(failedSaved.nextRetryAt, "failed job MUST stay scheduled for durable automatic retry");
 });
 
-test("cakto-webhook-usd: classifies convites vs active, retries once within deadline, handles array data, partial errors, and idempotent resume", async () => {
+test("cakto-webhook-usd: enforces zero duplicate invites, handles array data, partial errors, fencing, and durable resume", async () => {
   const secret = "test-usd-secret-2";
   const nowSec = 1797980000;
+  const nowMs = nowSec * 1000;
   const signedReq = (payloadObj) => {
     const rawBody = JSON.stringify(payloadObj);
     const sig = `v1=${crypto.createHmac("sha256", secret).update(`${nowSec}.${rawBody}`).digest("hex")}`;
@@ -431,8 +479,25 @@ test("cakto-webhook-usd: classifies convites vs active, retries once within dead
   const areaFender = "a39c22c7-3a1d-48cb-a0b9-bea7ee0aec05";
   const areaSadowsky = "5ce9889d-2ef4-4256-b7fd-a0a371cef073";
 
-  // 1) Real enrollEmailInMemberArea returning convites=1 persistently -> invited_pending (never enrolled_v3)
-  clearDefaultAccessPlanCache();
+  const makeFreshClaim = async (_sql, rec) => ({
+    action: "fresh",
+    job: {
+      orderId: rec.orderId,
+      customerEmail: rec.customerEmail,
+      caktoProductId: rec.caktoProductId,
+      itemIds: rec.itemIds,
+      areasState: buildInitialAreasState(rec.areas, rec.nowIso),
+      prevStatus: "processing",
+      attemptCount: 0,
+      pollCount: 0,
+      maxAttempts: 8,
+      maxPolls: 12,
+      leaseToken: crypto.randomUUID()
+    }
+  });
+
+  // 1) Real importUsdMemberEmail returning convites=1 -> invited_pending with EXACTLY 1 POST per area (ZERO duplicate invites!)
+  clearUsdCaktoCaches();
   let importPosts = 0;
   const inviteOnlyFetch = async (url) => {
     if (String(url).endsWith("/access-plans/")) {
@@ -451,8 +516,7 @@ test("cakto-webhook-usd: classifies convites vs active, retries once within dead
     return new Response("unexpected", { status: 404 });
   };
 
-  let markedInvite = null;
-  let releasedInvite = null;
+  let savedInvite = null;
   const invRes = await processUsdWebhookRequest(
     signedReq({
       event: "purchase_approved",
@@ -461,73 +525,70 @@ test("cakto-webhook-usd: classifies convites vs active, retries once within dead
     {
       secret,
       nowSeconds: nowSec,
-      provisionRetryDelayMs: 5,
+      nowMs,
       getSql: () => ({}),
       ensureSchema: async () => {},
       findByOffer: async () => [],
-      claimOrder: async () => true,
+      claimJob: makeFreshClaim,
+      checkpointAreas: async () => ({ saved: true }),
       getAccessToken: async () => "tok-usd",
-      enroll: (tok, areaId, email) => enrollEmailInMemberArea(tok, areaId, email, inviteOnlyFetch),
-      markOrder: async (_sql, key, data) => { markedInvite = { key, data }; },
-      releaseOrder: async (_sql, key) => { releasedInvite = key; }
+      importEmail: (tok, areaId, email, t) => importUsdMemberEmail(tok, areaId, email, inviteOnlyFetch, {
+        timeoutMs: t,
+        baseUrl: "https://mock.local/public_api"
+      }),
+      checkEnrollment: async () => ({ found: false }),
+      checkInvitation: async () => ({ found: false }),
+      saveOutcome: async (_sql, out) => { savedInvite = out; return { saved: true }; },
+      mirrorLegacy: async () => {}
     }
   );
   assert.equal(invRes.status, 200);
   const invJson = await invRes.json();
-  assert.equal(importPosts, 4, "2 areas x (initial + 1 global retry)");
+  assert.equal(importPosts, 2, "must POST each area ONCE only (never send duplicate invite email)");
   assert.equal(invJson.status, "invited_pending");
   assert.equal(invJson.enrolledCount, 0);
   assert.equal(invJson.invitedCount, 2);
   assert.equal(invJson.errorCount, 0);
-  assert.equal(invJson.enrolled.length, 0);
-  assert.equal(markedInvite.data.enrollmentStatus.status, "invited_pending");
-  assert.equal(releasedInvite, null, "must keep claim so later resume knows invites were sent");
+  assert.ok(invJson.nextRetryAt, "must schedule read-only follow-up poll");
+  assert.ok(savedInvite.areasState.every((a) => a.inviteSent === true));
 
-  // 2) Parallel pass + 1 global retry promotes convite -> enrolled_v3, skipping already-active areas
-  const retryCounts = new Map();
+  // 2) Parallel enrollment for active buyer
   let inFlight = 0;
   let maxInFlight = 0;
-  let markedPromoted = null;
-  const promRes = await processUsdWebhookRequest(
+  let savedActive = null;
+  const parRes = await processUsdWebhookRequest(
     signedReq({
       event: "purchase_approved",
-      data: { id: "ord-prom-1", status: "paid", customer: { email: "prom@example.com" }, offer: { id: "off-p", name: bundleOffer } }
+      data: { id: "ord-par-1", status: "paid", customer: { email: "par@example.com" }, offer: { id: "off-p", name: bundleOffer } }
     }),
     {
       secret,
       nowSeconds: nowSec,
-      provisionRetryDelayMs: 5,
+      nowMs,
       getSql: () => ({}),
       ensureSchema: async () => {},
       findByOffer: async () => [],
-      claimOrder: async () => true,
+      claimJob: makeFreshClaim,
+      checkpointAreas: async () => ({ saved: true }),
       getAccessToken: async () => "tok-usd",
-      enroll: async (_tok, areaId) => {
+      importEmail: async (_tok, areaId) => {
         inFlight += 1;
         maxInFlight = Math.max(maxInFlight, inFlight);
-        const c = (retryCounts.get(areaId) || 0) + 1;
-        retryCounts.set(areaId, c);
-        await new Promise((r) => setTimeout(r, 10));
+        await new Promise((r) => setTimeout(r, 15));
         inFlight -= 1;
-        if (areaId === areaFender) {
-          return { alreadyExists: true, status: "active" };
-        }
-        return c === 1
-          ? { status: "completed", summary: { total: 1, criados: 0, convites: 1, ja_existe: 0, erros: 0 } }
+        return areaId === areaFender
+          ? { alreadyExists: true, status: "active" }
           : { status: "completed", summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 } };
       },
-      markOrder: async (_sql, key, data) => { markedPromoted = { key, data }; }
+      checkEnrollment: async () => ({ found: false }),
+      checkInvitation: async () => ({ found: false }),
+      saveOutcome: async (_sql, out) => { savedActive = out; return { saved: true }; },
+      mirrorLegacy: async () => {}
     }
   );
-  assert.equal(promRes.status, 200);
-  const promJson = await promRes.json();
+  assert.equal(parRes.status, 200);
   assert.ok(maxInFlight >= 2, `expected parallel enrollment, maxInFlight=${maxInFlight}`);
-  assert.equal(retryCounts.get(areaFender), 1);
-  assert.equal(retryCounts.get(areaSadowsky), 2);
-  assert.equal(promJson.status, "enrolled_v3");
-  assert.equal(promJson.enrolledCount, 2);
-  assert.equal(promJson.invitedCount, 0);
-  assert.equal(markedPromoted.data.enrollmentStatus.status, "enrolled_v3");
+  assert.equal(savedActive.overallStatus, "enrolled_v3");
 
   // 3) payload.data array with 2 orders processes BOTH; empty array returns skipped: empty_data
   const claimedBatch = [];
@@ -542,13 +603,18 @@ test("cakto-webhook-usd: classifies convites vs active, retries once within dead
     {
       secret,
       nowSeconds: nowSec,
+      nowMs,
       getSql: () => ({}),
       ensureSchema: async () => {},
       findByOffer: async () => [],
-      claimOrder: async (_sql, rec) => { claimedBatch.push(rec.orderId); return true; },
+      claimJob: async (_sql, rec) => { claimedBatch.push(rec.orderId); return makeFreshClaim(_sql, rec); },
+      checkpointAreas: async () => ({ saved: true }),
       getAccessToken: async () => "tok-usd",
-      enroll: async () => ({ status: "completed", summary: { total: 1, criados: 0, ja_existe: 1, erros: 0 } }),
-      markOrder: async () => {}
+      importEmail: async () => ({ status: "completed", summary: { total: 1, criados: 0, ja_existe: 1, erros: 0 } }),
+      checkEnrollment: async () => ({ found: false }),
+      checkInvitation: async () => ({ found: false }),
+      saveOutcome: async () => ({ saved: true }),
+      mirrorLegacy: async () => {}
     }
   );
   assert.equal(arrRes.status, 200);
@@ -565,9 +631,8 @@ test("cakto-webhook-usd: classifies convites vs active, retries once within dead
   assert.equal(emptyArrRes.status, 200);
   assert.equal((await emptyArrRes.json()).skipped, "empty_data");
 
-  // 4) Partial error keeps claim, persists partial_error, and returns 500
-  let partialReleased = null;
-  let partialMarked = null;
+  // 4) Partial error keeps durable job with backoff, skipping already-active area on resume
+  let partialSaved = null;
   const partialRes = await processUsdWebhookRequest(
     signedReq({
       event: "purchase_approved",
@@ -576,283 +641,136 @@ test("cakto-webhook-usd: classifies convites vs active, retries once within dead
     {
       secret,
       nowSeconds: nowSec,
+      nowMs,
       getSql: () => ({}),
       ensureSchema: async () => {},
       findByOffer: async () => [],
-      claimOrder: async () => true,
+      claimJob: makeFreshClaim,
+      checkpointAreas: async () => ({ saved: true }),
       getAccessToken: async () => "tok-usd",
-      enroll: async (_tok, areaId) => {
-        if (areaId === areaSadowsky) throw new Error("Cakto API 503");
+      importEmail: async (_tok, areaId) => {
+        if (areaId === areaSadowsky) throw Object.assign(new Error("Cakto API 503"), { status: 503 });
         return { status: "completed", summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 } };
       },
-      markOrder: async (_sql, key, data) => { partialMarked = { key, data }; },
-      releaseOrder: async (_sql, key) => { partialReleased = key; }
+      checkEnrollment: async () => ({ found: false }),
+      checkInvitation: async () => ({ found: false }),
+      saveOutcome: async (_sql, out) => { partialSaved = out; return { saved: true }; },
+      mirrorLegacy: async () => {}
     }
   );
   assert.equal(partialRes.status, 500);
-  assert.equal(partialReleased, null, "must NOT delete claim when area 1 already enrolled");
-  assert.equal(partialMarked.data.enrollmentStatus.status, "partial_error");
-  assert.equal(partialMarked.data.enrollmentStatus.enrolled.length, 1);
-  assert.equal(partialMarked.data.enrollmentStatus.errors.length, 1);
+  assert.equal(partialSaved.overallStatus, "partial_error");
+  assert.ok(partialSaved.nextRetryAt);
 
-  // 5) Resume via faithful Postgres UPDATE ... FROM (prev_status) ... RETURNING mock
-  const dbRows = new Map([
-    ["usd:ord-part-1", { order_id: "usd:ord-part-1", enrollment_status: partialMarked.data.enrollmentStatus, processed_at: Date.now() - 120_000 }],
-    ["usd:ord-done-1", { order_id: "usd:ord-done-1", enrollment_status: { status: "enrolled_v3", enrolled: [] }, processed_at: Date.now() }],
-    ["usd:ord-busy-1", { order_id: "usd:ord-busy-1", enrollment_status: { status: "processing" }, processed_at: Date.now() }],
-    ["usd:ord-null-stale", { order_id: "usd:ord-null-stale", enrollment_status: null, processed_at: Date.now() - 120_000 }],
-    ["usd:ord-null-fresh", { order_id: "usd:ord-null-fresh", enrollment_status: null, processed_at: Date.now() }],
-    ["usd:ord-inv-resume", { order_id: "usd:ord-inv-resume", enrollment_status: markedInvite.data.enrollmentStatus, processed_at: Date.now() - 120_000 }],
-    ["usd:ord-tok-fail", { order_id: "usd:ord-tok-fail", enrollment_status: markedInvite.data.enrollmentStatus, processed_at: Date.now() - 120_000 }],
-    ["usd:ord-stale-proc", { order_id: "usd:ord-stale-proc", enrollment_status: { status: "processing", enrolled: [{ irId: "fender-ultra-2", memberAreaId: areaFender, status: "enrolled_active" }] }, processed_at: Date.now() - 120_000 }],
-    ["usd:ord-failed-resume", { order_id: "usd:ord-failed-resume", enrollment_status: { status: "failed", enrolled: [], invited: [], errors: [{ irId: "fender-ultra-2", memberAreaId: areaFender, status: "error" }] }, processed_at: Date.now() - 120_000 }]
-  ]);
-  const makeResumeSql = () => async (strings, ...values) => {
-    const query = strings.join("?");
-    const key = values[0];
-    const row = dbRows.get(key);
-    if (!row) return [];
-    if (/UPDATE\s+cakto_webhook_orders/i.test(query)) {
-      const st = row.enrollment_status?.status;
-      const isNull = row.enrollment_status == null;
-      const stale = (isNull || st === "processing") && (Date.now() - row.processed_at > 60_000);
-      if (st === "invited_pending" || st === "partial_error" || st === "failed" || stale) {
-        const prevStatus = structuredClone(row.enrollment_status);
-        row.enrollment_status = { ...(prevStatus || {}), status: "processing" };
-        row.processed_at = Date.now();
-        // Faithful to RETURNING t.order_id, prev.prev_status
-        assert.match(query, /prev\.prev_status/);
-        assert.match(query, /FOR UPDATE/);
-        return [{ order_id: key, prev_status: prevStatus }];
-      }
-      return [];
-    }
-    if (/SELECT\s+order_id/i.test(query)) {
-      return [row];
-    }
-    return [];
-  };
-
-  const resumedAreas = [];
-  let resumedMarked = null;
+  const resumedCalls = [];
+  let resumedSaved = null;
   const resumeRes = await processUsdWebhookRequest(
     signedReq({
       event: "purchase_approved",
       data: { id: "ord-part-1", status: "paid", customer: { email: "part@example.com" }, offer: { id: "off-part", name: bundleOffer } }
     }),
     {
-      secret, nowSeconds: nowSec, getSql: makeResumeSql, ensureSchema: async () => {},
-      findByOffer: async () => [], claimOrder: async () => false, getAccessToken: async () => "tok-usd",
-      enroll: async (_tok, areaId) => {
-        resumedAreas.push(areaId);
+      secret,
+      nowSeconds: nowSec,
+      nowMs: nowMs + 180_000,
+      getSql: () => ({}),
+      ensureSchema: async () => {},
+      findByOffer: async () => [],
+      claimJob: async () => ({
+        action: "resume",
+        job: {
+          orderId: "usd:ord-part-1",
+          customerEmail: "part@example.com",
+          areasState: partialSaved.areasState,
+          prevStatus: "partial_error",
+          attemptCount: 1,
+          pollCount: 0,
+          maxAttempts: 8,
+          maxPolls: 12,
+          leaseToken: crypto.randomUUID()
+        }
+      }),
+      checkpointAreas: async () => ({ saved: true }),
+      getAccessToken: async () => "tok-usd",
+      importEmail: async (_t, areaId) => {
+        resumedCalls.push(areaId);
         return { status: "completed", summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 } };
       },
-      markOrder: async (_sql, key, data) => {
-        resumedMarked = { key, data };
-        dbRows.set(key, { order_id: key, enrollment_status: data.enrollmentStatus, processed_at: Date.now() });
-      }
+      checkEnrollment: async () => ({ found: false }),
+      checkInvitation: async () => ({ found: false }),
+      saveOutcome: async (_sql, out) => { resumedSaved = out; return { saved: true }; },
+      mirrorLegacy: async () => {}
     }
   );
   assert.equal(resumeRes.status, 200);
-  assert.deepEqual(resumedAreas, [areaSadowsky], "resume must skip already-active Fender area");
-  assert.equal(resumedMarked.data.enrollmentStatus.status, "enrolled_v3");
-  assert.equal(resumedMarked.data.enrollmentStatus.count, 2);
+  assert.deepEqual(resumedCalls, [areaSadowsky], "must skip already-active Fender area");
+  assert.equal(resumedSaved.overallStatus, "enrolled_v3");
 
-  // Resume when getToken fails MUST restore prev_status=invited_pending (never leave status="processing")
-  let tokFailMarked = null;
+  // 5) Token failure on invited_pending preserves invited_pending & schedules retry
+  let tokFailSaved = null;
   const tokFailRes = await processUsdWebhookRequest(
     signedReq({
       event: "purchase_approved",
-      data: { id: "ord-tok-fail", status: "paid", customer: { email: "tf@example.com" }, offer: { id: "off-tf", name: bundleOffer } }
+      data: { id: "ord-inv-1", status: "paid", customer: { email: "new@example.com" }, offer: { id: "off-i", name: bundleOffer } }
     }),
     {
-      secret, nowSeconds: nowSec, getSql: makeResumeSql, ensureSchema: async () => {},
-      findByOffer: async () => [], claimOrder: async () => false,
+      secret,
+      nowSeconds: nowSec,
+      nowMs,
+      getSql: () => ({}),
+      ensureSchema: async () => {},
+      findByOffer: async () => [],
+      claimJob: async () => ({
+        action: "resume",
+        job: {
+          orderId: "usd:ord-inv-1",
+          customerEmail: "new@example.com",
+          areasState: savedInvite.areasState,
+          prevStatus: "invited_pending",
+          attemptCount: 0,
+          pollCount: 0,
+          maxAttempts: 8,
+          maxPolls: 12,
+          leaseToken: crypto.randomUUID()
+        }
+      }),
       getAccessToken: async () => { throw new Error("oauth down"); },
-      markOrder: async (_sql, _k, data) => { tokFailMarked = data.enrollmentStatus; }
+      saveOutcome: async (_sql, out) => { tokFailSaved = out; return { saved: true }; },
+      mirrorLegacy: async () => {}
     }
   );
   assert.equal(tokFailRes.status, 500);
-  assert.equal(tokFailMarked.status, "invited_pending", "must restore pre-UPDATE invited_pending on token failure");
+  assert.equal(tokFailSaved.overallStatus, "invited_pending");
+  assert.ok(tokFailSaved.nextRetryAt);
 
-  // Resume getToken failure on stale NULL -> writes resumable status:"failed" (never {})
-  let nullTokFailMarked = null;
-  const nullTokFailRes = await processUsdWebhookRequest(
-    signedReq({
-      event: "purchase_approved",
-      data: { id: "ord-null-stale", status: "paid", customer: { email: "nt@example.com" }, offer: { id: "off-nt", name: bundleOffer } }
-    }),
-    {
-      secret, nowSeconds: nowSec,
-      getSql: () => async (strings) => {
-        const q = strings.join("?");
-        return /UPDATE\s+cakto_webhook_orders/i.test(q) ? [{ order_id: "usd:ord-null-stale", prev_status: null }] : [];
-      },
-      ensureSchema: async () => {}, findByOffer: async () => [], claimOrder: async () => false,
-      getAccessToken: async () => { throw new Error("oauth down"); },
-      markOrder: async (_sql, _k, data) => { nullTokFailMarked = data.enrollmentStatus; }
-    }
-  );
-  assert.equal(nullTokFailRes.status, 500);
-  assert.equal(nullTokFailMarked.status, "failed", "stale NULL token failure must write resumable failed status, never {}");
-
-  // Resume getToken failure on stale processing with enrolled=[areaFender] -> writes partial_error preserving enrolled
-  let procTokFailMarked = null;
-  const procTokFailRes = await processUsdWebhookRequest(
-    signedReq({
-      event: "purchase_approved",
-      data: { id: "ord-stale-proc", status: "paid", customer: { email: "pt@example.com" }, offer: { id: "off-pt", name: bundleOffer } }
-    }),
-    {
-      secret, nowSeconds: nowSec,
-      getSql: () => async (strings) => {
-        const q = strings.join("?");
-        return /UPDATE\s+cakto_webhook_orders/i.test(q)
-          ? [{ order_id: "usd:ord-stale-proc", prev_status: { status: "processing", enrolled: [{ irId: "fender-ultra-2", memberAreaId: areaFender, status: "enrolled_active" }] } }]
-          : [];
-      },
-      ensureSchema: async () => {}, findByOffer: async () => [], claimOrder: async () => false,
-      getAccessToken: async () => { throw new Error("oauth down"); },
-      markOrder: async (_sql, _k, data) => { procTokFailMarked = data.enrollmentStatus; }
-    }
-  );
-  assert.equal(procTokFailRes.status, 500);
-  assert.equal(procTokFailMarked.status, "partial_error", "stale processing token failure must write resumable partial_error, never null/[]");
-  assert.equal(procTokFailMarked.enrolled.length, 1);
-  assert.equal(procTokFailMarked.enrolled[0].memberAreaId, areaFender);
-
-  // Resume when all retries throw on invited_pending preserves invited_pending (never overwrites with failed)
-  let invThrowMarked = null;
-  const invThrowRes = await processUsdWebhookRequest(
-    signedReq({
-      event: "purchase_approved",
-      data: { id: "ord-inv-resume", status: "paid", customer: { email: "ir@example.com" }, offer: { id: "off-ir", name: bundleOffer } }
-    }),
-    {
-      secret, nowSeconds: nowSec, getSql: makeResumeSql, ensureSchema: async () => {},
-      findByOffer: async () => [], claimOrder: async () => false, getAccessToken: async () => "tok-usd",
-      enroll: async () => { throw new Error("cakto 503"); },
-      markOrder: async (_sql, _k, data) => { invThrowMarked = data.enrollmentStatus; }
-    }
-  );
-  assert.equal(invThrowRes.status, 200);
-  assert.equal(invThrowMarked.status, "invited_pending");
-  assert.equal(invThrowMarked.invited.length, 2);
-  assert.ok(invThrowMarked.invited[0].retryError);
-
-  // Stale NULL & stale processing are resumable; recent NULL & processing return inProgress; enrolled_v3 returns duplicate
-  const nullStaleRes = await processUsdWebhookRequest(
-    signedReq({
-      event: "purchase_approved",
-      data: { id: "ord-null-stale", status: "paid", customer: { email: "ns@example.com" }, offer: { id: "off-ns", name: bundleOffer } }
-    }),
-    {
-      secret, nowSeconds: nowSec, getSql: makeResumeSql, ensureSchema: async () => {},
-      findByOffer: async () => [], claimOrder: async () => false, getAccessToken: async () => "tok-usd",
-      enroll: async () => ({ status: "completed", summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 } }),
-      markOrder: async () => {}
-    }
-  );
-  assert.equal(nullStaleRes.status, 200);
-  assert.equal((await nullStaleRes.json()).status, "enrolled_v3");
-
-  const staleProcAreas = [];
-  const staleProcRes = await processUsdWebhookRequest(
-    signedReq({
-      event: "purchase_approved",
-      data: { id: "ord-stale-proc", status: "paid", customer: { email: "sp@example.com" }, offer: { id: "off-sp", name: bundleOffer } }
-    }),
-    {
-      secret, nowSeconds: nowSec, getSql: makeResumeSql, ensureSchema: async () => {},
-      findByOffer: async () => [], claimOrder: async () => false, getAccessToken: async () => "tok-usd",
-      enroll: async (_t, areaId) => {
-        staleProcAreas.push(areaId);
-        return { status: "completed", summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 } };
-      },
-      markOrder: async () => {}
-    }
-  );
-  assert.equal(staleProcRes.status, 200);
-  assert.deepEqual(staleProcAreas, [areaSadowsky]);
-
-  const failedResumeRes = await processUsdWebhookRequest(
-    signedReq({
-      event: "purchase_approved",
-      data: { id: "ord-failed-resume", status: "paid", customer: { email: "fr@example.com" }, offer: { id: "off-fr", name: bundleOffer } }
-    }),
-    {
-      secret, nowSeconds: nowSec, getSql: makeResumeSql, ensureSchema: async () => {},
-      findByOffer: async () => [], claimOrder: async () => false, getAccessToken: async () => "tok-usd",
-      enroll: async () => ({ status: "completed", summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 } }),
-      markOrder: async () => {}
-    }
-  );
-  assert.equal(failedResumeRes.status, 200);
-  assert.equal((await failedResumeRes.json()).status, "enrolled_v3");
-
+  // 6) duplicate, in_progress, and terminal skip enrollment completely
   let extraCalls = 0;
-  for (const [id, expectedKey] of [["ord-done-1", "duplicate"], ["ord-busy-1", "inProgress"], ["ord-null-fresh", "inProgress"]]) {
+  for (const [claimRes, expectedKey] of [
+    [{ action: "duplicate", status: "enrolled_v3" }, "duplicate"],
+    [{ action: "in_progress", status: "processing" }, "inProgress"],
+    [{ action: "terminal", status: "exhausted" }, "terminal"]
+  ]) {
     const r = await processUsdWebhookRequest(
       signedReq({
         event: "purchase_approved",
-        data: { id, status: "paid", customer: { email: "x@example.com" }, offer: { id: "off-x", name: bundleOffer } }
+        data: { id: "ord-skip", status: "paid", customer: { email: "x@example.com" }, offer: { id: "off-x", name: bundleOffer } }
       }),
       {
-        secret, nowSeconds: nowSec, getSql: makeResumeSql, ensureSchema: async () => {},
-        findByOffer: async () => [], claimOrder: async () => false,
-        enroll: async () => { extraCalls += 1; }
+        secret,
+        nowSeconds: nowSec,
+        getSql: () => ({}),
+        ensureSchema: async () => {},
+        findByOffer: async () => [],
+        claimJob: async () => claimRes,
+        importEmail: async () => { extraCalls += 1; }
       }
     );
-    assert.equal((await r.json())[expectedKey], true, `expected ${expectedKey} for ${id}`);
+    assert.equal(r.status, 200);
+    assert.equal((await r.json())[expectedKey], true);
   }
   assert.equal(extraCalls, 0);
 
-  // 6) undefined / unrecognized / erros>0 / failed-with-criados treated as error; missing-status entry ignored in resume
-  for (const badReturn of [
-    undefined,
-    {},
-    { status: "completed", summary: { total: 1, criados: 0, convites: 0, ja_existe: 0, erros: 0 } },
-    { status: "completed", summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 1 } },
-    { status: "failed", summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 } }
-  ]) {
-    let relKey = null;
-    const r = await processUsdWebhookRequest(
-      signedReq({
-        event: "purchase_approved",
-        data: { id: "ord-bad-ret", status: "paid", customer: { email: "u@example.com" }, offer: { id: "off-u", name: bundleOffer } }
-      }),
-      {
-        secret, nowSeconds: nowSec, getSql: () => ({}), ensureSchema: async () => {},
-        findByOffer: async () => [], claimOrder: async () => true, getAccessToken: async () => "tok-usd",
-        enroll: async () => badReturn,
-        releaseOrder: async (_sql, key) => { relKey = key; }
-      }
-    );
-    assert.equal(r.status, 500);
-    assert.equal(relKey, "usd:ord-bad-ret");
-  }
-
-  // ja_existe=1 + convites=1 counts as enrolled_active without retry
-  let jaExCalls = 0;
-  const jaExRes = await processUsdWebhookRequest(
-    signedReq({
-      event: "purchase_approved",
-      data: { id: "ord-jaex", status: "paid", customer: { email: "j@example.com" }, offer: { id: "off-j", name: bundleOffer } }
-    }),
-    {
-      secret, nowSeconds: nowSec, provisionRetryDelayMs: 5, getSql: () => ({}), ensureSchema: async () => {},
-      findByOffer: async () => [], claimOrder: async () => true, getAccessToken: async () => "tok-usd",
-      enroll: async () => {
-        jaExCalls += 1;
-        return { status: "completed", summary: { total: 1, criados: 0, convites: 1, ja_existe: 1, erros: 0 } };
-      },
-      markOrder: async () => {}
-    }
-  );
-  assert.equal(jaExRes.status, 200);
-  assert.equal(jaExCalls, 2);
-
-  // 7) areas.length === 0 skips without claiming enrolled_v3; findByOffer failure falls back to offerName
+  // 7) areas.length === 0 skips without claiming; findByOffer failure falls back to offerName
   let bogusClaimed = false;
   const bogusRes = await processUsdWebhookRequest(
     signedReq({
@@ -860,9 +778,12 @@ test("cakto-webhook-usd: classifies convites vs active, retries once within dead
       data: { id: "ord-bogus", status: "paid", customer: { email: "b@example.com" }, offer: { id: "off-b", name: "Unrelated Product" } }
     }),
     {
-      secret, nowSeconds: nowSec, getSql: () => ({}), ensureSchema: async () => {},
+      secret,
+      nowSeconds: nowSec,
+      getSql: () => ({}),
+      ensureSchema: async () => {},
       findByOffer: async () => ["not-in-usd-catalog"],
-      claimOrder: async () => { bogusClaimed = true; return true; }
+      claimJob: async () => { bogusClaimed = true; return { action: "duplicate" }; }
     }
   );
   assert.equal(bogusRes.status, 200);
@@ -875,17 +796,26 @@ test("cakto-webhook-usd: classifies convites vs active, retries once within dead
       data: { id: "ord-fb", status: "paid", customer: { email: "fb@example.com" }, offer: { id: "off-fb", name: bundleOffer } }
     }),
     {
-      secret, nowSeconds: nowSec, getSql: () => ({}), ensureSchema: async () => {},
+      secret,
+      nowSeconds: nowSec,
+      nowMs,
+      getSql: () => ({}),
+      ensureSchema: async () => {},
       findByOffer: async () => { throw new Error("read timeout"); },
-      claimOrder: async () => true, getAccessToken: async () => "tok-usd",
-      enroll: async () => ({ status: "completed", summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 } }),
-      markOrder: async () => {}
+      claimJob: makeFreshClaim,
+      checkpointAreas: async () => ({ saved: true }),
+      getAccessToken: async () => "tok-usd",
+      importEmail: async () => ({ status: "completed", summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 } }),
+      checkEnrollment: async () => ({ found: false }),
+      checkInvitation: async () => ({ found: false }),
+      saveOutcome: async () => ({ saved: true }),
+      mirrorLegacy: async () => {}
     }
   );
   assert.equal(fallbackRes.status, 200);
   assert.equal((await fallbackRes.json()).enrolledCount, 2);
 
-  // 8) Batch deduplicates same orderId and isolates partial failure (1 OK + 1 error -> 500)
+  // 8) Batch deduplicates same orderId and isolates partial failure without leaking secrets
   const batchSeen = [];
   const dupBatchRes = await processUsdWebhookRequest(
     signedReq({
@@ -897,16 +827,23 @@ test("cakto-webhook-usd: classifies convites vs active, retries once within dead
       ]
     }),
     {
-      secret, nowSeconds: nowSec, getSql: () => ({}), ensureSchema: async () => {},
+      secret,
+      nowSeconds: nowSec,
+      nowMs,
+      getSql: () => ({}),
+      ensureSchema: async () => {},
       findByOffer: async () => [],
-      claimOrder: async (_s, rec) => { batchSeen.push(rec.orderId); return true; },
+      claimJob: async (_s, rec) => { batchSeen.push(rec.orderId); return makeFreshClaim(_s, rec); },
+      checkpointAreas: async () => ({ saved: true }),
       getAccessToken: async () => "tok-usd",
-      enroll: async (_t, _a, email) => {
+      importEmail: async (_t, _a, email) => {
         if (email === "b@example.com") throw new Error("secret internal detail");
         return { status: "completed", summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 } };
       },
-      markOrder: async () => {},
-      releaseOrder: async () => {}
+      checkEnrollment: async () => ({ found: false }),
+      checkInvitation: async () => ({ found: false }),
+      saveOutcome: async () => ({ saved: true }),
+      mirrorLegacy: async () => {}
     }
   );
   assert.equal(dupBatchRes.status, 500);
@@ -916,30 +853,43 @@ test("cakto-webhook-usd: classifies convites vs active, retries once within dead
   assert.equal(dupBatchJson.orders[2].status, "failed");
   assert.equal(JSON.stringify(dupBatchJson).includes("secret internal detail"), false);
 
-  // 9) Deadline guard skips retry when remainingMs <= 1500ms (tested at 1200ms)
-  let dlCalls = 0;
-  const dlStart = Date.now();
-  const dlRes = await processUsdWebhookRequest(
-    signedReq({
-      event: "purchase_approved",
-      data: { id: "ord-dl-1", status: "paid", customer: { email: "dl@example.com" }, offer: { id: "off-dl", name: bundleOffer } }
-    }),
-    {
-      secret, nowSeconds: nowSec, requestDeadlineMs: 1200, provisionRetryDelayMs: 5000,
-      getSql: () => ({}), ensureSchema: async () => {}, findByOffer: async () => [],
-      claimOrder: async () => true, getAccessToken: async () => "tok-usd",
-      enroll: async () => {
-        dlCalls += 1;
-        return { status: "completed", summary: { total: 1, criados: 0, convites: 1, ja_existe: 0, erros: 0 } };
-      },
-      markOrder: async () => {}
-    }
-  );
-  assert.equal(dlRes.status, 200);
-  assert.equal(dlCalls, 2, "must skip retry when remainingMs <= MIN_RETRY_CALL_BUDGET_MS");
-  assert.ok(Date.now() - dlStart < 500, "must not sleep past requestDeadlineMs");
+  // 9) Bad Cakto responses keep durable failed job for automatic retry (never swallowed as enrolled_v3)
+  for (const badReturn of [
+    undefined,
+    {},
+    { status: "completed", summary: { total: 1, criados: 0, convites: 0, ja_existe: 0, erros: 0 } },
+    { status: "completed", summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 1 } },
+    { status: "failed", summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 } }
+  ]) {
+    let savedBad = null;
+    const r = await processUsdWebhookRequest(
+      signedReq({
+        event: "purchase_approved",
+        data: { id: "ord-bad-ret", status: "paid", customer: { email: "u@example.com" }, offer: { id: "off-u", name: bundleOffer } }
+      }),
+      {
+        secret,
+        nowSeconds: nowSec,
+        nowMs,
+        getSql: () => ({}),
+        ensureSchema: async () => {},
+        findByOffer: async () => [],
+        claimJob: makeFreshClaim,
+        checkpointAreas: async () => ({ saved: true }),
+        getAccessToken: async () => "tok-usd",
+        importEmail: async () => badReturn,
+        checkEnrollment: async () => ({ found: false }),
+        checkInvitation: async () => ({ found: false }),
+        saveOutcome: async (_s, out) => { savedBad = out; return { saved: true }; },
+        mirrorLegacy: async () => {}
+      }
+    );
+    assert.equal(r.status, 500);
+    assert.equal(savedBad.overallStatus, "failed");
+    assert.ok(savedBad.nextRetryAt);
+  }
 
-  // 10) Non-paid skipped; getSql/ensureSchema/claimOrder errors return controlled JSON 500
+  // 10) Non-paid skipped; getSql/claimJob errors return controlled JSON 500
   const unpaidRes = await processUsdWebhookRequest(
     signedReq({
       event: "purchase_approved",
@@ -966,9 +916,12 @@ test("cakto-webhook-usd: classifies convites vs active, retries once within dead
       data: { id: "ord-claimerr-1", status: "paid", customer: { email: "c@example.com" }, offer: { id: "off-c", name: bundleOffer } }
     }),
     {
-      secret, nowSeconds: nowSec, getSql: () => ({}), ensureSchema: async () => {},
+      secret,
+      nowSeconds: nowSec,
+      getSql: () => ({}),
+      ensureSchema: async () => {},
       findByOffer: async () => [],
-      claimOrder: async () => { throw new Error("pg transient failure"); }
+      claimJob: async () => { throw new Error("pg transient failure"); }
     }
   );
   assert.equal(claimErrRes.status, 500);
