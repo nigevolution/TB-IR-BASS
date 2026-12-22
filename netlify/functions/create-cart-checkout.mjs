@@ -11,6 +11,10 @@ import {
   getCaktoAccessToken,
   syncProductToWebhook
 } from './lib/cakto-client.mjs';
+import {
+  DEFAULT_CHECKOUT_RL_WINDOW_SECONDS,
+  evaluateCheckoutRateLimit
+} from './lib/rate-limit.mjs';
 
 const syncedWebhookProducts = new Set();
 
@@ -110,6 +114,17 @@ export async function createCartCheckoutHandler(req, deps = {}) {
       total: quote.finalTotal,
       checkoutUrl: appendTrackingParams(cached.checkout_url, body?.tracking)
     }, 200);
+  }
+
+  const rlResult = await evaluateCheckoutRateLimit(req, sql, 'checkout-brl', deps.checkRateLimit);
+  if (!rlResult.allowed) {
+    return new Response(JSON.stringify({ error: 'Muitas tentativas de checkout. Tente novamente em alguns minutos.' }), {
+      status: 429,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Retry-After': String(rlResult.retryAfterSeconds || DEFAULT_CHECKOUT_RL_WINDOW_SECONDS)
+      }
+    });
   }
 
   const token = await getToken();

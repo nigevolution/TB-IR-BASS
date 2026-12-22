@@ -83,6 +83,13 @@ export async function ensureCartSchema(sql) {
       CREATE INDEX IF NOT EXISTS idx_cakto_buyer_directory_last8
       ON cakto_buyer_directory (phone_last8)
     `;
+    await sql`
+      CREATE TABLE IF NOT EXISTS checkout_rate_limits (
+        bucket_key TEXT PRIMARY KEY,
+        window_start TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        request_count INTEGER NOT NULL DEFAULT 1
+      )
+    `;
   };
   if (sql === cachedSql) {
     schemaReadyPromise = run().catch((err) => {
