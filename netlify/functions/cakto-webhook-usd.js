@@ -28,11 +28,13 @@ import {
 import {
   buildTokenFailureOutcome,
   executeDeliveryJob,
-  sanitizeErrorCode
+  sanitizeErrorCode,
+  summarizeAreasState
 } from './lib/usd-delivery-engine.mjs';
 
 const DEFAULT_REQUEST_DEADLINE_MS = 6500;
 const DEFAULT_WEBHOOK_HTTP_TIMEOUT_MS = 3500;
+const MIN_PROCESS_BUDGET_MS = 500;
 
 function json(payload, status = 200) {
   return new Response(JSON.stringify(payload), {
@@ -51,6 +53,8 @@ async function resolveAreasForOrder(data, ctx) {
   const offerId = String(data?.offer?.id || '').trim();
   const offerName = String(data?.offer?.name || data?.product?.name || '').trim();
   let irIds = [];
+  let lookupError = false;
+  let lookupErrorCode = null;
 
   if (offerId) {
     try {
@@ -59,7 +63,9 @@ async function resolveAreasForOrder(data, ctx) {
         irIds = cachedItems;
       }
     } catch (err) {
-      console.error('[cakto-webhook-usd] findByOffer failed:', safeDbErrorTag(err));
+      lookupError = true;
+      lookupErrorCode = safeDbErrorTag(err);
+      console.error('[cakto-webhook-usd] findByOffer failed:', lookupErrorCode);
     }
   }
 
@@ -70,9 +76,12 @@ async function resolveAreasForOrder(data, ctx) {
     if (fallbackAreas.length > 0) {
       irIds = fallbackIrIds;
       areas = fallbackAreas;
+      if (lookupError) {
+        console.warn('[cakto-webhook-usd] findByOffer fallback_used:', lookupErrorCode);
+      }
     }
   }
-  return { irIds, areas };
+  return { irIds, areas, lookupError, lookupErrorCode };
 }
 
 function buildOrderHttpResponse(orderId, execOutcome) {
@@ -126,7 +135,11 @@ async function persistAndMirrorOutcome(ctx, { orderId, email, productId, irIds, 
   return saveRes;
 }
 
-async function processSingleOrderEntry(data, ctx) {
+/**
+ * Phase 1: validates and durably persists an order into usd_delivery_jobs
+ * without deadline short-circuiting or heavy external Cakto HTTP calls.
+ */
+async function ingestWebhookOrderEntry(data, ctx, seenIds) {
   const orderId = String(data?.id || '').trim();
   const email = String(data?.customer?.email || '').trim().toLowerCase();
   const rawStatus = data?.status !== undefined && data?.status !== null
@@ -134,18 +147,29 @@ async function processSingleOrderEntry(data, ctx) {
     : '';
 
   if (rawStatus && rawStatus !== 'paid') {
-    return { httpStatus: 200, body: { ok: true, skipped: 'order_not_paid', orderId } };
+    return { done: true, outcome: { httpStatus: 200, body: { ok: true, skipped: 'order_not_paid', orderId } } };
   }
   if (!orderId || !email) {
-    return { httpStatus: 200, body: { ok: true, skipped: 'missing_order_or_email' } };
+    return { done: true, outcome: { httpStatus: 200, body: { ok: true, skipped: 'missing_order_or_email' } } };
   }
+  if (seenIds.has(orderId)) {
+    return { done: true, outcome: { httpStatus: 200, body: { ok: true, duplicateInBatch: true, orderId } } };
+  }
+  seenIds.add(orderId);
 
-  const { irIds, areas } = await resolveAreasForOrder(data, ctx);
-  if (irIds.length === 0) {
-    return { httpStatus: 200, body: { ok: true, skipped: 'no_matching_usd_bundle_items', orderId } };
-  }
+  const { irIds, areas, lookupError, lookupErrorCode } = await resolveAreasForOrder(data, ctx);
   if (areas.length === 0) {
-    return { httpStatus: 200, body: { ok: true, skipped: 'no_matching_usd_member_areas', orderId } };
+    if (lookupError) {
+      return {
+        done: true,
+        outcome: {
+          httpStatus: 500,
+          body: { ok: false, error: 'Offer lookup failed', errorCode: lookupErrorCode, orderId, errorCount: 1 }
+        }
+      };
+    }
+    const reason = irIds.length === 0 ? 'no_matching_usd_bundle_items' : 'no_matching_usd_member_areas';
+    return { done: true, outcome: { httpStatus: 200, body: { ok: true, skipped: reason, orderId } } };
   }
 
   const claimKey = `usd:${orderId}`;
@@ -162,30 +186,96 @@ async function processSingleOrderEntry(data, ctx) {
       nowIso: new Date(ctx.nowMs).toISOString()
     });
   } catch (err) {
-    console.error('[cakto-webhook-usd] claim failed:', safeDbErrorTag(err));
-    return { httpStatus: 500, body: { error: 'Order claim failed', orderId } };
+    const errorCode = safeDbErrorTag(err);
+    console.error('[cakto-webhook-usd] claim failed:', errorCode);
+    return {
+      done: true,
+      outcome: { httpStatus: 500, body: { ok: false, error: 'Order claim failed', errorCode, orderId, errorCount: 1 } }
+    };
   }
 
   if (claim.action === 'duplicate') {
-    return { httpStatus: 200, body: { ok: true, duplicate: true, orderId } };
+    return { done: true, outcome: { httpStatus: 200, body: { ok: true, duplicate: true, orderId } } };
   }
   if (claim.action === 'terminal') {
-    return { httpStatus: 200, body: { ok: true, terminal: true, status: claim.status, orderId } };
+    return { done: true, outcome: { httpStatus: 200, body: { ok: true, terminal: true, status: claim.status, orderId } } };
   }
   if (claim.action === 'in_progress') {
-    return { httpStatus: 200, body: { ok: true, inProgress: true, orderId } };
+    return { done: true, outcome: { httpStatus: 200, body: { ok: true, inProgress: true, orderId } } };
   }
 
-  const job = claim.job;
+  return {
+    done: false,
+    item: { orderId, claimKey, email, productId, irIds, job: claim.job }
+  };
+}
+
+async function deferClaimedWebhookJob(ctx, item, reason = 'deferred_webhook_deadline') {
+  const { orderId, claimKey, email, productId, irIds, job } = item;
+  const areasState = job.areasState || [];
+  const resumableStatus = ['pending_retry', 'invited_pending', 'partial_error', 'failed'].includes(job.prevStatus)
+    ? job.prevStatus
+    : 'pending_retry';
+  const nextRetryAt = new Date(ctx.nowMs).toISOString();
+  const outcome = {
+    areasState,
+    overallStatus: resumableStatus,
+    attemptCount: Number(job.attemptCount || 0),
+    pollCount: Number(job.pollCount || 0),
+    nextRetryAt,
+    lastError: reason,
+    summary: summarizeAreasState(areasState)
+  };
+
+  let saveRes;
+  try {
+    saveRes = await persistAndMirrorOutcome(ctx, { orderId: claimKey, email, productId, irIds, job, outcome });
+  } catch (err) {
+    const errorCode = safeDbErrorTag(err);
+    console.error('[cakto-webhook-usd] defer failed:', claimKey, errorCode);
+    return {
+      httpStatus: 500,
+      body: {
+        ok: false,
+        error: 'Order defer failed',
+        errorCode,
+        persisted: true,
+        status: resumableStatus,
+        orderId,
+        errorCount: 1
+      }
+    };
+  }
+  if (!saveRes?.saved) {
+    return { httpStatus: 200, body: { ok: true, inProgress: true, fencedOut: true, orderId } };
+  }
+  return {
+    httpStatus: 202,
+    body: {
+      ok: true,
+      queued: true,
+      status: resumableStatus,
+      orderId,
+      nextRetryAt
+    }
+  };
+}
+
+/**
+ * Phase 2: executes an already-claimed durable job within the remaining request budget.
+ */
+async function executeClaimedWebhookJob(ctx, item) {
+  const { orderId, claimKey, email, productId, irIds, job } = item;
+  if ((ctx.deadlineAt - Date.now()) < MIN_PROCESS_BUDGET_MS) {
+    return deferClaimedWebhookJob(ctx, item, 'deferred_webhook_deadline');
+  }
+
   const remainingForToken = ctx.deadlineAt - Date.now() - 250;
-  let token;
   if (remainingForToken < 250) {
-    const tokenTimeoutOutcome = buildTokenFailureOutcome(job, 'deadline_before_token', ctx.nowMs);
-    await persistAndMirrorOutcome(ctx, { orderId: claimKey, email, productId, irIds, job, outcome: tokenTimeoutOutcome })
-      .catch((err) => console.error('[cakto-webhook-usd] save deadline fail:', claimKey, safeDbErrorTag(err)));
-    return { httpStatus: 500, body: { error: 'Enrollment deferred', status: tokenTimeoutOutcome.overallStatus, orderId, errorCount: 1 } };
+    return deferClaimedWebhookJob(ctx, item, 'deferred_webhook_deadline');
   }
 
+  let token;
   try {
     token = await ctx.getToken(Math.min(ctx.httpTimeoutMs, remainingForToken));
   } catch (err) {
@@ -220,7 +310,7 @@ async function processSingleOrderEntry(data, ctx) {
     });
   } catch (err) {
     console.error('[cakto-webhook-usd] execute failed:', orderId, safeDbErrorTag(err));
-    return { httpStatus: 500, body: { error: 'Enrollment failed', orderId } };
+    return { httpStatus: 500, body: { error: 'Enrollment failed', orderId, errorCount: 1 } };
   }
 
   if (execOutcome.fencedOut) {
@@ -239,7 +329,7 @@ async function processSingleOrderEntry(data, ctx) {
     });
   } catch (err) {
     console.error('[cakto-webhook-usd] saveOutcome failed:', claimKey, safeDbErrorTag(err));
-    return { httpStatus: 500, body: { error: 'Enrollment persistence failed', orderId } };
+    return { httpStatus: 500, body: { error: 'Enrollment persistence failed', orderId, errorCount: 1 } };
   }
 
   if (!saveRes?.saved) {
@@ -316,43 +406,64 @@ export async function processUsdWebhookRequest(req, deps = {}) {
     }))
   };
 
-  if (entries.length === 1) {
-    const single = await processSingleOrderEntry(entries[0], ctx);
-    return json(single.body, single.httpStatus);
+  // Phase 1: durably ingest ALL valid entries before any heavy Cakto processing.
+  const seenIds = new Set();
+  const outcomes = new Array(entries.length);
+  const pendingItems = [];
+  for (let i = 0; i < entries.length; i += 1) {
+    const entry = entries[i];
+    const id = String(entry?.id || '').trim();
+    try {
+      const ingested = await ingestWebhookOrderEntry(entry, ctx, seenIds);
+      if (ingested.done) {
+        outcomes[i] = ingested.outcome;
+      } else {
+        pendingItems.push({ index: i, item: ingested.item });
+      }
+    } catch (err) {
+      const errorCode = safeDbErrorTag(err);
+      console.error('[cakto-webhook-usd] batch ingest failed:', id, errorCode);
+      outcomes[i] = {
+        httpStatus: 500,
+        body: { ok: false, error: 'Order ingestion failed', errorCode, orderId: id || null, errorCount: 1 }
+      };
+    }
   }
 
-  const seenIds = new Set();
-  const outcomes = [];
-  for (const entry of entries) {
-    const id = String(entry?.id || '').trim();
-    if (id) {
-      if (seenIds.has(id)) {
-        outcomes.push({ httpStatus: 200, body: { ok: true, duplicateInBatch: true, orderId: id } });
-        continue;
-      }
-      seenIds.add(id);
-    }
-    if (outcomes.length > 0 && (deadlineAt - Date.now()) < 500) {
-      outcomes.push({
-        httpStatus: 500,
-        body: { ok: false, error: 'Deadline exceeded before processing order', orderId: id || null, errorCount: 1 }
+  // Phase 2: execute claimed jobs while budget permits; defer remaining jobs durably in parallel.
+  for (let p = 0; p < pendingItems.length; p += 1) {
+    if ((deadlineAt - Date.now()) < MIN_PROCESS_BUDGET_MS) {
+      const remaining = pendingItems.slice(p);
+      const deferredOutcomes = await Promise.all(
+        remaining.map(({ item }) => deferClaimedWebhookJob(ctx, item, 'deferred_webhook_deadline'))
+      );
+      remaining.forEach(({ index }, idx) => {
+        outcomes[index] = deferredOutcomes[idx];
       });
-      continue;
+      break;
     }
+    const { index, item } = pendingItems[p];
     try {
-      outcomes.push(await processSingleOrderEntry(entry, ctx));
+      outcomes[index] = await executeClaimedWebhookJob(ctx, item);
     } catch (err) {
-      console.error('[cakto-webhook-usd] batch item failed:', id, safeDbErrorTag(err));
-      outcomes.push({
+      const errorCode = safeDbErrorTag(err);
+      console.error('[cakto-webhook-usd] batch execute failed:', item.orderId, errorCode);
+      outcomes[index] = {
         httpStatus: 500,
-        body: { ok: false, error: 'Order processing failed', orderId: id || null, errorCount: 1 }
-      });
+        body: { ok: false, error: 'Order processing failed', errorCode, orderId: item.orderId, errorCount: 1 }
+      };
     }
+  }
+
+  if (entries.length === 1) {
+    return json(outcomes[0].body, outcomes[0].httpStatus);
   }
 
   const hasFailure = outcomes.some((o) => o.httpStatus >= 500);
+  const hasQueued = outcomes.some((o) => o.httpStatus === 202);
   const enrolledCount = outcomes.reduce((acc, o) => acc + Number(o.body?.enrolledCount || 0), 0);
   const invitedCount = outcomes.reduce((acc, o) => acc + Number(o.body?.invitedCount || 0), 0);
+  const queuedCount = outcomes.reduce((acc, o) => acc + (o.body?.queued ? 1 : 0), 0);
   const errorCount = outcomes.reduce((acc, o) => acc + Number(o.body?.errorCount || 0), 0);
 
   return json({
@@ -360,9 +471,10 @@ export async function processUsdWebhookRequest(req, deps = {}) {
     batch: true,
     enrolledCount,
     invitedCount,
+    queuedCount,
     errorCount,
     orders: outcomes.map((o) => o.body)
-  }, hasFailure ? 500 : 200);
+  }, hasFailure ? 500 : (hasQueued ? 202 : 200));
 }
 
 export default async function handler(req) {

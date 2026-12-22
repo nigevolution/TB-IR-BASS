@@ -587,3 +587,225 @@ test("reconcile-usd-deliveries: isolates job errors (M2), refreshes token on 401
   const whBody = await whRes.text();
   assert.equal(whBody.includes("buyer@secret.com"), false);
 });
+
+test("cakto-webhook-usd batch ingestion: durably claims ALL valid orders before heavy work, handles expired deadline, slow first order, mixed batch, lookup/defer failures", async () => {
+  const secret = "batch-ingest-secret";
+  const nowSec = 1797980000;
+  const nowMs = nowSec * 1000;
+  const bundleOffer = "Custom Bundle TB-BASS IR USD (2 IRs - 10% OFF): Fender Ultra 2 + Sadowsky Metroline Jazz";
+  const signedBatch = (items) => {
+    const rawBody = JSON.stringify({ event: "purchase_approved", data: items });
+    const sig = `v1=${crypto.createHmac("sha256", secret).update(`${nowSec}.${rawBody}`).digest("hex")}`;
+    return new Request("https://tbbassir.com.br/.netlify/functions/cakto-webhook-usd", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-cakto-timestamp": String(nowSec), "x-cakto-signature": sig },
+      body: rawBody
+    });
+  };
+  const makeJob = (rec, prevStatus = "processing") => ({
+    orderId: rec.orderId,
+    customerEmail: rec.customerEmail,
+    caktoProductId: rec.caktoProductId,
+    itemIds: rec.itemIds,
+    areasState: buildInitialAreasState(rec.areas, rec.nowIso),
+    prevStatus,
+    attemptCount: 0,
+    pollCount: 0,
+    maxAttempts: 8,
+    maxPolls: 12,
+    leaseToken: crypto.randomUUID()
+  });
+
+  // 1) Exact Elbs repro: [a (duplicate), b (fresh)], requestDeadlineMs=100 -> b MUST be claimed & deferred as pending_retry
+  const reproClaimed = [];
+  const reproSaved = [];
+  let reproImports = 0;
+  const reproRes = await processUsdWebhookRequest(
+    signedBatch([
+      { id: "a", status: "paid", customer: { email: "a@example.com" }, offer: { id: "off-a", name: bundleOffer } },
+      { id: "b", status: "paid", customer: { email: "b@example.com" }, offer: { id: "off-b", name: bundleOffer } }
+    ]),
+    {
+      secret,
+      nowSeconds: nowSec,
+      nowMs,
+      requestDeadlineMs: 100,
+      getSql: () => ({}),
+      ensureSchema: async () => {},
+      findByOffer: async () => [],
+      claimJob: async (_sql, rec) => {
+        reproClaimed.push(rec.orderId);
+        return rec.orderId === "usd:a"
+          ? { action: "duplicate", status: "enrolled_v3" }
+          : { action: "fresh", job: makeJob(rec) };
+      },
+      checkpointAreas: async () => ({ saved: true }),
+      getAccessToken: async () => "tok",
+      importEmail: async () => { reproImports += 1; return { status: "completed", summary: { criados: 1, convites: 0, ja_existe: 0, erros: 0 } }; },
+      checkEnrollment: async () => ({ found: false }),
+      checkInvitation: async () => ({ found: false }),
+      saveOutcome: async (_sql, out) => { reproSaved.push(out); return { saved: true, fencedOut: false }; },
+      mirrorLegacy: async () => {}
+    }
+  );
+  assert.deepEqual(reproClaimed, ["usd:a", "usd:b"], "MUST durably ingest order b even when deadline is already < 500ms");
+  assert.equal(reproImports, 0, "must not start heavy Cakto HTTP call past deadline");
+  assert.equal(reproRes.status, 202);
+  const reproJson = await reproRes.json();
+  assert.equal(reproJson.ok, true);
+  assert.equal(reproJson.queuedCount, 1);
+  assert.equal(reproJson.errorCount, 0);
+  assert.equal(reproSaved.length, 1);
+  assert.equal(reproSaved[0].orderId, "usd:b");
+  assert.equal(reproSaved[0].overallStatus, "pending_retry");
+  assert.equal(reproSaved[0].attemptCount, 0);
+  assert.equal(reproSaved[0].lastError, "deferred_webhook_deadline");
+
+  // 2) Slow first order: Phase 1 claims b BEFORE a runs importEmail; b is durably deferred (never dropped!)
+  const timeline = [];
+  const slowSaved = [];
+  const slowRes = await processUsdWebhookRequest(
+    signedBatch([
+      { id: "slow-a", status: "paid", customer: { email: "sa@example.com" }, offer: { id: "off-sa", name: bundleOffer } },
+      { id: "wait-b", status: "paid", customer: { email: "sb@example.com" }, offer: { id: "off-sb", name: bundleOffer } }
+    ]),
+    {
+      secret,
+      nowSeconds: nowSec,
+      nowMs,
+      requestDeadlineMs: 1200,
+      getSql: () => ({}),
+      ensureSchema: async () => {},
+      findByOffer: async () => [],
+      claimJob: async (_sql, rec) => {
+        timeline.push(`claim:${rec.orderId}`);
+        return { action: "fresh", job: makeJob(rec) };
+      },
+      checkpointAreas: async () => ({ saved: true }),
+      getAccessToken: async () => "tok",
+      importEmail: async (_tok, _area, email) => {
+        timeline.push(`import:${email}`);
+        if (email === "sa@example.com") {
+          await new Promise((r) => setTimeout(r, 850));
+        }
+        return { status: "completed", summary: { criados: 1, convites: 0, ja_existe: 0, erros: 0 } };
+      },
+      checkEnrollment: async () => ({ found: false }),
+      checkInvitation: async () => ({ found: false }),
+      saveOutcome: async (_sql, out) => { slowSaved.push(out); return { saved: true, fencedOut: false }; },
+      mirrorLegacy: async () => {}
+    }
+  );
+  assert.equal(timeline[0], "claim:usd:slow-a");
+  assert.equal(timeline[1], "claim:usd:wait-b", "order b must be claimed BEFORE order a starts importEmail");
+  assert.ok(timeline.indexOf("claim:usd:wait-b") < timeline.indexOf("import:sa@example.com"));
+  assert.equal(slowRes.status, 202);
+  const waitBSaved = slowSaved.find((s) => s.orderId === "usd:wait-b");
+  assert.ok(waitBSaved);
+  assert.equal(waitBSaved.overallStatus, "pending_retry");
+
+  // 3) Mixed batch: unpaid, missing email, invalid offer, batch dup, claim failure on one, lookup failure on one, valid one
+  const mixedClaimed = [];
+  const mixedRes = await processUsdWebhookRequest(
+    signedBatch([
+      { id: "unpaid-1", status: "waiting_payment", customer: { email: "u@example.com" }, offer: { id: "o", name: bundleOffer } },
+      { id: "", status: "paid", customer: { email: "no-id@example.com" }, offer: { id: "o", name: bundleOffer } },
+      { id: "bad-offer", status: "paid", customer: { email: "bad@example.com" }, offer: { id: "off-unknown", name: "Totally Different Product" } },
+      { id: "lookup-err", status: "paid", customer: { email: "le@example.com" }, offer: { id: "off-db-err", name: "Unknown Name" } },
+      { id: "claim-err", status: "paid", customer: { email: "ce@example.com" }, offer: { id: "off-ce", name: bundleOffer } },
+      { id: "ok-x", status: "paid", customer: { email: "x@example.com" }, offer: { id: "off-x", name: bundleOffer } },
+      { id: "ok-x", status: "paid", customer: { email: "x@example.com" }, offer: { id: "off-x", name: bundleOffer } }
+    ]),
+    {
+      secret,
+      nowSeconds: nowSec,
+      nowMs,
+      getSql: () => ({}),
+      ensureSchema: async () => {},
+      findByOffer: async (_sql, offerId) => {
+        if (offerId === "off-db-err") throw Object.assign(new Error("params: le@example.com"), { code: "08006" });
+        return [];
+      },
+      claimJob: async (_sql, rec) => {
+        mixedClaimed.push(rec.orderId);
+        if (rec.orderId === "usd:claim-err") throw Object.assign(new Error("params: ce@example.com"), { code: "40001" });
+        return { action: "fresh", job: makeJob(rec) };
+      },
+      checkpointAreas: async () => ({ saved: true }),
+      getAccessToken: async () => "tok",
+      importEmail: async () => ({ status: "completed", summary: { criados: 1, convites: 0, ja_existe: 0, erros: 0 } }),
+      checkEnrollment: async () => ({ found: false }),
+      checkInvitation: async () => ({ found: false }),
+      saveOutcome: async () => ({ saved: true, fencedOut: false }),
+      mirrorLegacy: async () => {}
+    }
+  );
+  assert.equal(mixedRes.status, 500);
+  assert.deepEqual(mixedClaimed, ["usd:claim-err", "usd:ok-x"], "claim-err must NOT prevent ok-x from ingesting; invalid/unpaid/lookup-err never claimed");
+  const mixedText = await mixedRes.text();
+  assert.equal(mixedText.includes("le@example.com"), false);
+  assert.equal(mixedText.includes("ce@example.com"), false);
+  const mixedJson = JSON.parse(mixedText);
+  assert.equal(mixedJson.orders[0].skipped, "order_not_paid");
+  assert.equal(mixedJson.orders[1].skipped, "missing_order_or_email");
+  assert.equal(mixedJson.orders[2].skipped, "no_matching_usd_bundle_items");
+  assert.equal(mixedJson.orders[3].error, "Offer lookup failed");
+  assert.equal(mixedJson.orders[3].errorCode, "08006");
+  assert.equal(mixedJson.orders[4].error, "Order claim failed");
+  assert.equal(mixedJson.orders[4].errorCode, "40001");
+  assert.equal(mixedJson.orders[5].status, "enrolled_v3");
+  assert.equal(mixedJson.orders[6].duplicateInBatch, true);
+
+  // 4) Defer saveOutcome failure MUST return HTTP 500 (never 2xx when lease release fails!)
+  const deferFailRes = await processUsdWebhookRequest(
+    signedBatch([
+      { id: "df-a", status: "paid", customer: { email: "a@example.com" }, offer: { id: "off-a", name: bundleOffer } },
+      { id: "df-b", status: "paid", customer: { email: "b@example.com" }, offer: { id: "off-b", name: bundleOffer } }
+    ]),
+    {
+      secret,
+      nowSeconds: nowSec,
+      nowMs,
+      requestDeadlineMs: 100,
+      getSql: () => ({}),
+      ensureSchema: async () => {},
+      findByOffer: async () => [],
+      claimJob: async (_sql, rec) => ({ action: "fresh", job: makeJob(rec) }),
+      saveOutcome: async () => { throw Object.assign(new Error("db down"), { code: "08006" }); },
+      mirrorLegacy: async () => {}
+    }
+  );
+  assert.equal(deferFailRes.status, 500);
+  const deferFailJson = await deferFailRes.json();
+  assert.equal(deferFailJson.orders[0].persisted, true);
+  assert.equal(deferFailJson.orders[1].persisted, true);
+
+  // 5) Resumed invited_pending deferred by deadline preserves invited_pending (never downgrades to pending_retry)
+  const invDeferSaved = [];
+  const invDeferRes = await processUsdWebhookRequest(
+    signedBatch([
+      { id: "inv-def-1", status: "paid", customer: { email: "i@example.com" }, offer: { id: "off-i", name: bundleOffer } }
+    ]),
+    {
+      secret,
+      nowSeconds: nowSec,
+      nowMs,
+      requestDeadlineMs: 0,
+      getSql: () => ({}),
+      ensureSchema: async () => {},
+      findByOffer: async () => [],
+      claimJob: async (_sql, rec) => ({
+        action: "resume",
+        job: {
+          ...makeJob(rec, "invited_pending"),
+          areasState: makeJob(rec).areasState.map((a) => ({ ...a, status: "invited_pending", inviteSent: true }))
+        }
+      }),
+      saveOutcome: async (_sql, out) => { invDeferSaved.push(out); return { saved: true, fencedOut: false }; },
+      mirrorLegacy: async () => {}
+    }
+  );
+  assert.equal(invDeferRes.status, 202);
+  assert.equal(invDeferSaved[0].overallStatus, "invited_pending");
+  assert.equal(invDeferSaved[0].attemptCount, 0);
+});
