@@ -249,7 +249,7 @@ const LOCALES = {
     title: "Bass Impulse Responses (24-bit WAV, AM4Data & NAM) | TB-BASS IR",
     desc: "Studio-grade bass IRs for M-VAVE Tank-B, Cuvave Cube Baby Bass, Mooer, Ampero, Boss, Zoom B6, and DAW plugins. Pay securely in USD via Card, PayPal, or Apple Pay.",
     canonical: "https://tbbassir.com.br/en/",
-    topStrip: "<strong>GLOBAL EDITION • USD CHECKOUT</strong> <span>Instant 24-bit WAV delivery via Card, PayPal &amp; Apple Pay</span>",
+    topStrip: "<strong>GLOBAL EDITION • USD CHECKOUT</strong> <span>2 IRs = 10% · 3 IRs = 20% · 4+ IRs = 30% OFF your total • Card, PayPal &amp; Apple Pay</span>",
     navAria: "Primary navigation",
     navHome: "Home",
     navReviews: "Reviews",
@@ -261,12 +261,13 @@ const LOCALES = {
     menuAria: "Open menu",
     kitTag: "CUSTOM BUNDLE • AUTOMATIC SAVINGS",
     kitHeadline: "Build your custom bundle: up to 30% OFF",
-    kitSubcopy: "No fixed combos: pick any 2 IRs (10% OFF), 3 IRs (20% OFF), or 4+ IRs (30% OFF) automatically in your USD cart.",
+    kitSubcopy: "No fixed combos: pick 2 IRs (10% OFF), 3 IRs (20% OFF), or 4+ IRs (30% OFF your total) automatically in your USD cart.",
     kitTiers: [
       { tier: 2, count: "2 IRs", state: "Automatic", pct: "10% OFF", title: "Stage Duo", desc: "Switch between two classic bass voices on the same pedal." },
       { tier: 3, count: "3 IRs", state: "Automatic", pct: "20% OFF", title: "Versatile Set", desc: "Cover vintage, modern, and slap tones with progressive savings." },
-      { tier: 4, count: "4+ IRs", state: "Best Value", pct: "30% OFF", title: "Pro Bundle", desc: "Unlock the maximum 30% OFF and pay the fixed processor fee only once." }
+      { tier: 4, count: "4+ IRs", state: "Best Value", pct: "30% OFF", title: "Pro Bundle", desc: "Unlock 30% OFF your total starting at 4 IRs and pay the fixed processor fee only once." }
     ],
+    kitMeterFallback: "Your bundle: 0 of 4 IRs • Choose 2 IRs for 10% OFF, 3 IRs for 20% OFF, or 4+ IRs for 30% OFF your total.",
     kitQuickFill: "⚡ Try 4 best sellers (see 30% OFF)",
     kitCta: "Pick my IRs below ↓",
     kitPayNote: "Pay in USD via international Card, PayPal, or Apple Pay. Instant 24-bit WAV download; AM4Data & NAM unlock after 7 days in Cakto.",
@@ -287,7 +288,7 @@ const LOCALES = {
       "Instant .WAV 24-bit download; AM4Data & NAM unlock after 7 days in Cakto"
     ],
     ctaPrimary: "Browse Bass Tones",
-    ctaSecondary: "Watch Comparison",
+    ctaSecondary: '<span aria-hidden="true">▶</span> Hear the tone demos',
     socialProof: "<strong>Verified bassists</strong> • Real feedback & screenshots from active players →",
     stageRank: "⚡ STUDIO SIGNAL → PEDALBOARD",
     stageName: "BASS + PEDALBOARD",
@@ -297,7 +298,41 @@ const LOCALES = {
       "Card, PayPal & Apple Pay",
       "Post-sale WhatsApp support"
     ],
-    devicesTitle: "COMPATIBLE WITH ALL IR-CAPABLE BASS PEDALBOARDS & PLUGINS",
+    devicesTitle: "COMPATIBILITY BY FORMAT AND RELEASE TIMING",
+    compatCards: [
+      {
+        cls: "is-wav",
+        title: "WAV IR (.wav 24-bit)",
+        badgeCls: "is-now",
+        badge: "⚡ Immediate release",
+        desc: "Universal 24-bit file (44.1 / 48 kHz) for IR-capable hardware and <strong>M-EFCS</strong> (Bluetooth) / <strong>CubeSuite</strong> (USB) apps on compatible M-VAVE / Cuvave units.",
+        pills: [
+          "M-VAVE Tank-B", "M-VAVE Mk300", "M-VAVE Mk20", "Cuvave Baby Bass",
+          "Mooer GE150 / GE200 / GE250 / GE300", "Hotone Ampero", "HeadRush Prime",
+          "Line 6 Helix / HX Stomp", "Valeton GP-200", "Boss GT-1000 / GT-1000CORE / GX-100",
+          "Zoom B6", "IR Loader Plugins (VST/AU/DAW)"
+        ],
+        note: "Mooer GE and Boss GT: valid on IR-capable models only. Check your unit's manual."
+      },
+      {
+        cls: "is-am4",
+        title: "AM4Data (ready preset)",
+        badgeCls: "is-7d",
+        badge: "🔒 After 7 days",
+        desc: "Ready-to-load preset unlocked in your Members Area after 7 days, imported via <strong>M-EFCS</strong> (mobile) or <strong>CubeSuite</strong> (PC/Mac).",
+        pills: ["Exclusive to M-VAVE Tank-B"],
+        note: "Exclusive to M-VAVE Tank-B. Not compatible with Cuvave, Mk300, Mk20, or other multi-FX units."
+      },
+      {
+        cls: "is-nam",
+        title: "NAM (Neural Amp Modeler)",
+        badgeCls: "is-7d",
+        badge: "🔒 After 7 days",
+        desc: "Neural capture <strong>.nam</strong> file unlocked in your Members Area after 7 days for desktop DAWs or officially compatible hardware hosts.",
+        pills: ["Neural Amp Modeler Plugin (DAW)", "Hardware with official .nam support"],
+        note: "Not loaded by Tank-B M-EFCS / CubeSuite apps. Confirm .nam support on your device."
+      }
+    ],
     reviewsKicker: "Real feedback",
     reviewsTitle: "Players who tested it heard the difference.",
     reviewsIntro: "Verified community feedback from active bassists using TB-BASS IR live and in the studio.",
@@ -331,6 +366,8 @@ const LOCALES = {
       { id: "fender-1978", title: "Fender 1978 IR", tag: "Warm vintage lows &amp; classic sparkle" }
     ],
     demoGo: "View card →",
+    demoCompareLabel: "Also hear all 20 tones (10s each) on the same groove",
+    demoAllModalBtn: "Compare all 20 tones on the same groove",
     demoAllBtn: "See all 20 bass tones",
     navKicker: "FIND IT FASTER",
     navTitle: "What bass tone character are you looking for?",
@@ -353,7 +390,12 @@ const LOCALES = {
       },
       {
         q: "Which pedalboards and plugins are supported?",
-        a: "Any unit with an IR Loader: M-VAVE Tank-B, MK300, MK20, Cuvave Cube Baby Bass, Mooer GE150 / GE200 / GE250 / GE300, Hotone Ampero, HeadRush, Line 6 Helix / HX Stomp, Valeton GP-200, Boss GT-1000 / GX-100, Zoom B6, and VST/AU DAW plugins."
+        a: "WAV IR (.wav 24-bit 44.1 / 48 kHz, immediate release): IR-capable units including M-VAVE Tank-B, Mk300, Mk20, Cuvave Baby Bass, Mooer GE150 / GE200 / GE250 / GE300 (IR models), Hotone Ampero, HeadRush Prime, Line 6 Helix / HX Stomp, Valeton GP-200, Boss GT-1000 / GT-1000CORE / GX-100 (IR models), Zoom B6, and VST/AU IR Loader plugins. AM4Data (after 7 days): exclusive to M-VAVE Tank-B via M-EFCS or CubeSuite. NAM (after 7 days): free Neural Amp Modeler plugin (DAW) and hardware with official .nam support.",
+        items: [
+          "<strong>WAV IR (.wav 24-bit 44.1 / 48 kHz — immediate release):</strong> IR-capable units including M-VAVE Tank-B, Mk300, Mk20, Cuvave Baby Bass, Mooer GE150 / GE200 / GE250 / GE300 (IR models), Hotone Ampero, HeadRush Prime, Line 6 Helix / HX Stomp, Valeton GP-200, Boss GT-1000 / GT-1000CORE / GX-100 (IR models), Zoom B6, and VST/AU IR Loader plugins.",
+          "<strong>AM4Data (ready preset — after 7 days):</strong> exclusive to <strong>M-VAVE Tank-B</strong>, imported via M-EFCS or CubeSuite.",
+          "<strong>NAM (Neural Amp Modeler .nam — after 7 days):</strong> free Neural Amp Modeler plugin (DAW/desktop) and hardware with official .nam support."
+        ]
       },
       {
         q: "How is my order delivered?",
@@ -368,6 +410,18 @@ const LOCALES = {
         a: "Yes — reach us directly on Official WhatsApp if you need help importing the files or balancing the tone for your specific bass and strings."
       }
     ],
+    supportKicker: "Post-purchase support & guarantee",
+    supportTitle: "Direct Official WhatsApp support until your tone dials in.",
+    supportLead: "Purchased through official TB-BASS IR channels? You get hands-on technical guidance to load and dial in the files on your rig, backed by our 7-day refund guarantee.",
+    supportCards: [
+      { title: "How we help", body: "Step-by-step loading help (M-EFCS, CubeSuite, or IR Loader), Members Area access questions, and basic EQ guidance to match your bass." },
+      { title: "Response & guarantee", body: "Official WhatsApp reply within <strong>24 business hours</strong>. <strong>7-day full refund guarantee</strong> with zero fees under our <a href=\"/politica-de-devolucao/\" style=\"color:#86efac;text-decoration:underline;\">Refund Policy</a>." },
+      { title: "Good to know", body: "For the closest match to the demo recordings, <strong>fresh or lightly used strings</strong> are recommended. Support and updates cover official-channel orders only." }
+    ],
+    supportWaAnchor: "Go to Official WhatsApp ↓",
+    supportPolicyBtn: "View 7-day Refund Policy",
+    footerPromoNote: "USD automatic bundle discount: 2 IRs = 10% OFF · 3 IRs = 20% OFF · 4+ IRs = 30% OFF your total.",
+    footerBundleLink: "Build Your Bundle (4+ IRs = 30% OFF)",
     footerDesc: "Digital bass Impulse Responses (24-bit WAV) delivered instantly by email; AM4Data (Tank-B) and NAM captures unlock after 7 days in the Cakto Members Area.",
     footerNav: "Navigation",
     footerCatalog: "Tone Catalog",
@@ -403,7 +457,7 @@ const LOCALES = {
     title: "Impulse Responses para Bajo (WAV 24-bit, AM4Data y NAM) | TB-BASS IR",
     desc: "IRs de estudio para bajo compatibles con M-VAVE Tank-B, Cuvave Cube Baby Bass, Mooer, Ampero, Boss, Zoom B6 y plugins. Pago seguro en USD con Tarjeta, PayPal y Apple Pay.",
     canonical: "https://tbbassir.com.br/es/",
-    topStrip: "<strong>EDICIÓN INTERNACIONAL • PAGO EN USD</strong> <span>Entrega inmediata en WAV 24-bit vía Tarjeta, PayPal y Apple Pay</span>",
+    topStrip: "<strong>EDICIÓN INTERNACIONAL • PAGO EN USD</strong> <span>2 IRs = 10% · 3 IRs = 20% · 4+ IRs = 30% OFF en el total • Tarjeta, PayPal y Apple Pay</span>",
     navAria: "Navegación principal",
     navHome: "Inicio",
     navReviews: "Reseñas",
@@ -415,12 +469,13 @@ const LOCALES = {
     menuAria: "Abrir menú",
     kitTag: "PACK PERSONALIZADO • DESCUENTO AUTOMÁTICO",
     kitHeadline: "Arma tu pack libre: hasta 30% OFF",
-    kitSubcopy: "Sin combos cerrados: elige 2 IRs (10% OFF), 3 IRs (20% OFF) o 4+ IRs (30% OFF) automáticamente en tu carrito en USD.",
+    kitSubcopy: "Sin combos cerrados: elige 2 IRs (10% OFF), 3 IRs (20% OFF) o 4+ IRs (30% de descuento en el total) automáticamente en tu carrito en USD.",
     kitTiers: [
       { tier: 2, count: "2 IRs", state: "Automático", pct: "10% OFF", title: "Dúo de Escenario", desc: "Alterna entre dos bajos clásicos en la misma pedalera." },
       { tier: 3, count: "3 IRs", state: "Automático", pct: "20% OFF", title: "Set Versátil", desc: "Cubre vintage, moderno y slap con ahorro progresivo." },
-      { tier: 4, count: "4+ IRs", state: "Mejor Valor", pct: "30% OFF", title: "Pack Pro", desc: "Libera el máximo 30% OFF y paga la tarifa fija de pasarela una sola vez." }
+      { tier: 4, count: "4+ IRs", state: "Mejor Valor", pct: "30% OFF", title: "Pack Pro", desc: "Desde 4 IRs obtienes 30% de descuento en el total y pagas la tarifa fija de pasarela una sola vez." }
     ],
+    kitMeterFallback: "Tu pack: 0 de 4 IRs • Elige 2 IRs y obtén 10%, 3 IRs y obtén 20%, o 4+ IRs y obtén 30% de descuento en el total.",
     kitQuickFill: "⚡ Probar 4 más vendidos (ver 30% OFF)",
     kitCta: "Elegir mis IRs abajo ↓",
     kitPayNote: "Pago en USD vía Tarjeta internacional, PayPal o Apple Pay. Entrega inmediata WAV 24-bit; AM4Data y NAM en 7 días en Cakto.",
@@ -441,7 +496,7 @@ const LOCALES = {
       "Descarga inmediata de .WAV 24-bit; AM4Data y NAM se liberan a los 7 días en Cakto"
     ],
     ctaPrimary: "Explorar Timbres",
-    ctaSecondary: "Ver Comparativa",
+    ctaSecondary: '<span aria-hidden="true">▶</span> Escuchar los timbres',
     socialProof: "<strong>Bajistas verificados</strong> • Reseñas y capturas reales de clientes activos →",
     stageRank: "⚡ SEÑAL DE ESTUDIO → PEDALERA",
     stageName: "BAJO + PEDALERA",
@@ -451,7 +506,41 @@ const LOCALES = {
       "Tarjeta, PayPal y Apple Pay",
       "Soporte por WhatsApp"
     ],
-    devicesTitle: "COMPATIBLE CON TODAS LAS PEDALERAS Y PLUGINS CON SOPORTE PARA IR",
+    devicesTitle: "COMPATIBILIDAD SEPARADA POR FORMATO Y PLAZO DE LIBERACIÓN",
+    compatCards: [
+      {
+        cls: "is-wav",
+        title: "WAV IR (.wav 24-bit)",
+        badgeCls: "is-now",
+        badge: "⚡ Liberación inmediata",
+        desc: "Archivo universal de 24-bit (44.1 / 48 kHz) para equipos con IR Loader y apps <strong>M-EFCS</strong> (Bluetooth) / <strong>CubeSuite</strong> (USB) en la línea M-VAVE / Cuvave compatible.",
+        pills: [
+          "M-VAVE Tank-B", "M-VAVE Mk300", "M-VAVE Mk20", "Cuvave Baby Bass",
+          "Mooer GE150 / GE200 / GE250 / GE300", "Hotone Ampero", "HeadRush Prime",
+          "Line 6 Helix / HX Stomp", "Valeton GP-200", "Boss GT-1000 / GT-1000CORE / GX-100",
+          "Zoom B6", "Plugins IR Loader (VST/AU/DAW)"
+        ],
+        note: "Mooer GE y Boss GT: válido en modelos con soporte IR. Verifica el manual de tu equipo."
+      },
+      {
+        cls: "is-am4",
+        title: "AM4Data (preset listo)",
+        badgeCls: "is-7d",
+        badge: "🔒 A los 7 días",
+        desc: "Preset listo liberado en tu Área de Miembros a los 7 días, cargado vía <strong>M-EFCS</strong> (móvil) o <strong>CubeSuite</strong> (PC/Mac).",
+        pills: ["Exclusivo M-VAVE Tank-B"],
+        note: "Exclusivo para M-VAVE Tank-B. No compatible con Cuvave, Mk300, Mk20 u otras pedaleras."
+      },
+      {
+        cls: "is-nam",
+        title: "NAM (Neural Amp Modeler)",
+        badgeCls: "is-7d",
+        badge: "🔒 A los 7 días",
+        desc: "Captura neural <strong>.nam</strong> liberada en tu Área de Miembros a los 7 días para DAW o equipos con soporte oficial.",
+        pills: ["Plugin Neural Amp Modeler (DAW)", "Equipos con soporte oficial a .nam"],
+        note: "No se carga mediante las apps M-EFCS / CubeSuite de la Tank-B. Verifica si tu equipo acepta .nam."
+      }
+    ],
     reviewsKicker: "Reseñas reales",
     reviewsTitle: "Quienes lo probaron notaron la diferencia.",
     reviewsIntro: "Opiniones reales de bajistas que ya usan TB-BASS IR en vivo y en estudio.",
@@ -485,6 +574,8 @@ const LOCALES = {
       { id: "fender-1978", title: "Fender 1978 IR", tag: "Graves vintage cálidos y brillo clásico" }
     ],
     demoGo: "Ver ficha →",
+    demoCompareLabel: "Escucha también los 20 timbres (10s) en el mismo groove",
+    demoAllModalBtn: "Comparar los 20 timbres en el mismo groove",
     demoAllBtn: "Ver los 20 timbres",
     navKicker: "ENCUÉNTRALO MÁS RÁPIDO",
     navTitle: "¿Qué carácter de bajo estás buscando?",
@@ -507,7 +598,12 @@ const LOCALES = {
       },
       {
         q: "¿Con qué pedaleras y plugins funciona?",
-        a: "Con cualquier equipo que admita archivos IR: M-VAVE Tank-B, MK300, MK20, Cuvave Cube Baby Bass, Mooer GE150 / GE200 / GE250 / GE300, Hotone Ampero, HeadRush, Line 6 Helix / HX Stomp, Valeton GP-200, Boss GT-1000 / GX-100, Zoom B6 y plugins VST/AU."
+        a: "WAV IR (.wav 24-bit 44.1 / 48 kHz, liberación inmediata): equipos con IR Loader como M-VAVE Tank-B, Mk300, Mk20, Cuvave Baby Bass, Mooer GE150 / GE200 / GE250 / GE300 (modelos con IR), Hotone Ampero, HeadRush Prime, Line 6 Helix / HX Stomp, Valeton GP-200, Boss GT-1000 / GT-1000CORE / GX-100 (modelos con IR), Zoom B6 y plugins IR Loader VST/AU. AM4Data (a los 7 días): exclusivo para M-VAVE Tank-B vía M-EFCS o CubeSuite. NAM (a los 7 días): plugin gratuito Neural Amp Modeler (DAW) y equipos con soporte oficial a .nam.",
+        items: [
+          "<strong>WAV IR (.wav 24-bit 44.1 / 48 kHz — liberación inmediata):</strong> equipos con IR Loader como M-VAVE Tank-B, Mk300, Mk20, Cuvave Baby Bass, Mooer GE150 / GE200 / GE250 / GE300 (modelos con IR), Hotone Ampero, HeadRush Prime, Line 6 Helix / HX Stomp, Valeton GP-200, Boss GT-1000 / GT-1000CORE / GX-100 (modelos con IR), Zoom B6 y plugins IR Loader VST/AU.",
+          "<strong>AM4Data (preset listo — a los 7 días):</strong> exclusivo para <strong>M-VAVE Tank-B</strong>, importado vía M-EFCS o CubeSuite.",
+          "<strong>NAM (Neural Amp Modeler .nam — a los 7 días):</strong> plugin gratuito Neural Amp Modeler (DAW/ordenador) y equipos con soporte oficial a archivos .nam."
+        ]
       },
       {
         q: "¿Cómo recibo los archivos?",
@@ -522,6 +618,18 @@ const LOCALES = {
         a: "Sí — contáctanos directo por WhatsApp Oficial si necesitas ayuda para importar los archivos o ajustar el timbre a tu bajo y cuerdas."
       }
     ],
+    supportKicker: "Soporte posventa y garantía",
+    supportTitle: "Atención directa por WhatsApp Oficial hasta lograr tu timbre.",
+    supportLead: "¿Compraste en los canales oficiales TB-BASS IR? Cuentas con orientación técnica para cargar y ajustar los archivos en tu equipo, además de nuestra garantía de reembolso de 7 días.",
+    supportCards: [
+      { title: "En qué ayudamos", body: "Guía paso a paso de carga (M-EFCS, CubeSuite o IR Loader), acceso al Área de Miembros y ajustes básicos para adaptar el timbre a tu bajo." },
+      { title: "Plazo y garantía", body: "Respuesta por WhatsApp Oficial en hasta <strong>24 horas hábiles</strong>. Garantía de <strong>reembolso total de 7 días</strong> sin comisiones según nuestra <a href=\"/politica-de-devolucao/\" style=\"color:#86efac;text-decoration:underline;\">Política de Reembolso</a>." },
+      { title: "Condiciones importantes", body: "Para mayor fidelidad frente a la demo, recomendamos <strong>cuerdas nuevas o seminuevas</strong>. Soporte y actualizaciones aplican solo a compras en canales oficiales." }
+    ],
+    supportWaAnchor: "Ir a WhatsApp Oficial ↓",
+    supportPolicyBtn: "Ver Política de Reembolso (7 días)",
+    footerPromoNote: "Descuento automático en USD: 2 IRs = 10% OFF · 3 IRs = 20% OFF · 4+ IRs = 30% de descuento en el total.",
+    footerBundleLink: "Arma tu Pack (4+ IRs = 30% OFF)",
     footerDesc: "Impulse Responses digitales (WAV 24-bit) con entrega inmediata por correo; presets AM4Data (Tank-B) y modelos NAM liberados a los 7 días en el Área de Miembros de Cakto.",
     footerNav: "Navegación",
     footerCatalog: "Catálogo de Timbres",
@@ -557,7 +665,7 @@ const LOCALES = {
     title: "Impulse Responses para Baixo (WAV 24-bit, AM4Data e NAM) | TB-BASS IR",
     desc: "IRs de estúdio para baixo compatíveis com M-VAVE Tank-B, Cuvave Cube Baby Bass, Mooer, Ampero, Boss, Zoom B6 e plugins. Pagamento seguro em USD com Cartão, PayPal e Apple Pay (convertido para EUR no checkout).",
     canonical: "https://tbbassir.com.br/pt-pt/",
-    topStrip: "<strong>EDIÇÃO PORTUGAL • PAGAMENTO EM USD</strong> <span>Entrega imediata em WAV 24-bit via Cartão, PayPal e Apple Pay</span>",
+    topStrip: "<strong>EDIÇÃO PORTUGAL • PAGAMENTO EM USD</strong> <span>2 IRs = 10% · 3 IRs = 20% · 4+ IRs = 30% OFF no total • Cartão, PayPal e Apple Pay</span>",
     navAria: "Navegação principal",
     navHome: "Início",
     navReviews: "Opiniões",
@@ -569,12 +677,13 @@ const LOCALES = {
     menuAria: "Abrir menu",
     kitTag: "PACK PERSONALIZADO • DESCONTO AUTOMÁTICO",
     kitHeadline: "Constrói o teu pack livre: até 30% OFF",
-    kitSubcopy: "Sem combos fechados: escolhe 2 IRs (10% OFF), 3 IRs (20% OFF) ou 4+ IRs (30% OFF) automaticamente no teu carrinho em USD.",
+    kitSubcopy: "Sem combos fechados: escolhe 2 IRs (10% OFF), 3 IRs (20% OFF) ou 4+ IRs (30% de desconto no total) automaticamente no teu carrinho em USD.",
     kitTiers: [
       { tier: 2, count: "2 IRs", state: "Automático", pct: "10% OFF", title: "Duo de Palco", desc: "Alterna entre dois baixos clássicos na mesma pedaleira." },
       { tier: 3, count: "3 IRs", state: "Automático", pct: "20% OFF", title: "Set Versátil", desc: "Cobre vintage, moderno e slap com poupança progressiva." },
-      { tier: 4, count: "4+ IRs", state: "Melhor Valor", pct: "30% OFF", title: "Pack Pro", desc: "Desbloqueia o máximo 30% OFF e paga a taxa fixa da plataforma uma só vez." }
+      { tier: 4, count: "4+ IRs", state: "Melhor Valor", pct: "30% OFF", title: "Pack Pro", desc: "A partir de 4 IRs ganhas 30% de desconto no total e pagas a taxa fixa da plataforma uma só vez." }
     ],
+    kitMeterFallback: "O teu pack: 0 de 4 IRs • Escolhe 2 IRs e ganha 10%, 3 IRs e ganha 20%, ou 4+ IRs e ganha 30% de desconto no total.",
     kitQuickFill: "⚡ Testar 4 mais vendidos (ver 30% OFF)",
     kitCta: "Escolher os meus IRs abaixo ↓",
     kitPayNote: "Pagamento em USD via Cartão internacional, PayPal ou Apple Pay — o checkout da Cakto converte automaticamente para EUR em Portugal. WAV 24-bit imediato; AM4Data e NAM em 7 dias.",
@@ -595,7 +704,7 @@ const LOCALES = {
       "Transferência imediata de .WAV 24-bit; AM4Data e NAM desbloqueiam em 7 dias na Cakto"
     ],
     ctaPrimary: "Explorar Timbres",
-    ctaSecondary: "Ver Comparação",
+    ctaSecondary: '<span aria-hidden="true">▶</span> Ouvir os timbres',
     socialProof: "<strong>Baixistas verificados</strong> • Opiniões e capturas reais de clientes ativos →",
     stageRank: "⚡ SINAL DE ESTÚDIO → PEDALEIRA",
     stageName: "BAIXO + PEDALEIRA",
@@ -605,7 +714,41 @@ const LOCALES = {
       "Cartão, PayPal e Apple Pay",
       "Apoio por WhatsApp"
     ],
-    devicesTitle: "COMPATÍVEL COM TODAS AS PEDALEIRAS E PLUGINS COM SUPORTE PARA IR",
+    devicesTitle: "COMPATIBILIDADE SEPARADA POR FORMATO E PRAZO DE LIBERTAÇÃO",
+    compatCards: [
+      {
+        cls: "is-wav",
+        title: "WAV IR (.wav 24-bit)",
+        badgeCls: "is-now",
+        badge: "⚡ Libertação imediata",
+        desc: "Ficheiro universal de 24-bit (44.1 / 48 kHz) para equipamentos com IR Loader e apps <strong>M-EFCS</strong> (Bluetooth) / <strong>CubeSuite</strong> (USB) na linha M-VAVE / Cuvave compatível.",
+        pills: [
+          "M-VAVE Tank-B", "M-VAVE Mk300", "M-VAVE Mk20", "Cuvave Baby Bass",
+          "Mooer GE150 / GE200 / GE250 / GE300", "Hotone Ampero", "HeadRush Prime",
+          "Line 6 Helix / HX Stomp", "Valeton GP-200", "Boss GT-1000 / GT-1000CORE / GX-100",
+          "Zoom B6", "Plugins IR Loader (VST/AU/DAW)"
+        ],
+        note: "Mooer GE e Boss GT: válido nos modelos com suporte a IR. Confirma no manual do teu equipamento."
+      },
+      {
+        cls: "is-am4",
+        title: "AM4Data (preset pronto)",
+        badgeCls: "is-7d",
+        badge: "🔒 Após 7 dias",
+        desc: "Preset pronto libertado na tua Área de Membros após 7 dias, carregado via <strong>M-EFCS</strong> (telemóvel) ou <strong>CubeSuite</strong> (PC/Mac).",
+        pills: ["Exclusivo M-VAVE Tank-B"],
+        note: "Exclusivo para M-VAVE Tank-B. Não compatível com Cuvave, Mk300, Mk20 ou outras pedaleiras."
+      },
+      {
+        cls: "is-nam",
+        title: "NAM (Neural Amp Modeler)",
+        badgeCls: "is-7d",
+        badge: "🔒 Após 7 dias",
+        desc: "Captura neural <strong>.nam</strong> libertada na tua Área de Membros após 7 dias para computador ou equipamentos com suporte oficial.",
+        pills: ["Plugin Neural Amp Modeler (DAW)", "Equipamentos com suporte oficial a .nam"],
+        note: "Não carregado pelas apps M-EFCS / CubeSuite da Tank-B. Confirma se o teu equipamento aceita .nam."
+      }
+    ],
     reviewsKicker: "Opiniões reais",
     reviewsTitle: "Quem testou notou logo a diferença.",
     reviewsIntro: "Feedback real de baixistas que já usam TB-BASS IR ao vivo e em estúdio.",
@@ -639,6 +782,8 @@ const LOCALES = {
       { id: "fender-1978", title: "Fender 1978 IR", tag: "Graves vintage quentes e brilho clássico" }
     ],
     demoGo: "Ver ficha →",
+    demoCompareLabel: "Ouve também os 20 timbres (10s) no mesmo groove",
+    demoAllModalBtn: "Comparar os 20 timbres no mesmo groove",
     demoAllBtn: "Ver os 20 timbres",
     navKicker: "ENCONTRA MAIS RÁPIDO",
     navTitle: "Que carácter de baixo procuras?",
@@ -661,7 +806,12 @@ const LOCALES = {
       },
       {
         q: "Com que pedaleiras e plugins funciona?",
-        a: "Com qualquer equipamento que suporte IR: M-VAVE Tank-B, MK300, MK20, Cuvave Cube Baby Bass, Mooer GE150 / GE200 / GE250 / GE300, Hotone Ampero, HeadRush, Line 6 Helix / HX Stomp, Valeton GP-200, Boss GT-1000 / GX-100, Zoom B6 e plugins VST/AU."
+        a: "WAV IR (.wav 24-bit 44.1 / 48 kHz, libertação imediata): equipamentos com IR Loader como M-VAVE Tank-B, Mk300, Mk20, Cuvave Baby Bass, Mooer GE150 / GE200 / GE250 / GE300 (modelos com IR), Hotone Ampero, HeadRush Prime, Line 6 Helix / HX Stomp, Valeton GP-200, Boss GT-1000 / GT-1000CORE / GX-100 (modelos com IR), Zoom B6 e plugins IR Loader VST/AU. AM4Data (após 7 dias): exclusivo para M-VAVE Tank-B via M-EFCS ou CubeSuite. NAM (após 7 dias): plugin gratuito Neural Amp Modeler (DAW) e equipamentos com suporte oficial a .nam.",
+        items: [
+          "<strong>WAV IR (.wav 24-bit 44.1 / 48 kHz — libertação imediata):</strong> equipamentos com IR Loader como M-VAVE Tank-B, Mk300, Mk20, Cuvave Baby Bass, Mooer GE150 / GE200 / GE250 / GE300 (modelos com IR), Hotone Ampero, HeadRush Prime, Line 6 Helix / HX Stomp, Valeton GP-200, Boss GT-1000 / GT-1000CORE / GX-100 (modelos com IR), Zoom B6 e plugins IR Loader VST/AU.",
+          "<strong>AM4Data (preset pronto — após 7 dias):</strong> exclusivo para <strong>M-VAVE Tank-B</strong>, importado via M-EFCS ou CubeSuite.",
+          "<strong>NAM (Neural Amp Modeler .nam — após 7 dias):</strong> plugin gratuito Neural Amp Modeler (DAW/computador) e equipamentos com suporte oficial a ficheiros .nam."
+        ]
       },
       {
         q: "Como recebo os ficheiros?",
@@ -676,6 +826,18 @@ const LOCALES = {
         a: "Sim — fala connosco diretamente no WhatsApp Oficial se precisares de ajuda para importar os ficheiros ou equilibrar o timbre no teu baixo."
       }
     ],
+    supportKicker: "Apoio pós-compra e garantia",
+    supportTitle: "Atendimento direto no WhatsApp Oficial até o timbre resultar.",
+    supportLead: "Compraste pelos canais oficiais TB-BASS IR? Tens apoio técnico para carregar e ajustar os ficheiros na tua pedaleira, além da garantia de reembolso de 7 dias.",
+    supportCards: [
+      { title: "Em que ajudamos", body: "Passo a passo de carregamento (M-EFCS, CubeSuite ou IR Loader), acesso à Área de Membros e ajustes básicos para o teu baixo." },
+      { title: "Prazo e garantia", body: "Resposta pelo WhatsApp Oficial em até <strong>24 horas úteis</strong>. Garantia de <strong>reembolso total de 7 dias</strong> sem taxas conforme a <a href=\"/politica-de-devolucao/\" style=\"color:#86efac;text-decoration:underline;\">Política de Reembolso</a>." },
+      { title: "Condições importantes", body: "Para maior fidelidade ao som da demonstração, recomendamos <strong>cordas novas ou pouco usadas</strong>. Apoio e atualizações aplicam-se apenas a compras nos canais oficiais." }
+    ],
+    supportWaAnchor: "Ir para WhatsApp Oficial ↓",
+    supportPolicyBtn: "Ver Política de Reembolso (7 dias)",
+    footerPromoNote: "Desconto automático em USD: 2 IRs = 10% OFF · 3 IRs = 20% OFF · 4+ IRs = 30% de desconto no total.",
+    footerBundleLink: "Monta o teu Pack (4+ IRs = 30% OFF)",
     footerDesc: "Impulse Responses digitais (WAV 24-bit) entregues de imediato por email; presets AM4Data (Tank-B) e modelos NAM desbloqueados ao fim de 7 dias na Área de Membros da Cakto.",
     footerNav: "Navegação",
     footerCatalog: "Catálogo de Timbres",
@@ -909,18 +1071,20 @@ function renderPage(localeKey) {
   ${t.trust.map((x) => `<span>${x}</span>`).join("")}
 </div>
 
-<div class="devices-strip">
-  <span>${t.devicesTitle}</span>
-  <div class="device-tags">
-    <span class="device-pill">M-VAVE Tank-B</span>
-    <span class="device-pill">Cuvave Baby Bass</span>
-    <span class="device-pill">Mooer GE150 / GE200 / GE250 / GE300</span>
-    <span class="device-pill">Hotone Ampero</span>
-    <span class="device-pill">HeadRush Prime</span>
-    <span class="device-pill">Line 6 Helix / HX Stomp</span>
-    <span class="device-pill">Boss GT-1000 / GT-1000CORE / GX-100</span>
-    <span class="device-pill">Zoom B6</span>
-    <span class="device-pill">VST / AU Plugins</span>
+<div class="devices-strip" aria-labelledby="tbCompatTitle">
+  <span id="tbCompatTitle">${t.devicesTitle}</span>
+  <div class="tb-compat-grid">
+    ${t.compatCards.map((c) => `<article class="tb-compat-card ${c.cls}">
+      <div class="tb-compat-head">
+        <h3>${c.title}</h3>
+        <span class="tb-compat-release ${c.badgeCls}">${c.badge}</span>
+      </div>
+      <p class="tb-compat-desc">${c.desc}</p>
+      <div class="device-tags">
+        ${c.pills.map((p) => `<span class="device-pill">${p}</span>`).join("\n        ")}
+      </div>
+      <p class="tb-compat-note">${c.note}</p>
+    </article>`).join("\n    ")}
   </div>
 </div>
 
@@ -1035,6 +1199,16 @@ function renderPage(localeKey) {
       <ul class="tb-video-ir-list">
         ${t.demoItems.map((d) => `<li><a class="tb-video-ir-link" href="#card-${d.id}"><div><strong>${d.title}</strong><span>${d.tag}</span></div><span class="tb-video-ir-go">${t.demoGo}</span></a></li>`).join("\n        ")}
       </ul>
+      <div class="tb-demo-compare-strip">
+        <p class="tb-demo-compare-label">${t.demoCompareLabel}</p>
+        <div class="tb-demo-quick-grid">
+          <button type="button" class="tb-demo-quick-btn" onclick="if(window.openCardVideoModal)window.openCardVideoModal('fender-ultra-2')"><span aria-hidden="true">▶</span> Fender Ultra 2</button>
+          <button type="button" class="tb-demo-quick-btn" onclick="if(window.openCardVideoModal)window.openCardVideoModal('sadowsky-metroline')"><span aria-hidden="true">▶</span> Sadowsky Metroline</button>
+          <button type="button" class="tb-demo-quick-btn" onclick="if(window.openCardVideoModal)window.openCardVideoModal('trb-jp2')"><span aria-hidden="true">▶</span> TRB JP2</button>
+          <button type="button" class="tb-demo-quick-btn" onclick="if(window.openCardVideoModal)window.openCardVideoModal('sadowsky-m5')"><span aria-hidden="true">▶</span> Sadowsky M5</button>
+        </div>
+        <button type="button" class="tb-demo-all-btn" onclick="if(window.openCardVideoModal)window.openCardVideoModal('fender-ultra-2')"><span aria-hidden="true">▶</span> ${t.demoAllModalBtn}</button>
+      </div>
       <div class="tb-video-panel-actions">
         <a class="tb-video-cta-primary" href="#produtos">${t.demoAllBtn}</a>
       </div>
@@ -1150,7 +1324,7 @@ function renderPage(localeKey) {
   </div>
   <div class="kit-meter-panel">
     <div class="kit-meter-meta">
-      <span id="tbKitMeterStatus" class="kit-meter-status"></span>
+      <span id="tbKitMeterStatus" class="kit-meter-status">${t.kitMeterFallback}</span>
       <span id="tbKitMeterSaving" class="kit-meter-saving"></span>
     </div>
     <progress id="tbKitProgress" class="tb-kit-progress" max="4" value="0" aria-labelledby="tbKitMeterStatus"></progress>
@@ -1173,7 +1347,22 @@ function renderPage(localeKey) {
 
 <section id="faq">
   <h2>${t.faqTitle}</h2>
-  ${t.faqs.map((f, idx) => `<details${idx === 0 ? " open" : ""}><summary><b>${f.q}</b></summary><p>${f.a}</p></details>`).join("\n  ")}
+  ${t.faqs.map((f, idx) => f.items
+    ? `<details${idx === 0 ? " open" : ""}><summary><b>${f.q}</b></summary><div class="tb-faq-compat-list">${f.items.map((it) => `<div class="tb-faq-compat-item">${it}</div>`).join("")}</div></details>`
+    : `<details${idx === 0 ? " open" : ""}><summary><b>${f.q}</b></summary><p>${f.a}</p></details>`).join("\n  ")}
+</section>
+
+<section id="suporte-pos-compra" class="tb-support-section" aria-labelledby="tbSupportTitle">
+  <span class="tb-support-kicker">${t.supportKicker}</span>
+  <h2 id="tbSupportTitle">${t.supportTitle}</h2>
+  <p class="tb-support-lead">${t.supportLead}</p>
+  <div class="tb-support-grid">
+    ${t.supportCards.map((sc) => `<div class="tb-support-card"><h3>${sc.title}</h3><p>${sc.body}</p></div>`).join("\n    ")}
+  </div>
+  <div class="tb-support-actions">
+    <a class="tb-support-btn-wa" href="#tbFooterSupport">${t.supportWaAnchor}</a>
+    <a class="tb-support-btn-policy" href="/politica-de-devolucao/">${t.supportPolicyBtn}</a>
+  </div>
 </section>
 
 <footer>
@@ -1182,18 +1371,20 @@ function renderPage(localeKey) {
       <div>
         <a class="tb-site-brand" href="#conversionHero" aria-label="TB-BASS IR"><em class="tb-brand-mark" aria-hidden="true" style="font-style:normal;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="10" x2="4" y2="14"/><line x1="9" y1="6" x2="9" y2="18"/><line x1="14" y1="3" x2="14" y2="21"/><line x1="19" y1="8" x2="19" y2="16"/></svg></em>TB-BASS <span>IR</span></a>
         <p class="tb-footer-brand-desc">${t.footerDesc}</p>
+        <p class="tb-footer-promo-note">${t.footerPromoNote}</p>
       </div>
       <div>
         <div class="tb-footer-col-title">${t.footerNav}</div>
         <ul class="tb-footer-list">
           <li><a href="#produtos">${t.footerCatalog}</a></li>
+          <li><a href="#kit-vitrine">${t.footerBundleLink}</a></li>
           <li><a href="#video-demo">${t.footerDemo}</a></li>
           <li><a href="#faq">${t.navFaq}</a></li>
         </ul>
       </div>
       <div>
         <div class="tb-footer-col-title">${t.footerSupportTitle}</div>
-        <div class="tb-footer-support">
+        <div id="tbFooterSupport" class="tb-footer-support">
           <span>${t.footerSupportLabel}</span>
           <a class="tb-whatsapp-direct" href="https://wa.me/message/3QND546Y75L3M1" target="_blank" rel="noopener">${t.footerWa}</a>
         </div>
@@ -1257,7 +1448,7 @@ function renderPage(localeKey) {
 
 <script>window.TB_INTL_LOCALE = "${localeKey}";</script>
 <script src="/js/cart-core-usd.js?v=20261221-usd-cart-v2"></script>
-<script src="/js/store-intl.js?v=20261221-usd-cart-v2"></script>
+<script src="/js/store-intl.js?v=20261223-intl-ux"></script>
 <script>
 const topBasses = ${topBassesJson};
 let currentStageIndex = 0;

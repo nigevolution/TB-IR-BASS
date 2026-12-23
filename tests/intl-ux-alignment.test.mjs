@@ -1,0 +1,246 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import cartCoreUsd from '../public/js/cart-core-usd.js';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const OFFICIAL_WHATSAPP = 'https://wa.me/message/3QND546Y75L3M1';
+const VALID_IR_IDS = new Set(cartCoreUsd.IR_CATALOG_ITEMS_USD.map((p) => p.irId));
+
+const LOCALES = {
+  en: {
+    file: path.join(ROOT, 'public', 'en', 'index.html'),
+    watchLabel: 'Hear the transformation',
+    ariaPrefix: 'Hear the transformation for ',
+    meterTotal: '30% OFF your total',
+    support24: /24 business hours/i,
+    support7d: /7-day/i,
+    supportStrings: /fresh or lightly used strings/i,
+    compatWav: /Immediate release/i,
+    compat7d: /After 7 days/i
+  },
+  es: {
+    file: path.join(ROOT, 'public', 'es', 'index.html'),
+    watchLabel: 'Escucha la transformación',
+    ariaPrefix: 'Escucha la transformación de ',
+    meterTotal: '30% de descuento en el total',
+    support24: /24 horas hábiles/i,
+    support7d: /7 días/i,
+    supportStrings: /cuerdas nuevas o seminuevas/i,
+    compatWav: /Liberación inmediata/i,
+    compat7d: /A los 7 días/i
+  },
+  'pt-pt': {
+    file: path.join(ROOT, 'public', 'pt-pt', 'index.html'),
+    watchLabel: 'Ouve a transformação',
+    ariaPrefix: 'Ouve a transformação de ',
+    meterTotal: '30% de desconto no total',
+    support24: /24 horas úteis/i,
+    support7d: /7 dias/i,
+    supportStrings: /cordas novas ou pouco usadas/i,
+    compatWav: /Libertação imediata/i,
+    compat7d: /Após 7 dias/i
+  }
+};
+
+const storeIntlSrc = fs.readFileSync(path.join(ROOT, 'public', 'js', 'store-intl.js'), 'utf8');
+
+function extractSection(html, tag, id) {
+  const re = new RegExp(`<${tag}\\b[^>]*id="${id}"[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'i');
+  const m = html.match(re);
+  return m ? m[0] : '';
+}
+
+function runStoreIntlForLocale(localeKey) {
+  const els = new Map();
+  const makeClassList = () => {
+    const s = new Set();
+    return {
+      toggle: (k, f) => (f === undefined ? (s.has(k) ? (s.delete(k), false) : (s.add(k), true)) : (f ? (s.add(k), true) : (s.delete(k), false))),
+      add: (...ks) => ks.forEach((k) => s.add(k)),
+      remove: (...ks) => ks.forEach((k) => s.delete(k)),
+      contains: (k) => s.has(k)
+    };
+  };
+  const grid = {
+    children: [],
+    innerHTML: '',
+    appendChild(child) {
+      this.children.push(child);
+      return child;
+    }
+  };
+  const makeEl = (tag = 'div', id = '') => {
+    const el = {
+      tagName: tag.toUpperCase(),
+      id,
+      className: '',
+      textContent: '',
+      innerHTML: '',
+      value: '',
+      max: 4,
+      hidden: false,
+      disabled: false,
+      open: false,
+      dataset: {},
+      attrs: {},
+      classList: makeClassList(),
+      addEventListener: () => {},
+      setAttribute(k, v) { this.attrs[k] = String(v); },
+      getAttribute(k) { return this.attrs[k] ?? null; },
+      showModal() { this.open = true; },
+      close() { this.open = false; },
+      querySelector: () => null,
+      querySelectorAll: () => []
+    };
+    if (id) els.set(id, el);
+    return el;
+  };
+  els.set('produtos', grid);
+  for (const id of [
+    'tbCartHeaderBtn', 'tbCartCount', 'tbKitMeterStatus', 'tbKitMeterSaving', 'tbKitProgress',
+    'tbCartItems', 'tbCartHint', 'tbCartProgress', 'tbCartSubtotal', 'tbCartDiscountLabel',
+    'tbCartDiscount', 'tbCartTotal', 'tbCartCheckoutBtn', 'tbCartClearBtn', 'tbCartError',
+    'tbCartStickyBar', 'tbCartStickySummary', 'tbCartStickyTotal', 'catalogCount',
+    'catalogEmptyState', 'catalogSearch', 'tbCartDialog'
+  ]) makeEl('div', id);
+
+  const ctx = {
+    URLSearchParams,
+    Date,
+    console,
+    setTimeout,
+    clearTimeout,
+    localStorage: { getItem: () => null, setItem: () => {} },
+    document: {
+      cookie: '',
+      documentElement: makeEl('html'),
+      body: { appendChild: (c) => c },
+      getElementById: (id) => els.get(id) || null,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      createElement: (t) => makeEl(t),
+      addEventListener: () => {}
+    }
+  };
+  ctx.window = {
+    TB_INTL_LOCALE: localeKey,
+    TBBassCartCoreUSD: cartCoreUsd,
+    location: { search: '', href: `https://tbbassir.com.br/${localeKey}/` },
+    localStorage: ctx.localStorage
+  };
+  ctx.globalThis = ctx;
+  vm.runInNewContext(storeIntlSrc, ctx);
+  return {
+    cards: grid.children,
+    meterStatus: els.get('tbKitMeterStatus').textContent,
+    hasOpenCardVideoModal: typeof ctx.window.openCardVideoModal === 'function'
+  };
+}
+
+for (const [localeKey, cfg] of Object.entries(LOCALES)) {
+  test(`${localeKey}: store-intl.js adapta botão "Escute a transformação" nos 20 cards e expõe openCardVideoModal`, () => {
+    const res = runStoreIntlForLocale(localeKey);
+    assert.equal(res.cards.length, 20, `${localeKey} deve renderizar 20 cards USD`);
+    for (const card of res.cards) {
+      const m = card.innerHTML.match(/<button\b[^>]*class="tb-card-video-btn"[^>]*>([\s\S]*?)<\/button>/);
+      assert.ok(m, `card ${card.dataset.itemId} deve ter .tb-card-video-btn`);
+      assert.match(m[0], /<span class="tb-card-video-btn-icon" aria-hidden="true"><\/span>/);
+      assert.match(m[0], new RegExp(`<span>${cfg.watchLabel}</span>`));
+      assert.match(m[0], new RegExp(`aria-label="${cfg.ariaPrefix}`));
+      assert.doesNotMatch(m[0], /Watch Video|Ver Video|Ver Vídeo/);
+    }
+    assert.equal(res.hasOpenCardVideoModal, true, `${localeKey} deve expor window.openCardVideoModal`);
+    assert.ok(res.meterStatus.includes(cfg.meterTotal), `${localeKey} meterStatus vazio deve conter "${cfg.meterTotal}" (recebido: ${res.meterStatus})`);
+    assert.doesNotMatch(res.meterStatus, /40%|25\/12\/2026/);
+  });
+
+  test(`${localeKey}: compatibilidade separada em 3 blocos (WAV IR, AM4Data, NAM) sem Zoom B1/B3n`, () => {
+    const html = fs.readFileSync(cfg.file, 'utf8');
+    const strip = html.match(/<div class="devices-strip"[\s\S]*?<\/div>\s*<section id="feedbacks-reais"/i)?.[0] || '';
+    assert.ok(strip, `${localeKey} deve manter .devices-strip antes de #feedbacks-reais`);
+    assert.match(strip, /tb-compat-card is-wav/);
+    assert.match(strip, /tb-compat-card is-am4/);
+    assert.match(strip, /tb-compat-card is-nam/);
+    assert.match(strip, cfg.compatWav);
+    assert.match(strip, cfg.compat7d);
+    assert.match(strip, /M-EFCS/);
+    assert.match(strip, /CubeSuite/);
+    assert.doesNotMatch(strip, /Zoom B1 Four|Zoom B3n/i);
+
+    const faq = extractSection(html, 'section', 'faq');
+    assert.match(faq, /tb-faq-compat-list/);
+    assert.equal((faq.match(/tb-faq-compat-item/g) || []).length, 3, `${localeKey} #faq deve separar 3 formatos`);
+    assert.doesNotMatch(faq, /Zoom B1 Four|Zoom B3n/i);
+  });
+
+  test(`${localeKey}: #video-demo destaca comparação dos 20 timbres via openCardVideoModal`, () => {
+    const html = fs.readFileSync(cfg.file, 'utf8');
+    const demo = extractSection(html, 'section', 'video-demo');
+    assert.match(demo, /tb-demo-compare-strip/);
+    const calls = [...demo.matchAll(/openCardVideoModal\('([^']+)'\)/g)].map((m) => m[1]);
+    assert.ok(calls.length >= 4, `${localeKey} #video-demo deve oferecer atalhos openCardVideoModal`);
+    for (const id of calls) {
+      assert.ok(VALID_IR_IDS.has(id), `${localeKey} irId inválido em openCardVideoModal: ${id}`);
+    }
+    assert.match(demo, /data-demo-audio="en"/);
+    assert.match(demo, /data-demo-audio="es"/);
+    assert.match(demo, /data-demo-audio="pt"/);
+  });
+
+  test(`${localeKey}: #suporte-pos-compra claro, sem Art. 49 CDC e preservando exatamente 2 links WhatsApp`, () => {
+    const html = fs.readFileSync(cfg.file, 'utf8');
+    const support = extractSection(html, 'section', 'suporte-pos-compra');
+    assert.ok(support, `${localeKey} deve possuir #suporte-pos-compra`);
+    assert.match(support, cfg.support24);
+    assert.match(support, cfg.support7d);
+    assert.match(support, cfg.supportStrings);
+    assert.match(support, /href="\/politica-de-devolucao\/"/);
+    assert.match(support, /href="#tbFooterSupport"/);
+    assert.doesNotMatch(support, /CDC|Art\.\s*49/i);
+    assert.match(html, /id="tbFooterSupport"/);
+
+    const waTags = html.match(/<a\b[^>]*\btb-whatsapp-direct\b[^>]*>/gi) || [];
+    assert.equal(waTags.length, 2, `${localeKey} deve preservar exatamente 2 links tb-whatsapp-direct`);
+    for (const tag of waTags) {
+      assert.ok(tag.includes(`href="${OFFICIAL_WHATSAPP}"`));
+    }
+  });
+
+  test(`${localeKey}: promo USD mantém 10/20/30% sem 40% nem 25/12/2026 e atualiza cache-bust`, () => {
+    const html = fs.readFileSync(cfg.file, 'utf8');
+    const htmlWithoutStyle = html.replace(/<style>[\s\S]*?<\/style>/gi, '');
+    assert.doesNotMatch(htmlWithoutStyle, /40%|25\/12\/2026|pelo pre[cç]o de 3|price of 3|precio de 3/i);
+    assert.match(html, /10% OFF/);
+    assert.match(html, /20% OFF/);
+    assert.match(html, /30% OFF/);
+    assert.match(html, /class="tb-footer-promo-note"/);
+    assert.ok(html.includes(cfg.meterTotal), `${localeKey} fallback #tbKitMeterStatus deve conter "${cfg.meterTotal}"`);
+    const scriptMatch = html.match(/<script\s+src="\/js\/store-intl\.js\?v=([^"]+)"/);
+    assert.ok(scriptMatch);
+    assert.notEqual(scriptMatch[1], '20261221-usd-cart-v2', `${localeKey} deve atualizar cache-bust de store-intl.js`);
+  });
+
+  test(`${localeKey}: zero menções novas à Cakto (<= 9) e zero alegações de parceria`, () => {
+    const html = fs.readFileSync(cfg.file, 'utf8');
+    const caktoCount = (html.match(/cakto/gi) || []).length;
+    assert.ok(caktoCount <= 9, `${localeKey} não deve adicionar novas menções à Cakto (encontrado: ${caktoCount})`);
+    assert.doesNotMatch(html, /\b(partner|partners|partnership|parceiro|parceiros|parceria|socio|sócio|socios|sócios)\b/i);
+  });
+}
+
+test('store-intl.js não adiciona menções novas à Cakto (<= 3) nem alegações de parceria', () => {
+  const caktoCount = (storeIntlSrc.match(/cakto/gi) || []).length;
+  assert.ok(caktoCount <= 3, `store-intl.js não deve adicionar novas menções à Cakto (encontrado: ${caktoCount})`);
+  assert.doesNotMatch(storeIntlSrc, /\b(partner|partners|partnership|parceiro|parceiros|parceria|socio|sócio|socios|sócios)\b/i);
+});
+
+test('regras e preços USD em cart-core-usd.js permanecem intactos', () => {
+  assert.equal(cartCoreUsd.IR_CATALOG_ITEMS_USD.length, 20);
+  assert.equal(cartCoreUsd.resolveDiscountPercent(2), 10);
+  assert.equal(cartCoreUsd.resolveDiscountPercent(3), 20);
+  assert.equal(cartCoreUsd.resolveDiscountPercent(4), 30);
+  assert.equal(cartCoreUsd.calculateUsdCartPricing(['fender-ultra-2', 'sadowsky-metroline', 'trb-jp2', 'sadowsky-m5']).finalTotal, 45.22);
+});

@@ -13,8 +13,8 @@
     en: {
       toneLabels: { vintage: "Vintage", modern: "Modern", hifi: "Hi-Fi", punch: "Punch / Slap" },
       buyNow: "Buy Now — USD",
-      watchVideo: "Watch Video",
-      watchVideoAria: (name) => `Watch demo video for ${name}`,
+      watchVideo: "Hear the transformation",
+      watchVideoAria: (name) => `Hear the transformation for ${name}`,
       addToCart: "+ Add to Cart",
       inCart: "✓ In Cart",
       removeAria: (name) => `Remove ${name} from cart`,
@@ -34,7 +34,7 @@
       cartEmpty: "Your cart is empty. Add any 2+ IRs to unlock automatic bundle savings.",
       cartDiscountLabel: (pct) => (pct > 0 ? `Bundle discount (${pct}% OFF)` : "Bundle discount"),
       meterStatus: (n, pct, missing) => {
-        if (n === 0) return "Your bundle: 0 of 4 IRs • Add 2 IRs for 10% OFF, 3 for 20%, or 4+ for 30% OFF";
+        if (n === 0) return "Your bundle: 0 of 4 IRs • Choose 2 IRs for 10% OFF, 3 IRs for 20% OFF, or 4+ IRs for 30% OFF your total.";
         if (n === 1) return "1 IR in bundle • Add +1 IR to unlock 10% OFF";
         if (n === 2) return `2 IRs in bundle (${pct}% OFF active) • Add +1 IR for 20% OFF`;
         if (n === 3) return `3 IRs in bundle (${pct}% OFF active) • Add +${missing} IR for 30% OFF`;
@@ -76,8 +76,8 @@
     es: {
       toneLabels: { vintage: "Vintage", modern: "Moderno", hifi: "Hi-Fi", punch: "Punch / Slap" },
       buyNow: "Comprar Ahora — USD",
-      watchVideo: "Ver Video",
-      watchVideoAria: (name) => `Ver video de demostración de ${name}`,
+      watchVideo: "Escucha la transformación",
+      watchVideoAria: (name) => `Escucha la transformación de ${name}`,
       addToCart: "+ Añadir al carrito",
       inCart: "✓ En el carrito",
       removeAria: (name) => `Quitar ${name} del carrito`,
@@ -97,7 +97,7 @@
       cartEmpty: "Tu carrito está vacío. Agrega 2 o más IRs para activar descuentos progresivos.",
       cartDiscountLabel: (pct) => (pct > 0 ? `Descuento por pack (${pct}% OFF)` : "Descuento por pack"),
       meterStatus: (n, pct, missing) => {
-        if (n === 0) return "Tu pack: 0 de 4 IRs • Agrega 2 IRs para 10% OFF, 3 para 20% o 4+ para 30% OFF";
+        if (n === 0) return "Tu pack: 0 de 4 IRs • Elige 2 IRs y obtén 10%, 3 IRs y obtén 20%, o 4+ IRs y obtén 30% de descuento en el total.";
         if (n === 1) return "1 IR en tu pack • Agrega +1 IR para liberar 10% OFF";
         if (n === 2) return `2 IRs en tu pack (${pct}% OFF activo) • Agrega +1 IR para 20% OFF`;
         if (n === 3) return `3 IRs en tu pack (${pct}% OFF activo) • Agrega +${missing} IR para 30% OFF`;
@@ -139,8 +139,8 @@
     "pt-pt": {
       toneLabels: { vintage: "Vintage", modern: "Moderno", hifi: "Hi-Fi", punch: "Punch / Slap" },
       buyNow: "Comprar Agora — USD",
-      watchVideo: "Ver Vídeo",
-      watchVideoAria: (name) => `Ver vídeo de demonstração de ${name}`,
+      watchVideo: "Ouve a transformação",
+      watchVideoAria: (name) => `Ouve a transformação de ${name}`,
       addToCart: "+ Adicionar ao carrinho",
       inCart: "✓ No carrinho",
       removeAria: (name) => `Remover ${name} do carrinho`,
@@ -160,7 +160,7 @@
       cartEmpty: "O teu carrinho está vazio. Adiciona 2 ou mais IRs para desbloquear descontos automáticos.",
       cartDiscountLabel: (pct) => (pct > 0 ? `Desconto de pack (${pct}% OFF)` : "Desconto de pack"),
       meterStatus: (n, pct, missing) => {
-        if (n === 0) return "O teu pack: 0 de 4 IRs • Adiciona 2 IRs para 10% OFF, 3 para 20% ou 4+ para 30% OFF";
+        if (n === 0) return "O teu pack: 0 de 4 IRs • Escolhe 2 IRs e ganha 10%, 3 IRs e ganha 20%, ou 4+ IRs e ganha 30% de desconto no total.";
         if (n === 1) return "1 IR no teu pack • Adiciona +1 IR para desbloquear 10% OFF";
         if (n === 2) return `2 IRs no teu pack (${pct}% OFF ativo) • Adiciona +1 IR para 20% OFF`;
         if (n === 3) return `3 IRs no teu pack (${pct}% OFF ativo) • Adiciona +${missing} IR para 30% OFF`;
@@ -670,6 +670,13 @@
       }
     });
   }
+
+  window.openCardVideoModal = function (irId) {
+    const dlg = ensureVideoModal();
+    if (typeof dlg.showModal === "function") dlg.showModal();
+    else dlg.setAttribute("open", "");
+    loadVideoProduct(irId, true);
+  };
 
   renderCards();
   applyCatalogFilters();
