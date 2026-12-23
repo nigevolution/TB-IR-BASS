@@ -31,6 +31,8 @@ import {
   claimBrlJobForWebhook,
   checkpointBrlAreasState,
   markBrlOrderVerifiedPaid,
+  updateBrlJobCustomerEmail,
+  getBrlJobSideEffectState,
   markBrlSideEffects,
   saveBrlJobOutcome,
   mirrorLegacyBrlOrderSummary
@@ -41,13 +43,17 @@ import {
   sanitizeErrorCode,
   summarizeBrlAreasState
 } from './brl-delivery-engine.mjs';
-import { normalizePhoneVariants } from './buyer-verification.mjs';
+import {
+  persistBrlBuyerDirectoryEntry,
+  runBrlOrderSideEffects
+} from './brl-side-effects.mjs';
 import { sendGa4Purchase } from './ga4-purchase.mjs';
 
 const MAX_CLOCK_SKEW_SECONDS = 300;
 const DEFAULT_REQUEST_DEADLINE_MS = 6500;
 const DEFAULT_WEBHOOK_HTTP_TIMEOUT_MS = 3500;
 const MIN_PROCESS_BUDGET_MS = 500;
+const MIN_FETCH_ORDER_BUDGET_MS = 350;
 
 const STATUS_TRACKED_EVENTS = new Set([
   'refund',
@@ -127,7 +133,7 @@ export function verifyCaktoWebhookOrigin({
   return typeof payload?.secret === 'string' && safeTimingEqual(payload.secret, normalizedSecret);
 }
 
-function buildResolvedItems(irIds, order) {
+export function buildResolvedBrlItems(irIds, order) {
   if (!Array.isArray(irIds) || irIds.length === 0) return [];
   return irIds.map((irId) => {
     const catalogItem = IR_CATALOG_BY_ID[irId];
@@ -247,84 +253,6 @@ async function resolveIrIdsForOrder({ sql, order, entry, findOrderItems, findOrd
   return { productId: primaryProductId, irIds: [], lookupError, lookupErrorCode };
 }
 
-async function persistBuyerDirectoryEntry({ sql, upsertBuyer, hasCustomUpsert, order, eventName }) {
-  if (!sql || typeof upsertBuyer !== 'function' || !order?.id) return;
-  if (!hasCustomUpsert && typeof sql !== 'function') return;
-  try {
-    const phoneDigits = String(order?.customer?.phone || '').replace(/\D/g, '');
-    const phoneInfo = normalizePhoneVariants(phoneDigits);
-    const derivedStatus = eventName === 'refund'
-      ? 'refunded'
-      : (eventName === 'chargeback'
-        ? 'chargedback'
-        : (eventName === 'subscription_canceled'
-          ? 'canceled'
-          : (order?.status || 'paid')));
-    await upsertBuyer(sql, {
-      orderId: String(order.id),
-      customerEmail: order?.customer?.email || '',
-      customerPhone: phoneDigits || null,
-      phoneLast8: phoneInfo.last8 || null,
-      customerName: order?.customer?.name || null,
-      productName: order?.product?.name || order?.offer?.name || null,
-      orderStatus: derivedStatus
-    });
-  } catch (err) {
-    console.error('[cakto-webhook] buyer directory upsert failed:', safeDbErrorTag(err));
-  }
-}
-
-async function runOrderSideEffects(ctx, { rawOrderId, email, irIds, order, job }) {
-  const resolvedItems = buildResolvedItems(irIds, order);
-  const fallbackEmail = email || 'cliente@tbbassir.com.br';
-  let ga4Sent = Boolean(job?.ga4Sent);
-  let legacyLicenseSent = Boolean(job?.legacyLicenseSent);
-
-  await persistBuyerDirectoryEntry({
-    sql: ctx.sql,
-    upsertBuyer: ctx.upsertBuyer,
-    hasCustomUpsert: ctx.hasCustomUpsert,
-    order,
-    eventName: ctx.eventName
-  });
-
-  if (ctx.saveLegacyLicense && !legacyLicenseSent) {
-    const productLabel = resolvedItems.length > 0
-      ? resolvedItems.map((item) => item.item_name).join(', ')
-      : (order?.product?.name || order?.items?.map((i) => i.name).join(', ') || 'IR Combo');
-    try {
-      await ctx.saveLegacyLicense({
-        email: fallbackEmail,
-        product: productLabel,
-        token: crypto.randomUUID(),
-        used: false,
-        expires_at: new Date(Date.now() + 1000 * 60 * 30).toISOString()
-      });
-      legacyLicenseSent = true;
-    } catch (err) {
-      console.error('[cakto-webhook] legacy license insert failed:', rawOrderId, safeDbErrorTag(err));
-    }
-  }
-
-  if (!ga4Sent && ctx.sendGa4) {
-    try {
-      const ga4Payload = resolvedItems.length > 0
-        ? { ...order, resolvedItems }
-        : order;
-      const ga4Res = await ctx.sendGa4(ga4Payload);
-      ga4Sent = Boolean(ga4Res && (ga4Res.ok || (!ga4Res.skipped && ga4Res.status == null)));
-      if (ga4Res && !ga4Res.skipped && !ga4Res.ok) {
-        ga4Sent = false;
-        console.error('[cakto-webhook] GA4 purchase failed:', rawOrderId, ga4Res.status);
-      }
-    } catch (err) {
-      console.error('[cakto-webhook] GA4 purchase error:', rawOrderId, safeDbErrorTag(err));
-    }
-  }
-
-  return { ga4Sent, legacyLicenseSent };
-}
-
 function buildOrderHttpResponse(rawOrderId, execOutcome) {
   const { summary, overallStatus, areasState, nextRetryAt } = execOutcome;
   const isRetryableFailure = overallStatus === 'failed'
@@ -381,6 +309,11 @@ async function persistAndMirrorOutcome(ctx, { claimKey, rawOrderId, email, produ
 
 async function getTokenBounded(ctx) {
   if (ctx.cachedToken) return ctx.cachedToken;
+  if (ctx.abortUnauthorized) {
+    const err = new Error('Cakto BRL OAuth unauthorized');
+    err.status = 401;
+    throw err;
+  }
   const remaining = ctx.deadlineAt - Date.now() - 250;
   if (remaining < 250) {
     const err = new Error('Deadline exceeded before token');
@@ -389,6 +322,41 @@ async function getTokenBounded(ctx) {
   }
   ctx.cachedToken = await ctx.getToken(Math.min(ctx.httpTimeoutMs, remaining));
   return ctx.cachedToken;
+}
+
+async function fetchOrderBounded(ctx, orderId) {
+  const remaining = ctx.deadlineAt - Date.now() - 250;
+  if (remaining < MIN_FETCH_ORDER_BUDGET_MS) {
+    const err = new Error('Deadline exceeded before fetchOrder');
+    err.isTimeout = true;
+    throw err;
+  }
+  let token = await getTokenBounded(ctx);
+  try {
+    return await ctx.fetchOrder(token, orderId, Math.min(ctx.httpTimeoutMs, remaining));
+  } catch (err) {
+    if (Number(err?.status) === 401) {
+      ctx.cachedToken = null;
+      ctx.clearTokenCache();
+      if (!ctx.tokenRefreshed && (ctx.deadlineAt - Date.now()) >= MIN_FETCH_ORDER_BUDGET_MS + 250) {
+        ctx.tokenRefreshed = true;
+        try {
+          token = await getTokenBounded(ctx);
+          const retryBudget = Math.min(ctx.httpTimeoutMs, ctx.deadlineAt - Date.now() - 250);
+          return await ctx.fetchOrder(token, orderId, retryBudget);
+        } catch (retryErr) {
+          if (Number(retryErr?.status) === 401) {
+            ctx.cachedToken = null;
+            ctx.clearTokenCache();
+            ctx.abortUnauthorized = true;
+          }
+          throw retryErr;
+        }
+      }
+      ctx.abortUnauthorized = true;
+    }
+    throw err;
+  }
 }
 
 async function processLegacyNonV3Order(ctx, { order, entry, rawOrderId, productId, irIds }) {
@@ -410,12 +378,19 @@ async function processLegacyNonV3Order(ctx, { order, entry, rawOrderId, productI
     return { statusCode: 500, bodyObj: { ok: false, error: 'Legacy order claim failed', errorCode, orderId: rawOrderId, errorCount: 1 } };
   }
 
-  const { ga4Sent } = await runOrderSideEffects(ctx, {
+  const { ga4Sent } = await runBrlOrderSideEffects({
+    sql: ctx.sql,
     rawOrderId,
     email,
-    irIds,
+    resolvedItems: buildResolvedBrlItems(irIds, order),
     order,
-    job: { ga4Sent: false, legacyLicenseSent: false }
+    eventName: ctx.eventName,
+    upsertBuyer: ctx.upsertBuyer,
+    hasCustomUpsert: ctx.hasCustomUpsert,
+    saveLegacyLicense: ctx.saveLegacyLicense,
+    sendGa4: ctx.sendGa4,
+    deadlineAt: ctx.deadlineAt,
+    httpTimeoutMs: ctx.httpTimeoutMs
   });
 
   try {
@@ -451,18 +426,15 @@ async function ingestWebhookOrderEntry(entry, ctx, seenIds) {
   let order = null;
   let orderVerifiedPaid = false;
 
-  // Lifecycle events (refund/chargeback/canceled) never enroll; fetch authoritative order to update buyer directory.
   if (ctx.isTrackedLifecycleEvent && ctx.eventName !== 'subscription_renewed') {
-    let token;
     try {
-      token = await getTokenBounded(ctx);
-      order = await ctx.fetchOrder(token, entryId, Math.min(ctx.httpTimeoutMs, Math.max(250, ctx.deadlineAt - Date.now() - 250)));
+      order = await fetchOrderBounded(ctx, entryId);
     } catch (err) {
       const errorCode = sanitizeErrorCode(err);
       console.error('[cakto-webhook] lifecycle fetchOrder failed:', entryId, errorCode);
       return { done: true, outcome: { statusCode: 502, bodyObj: { ok: false, error: 'cakto_order_error', errorCode, orderId: entryId, errorCount: 1 } } };
     }
-    await persistBuyerDirectoryEntry({
+    await persistBrlBuyerDirectoryEntry({
       sql: ctx.sql,
       upsertBuyer: ctx.upsertBuyer,
       hasCustomUpsert: ctx.hasCustomUpsert,
@@ -476,19 +448,15 @@ async function ingestWebhookOrderEntry(entry, ctx, seenIds) {
     return { done: true, outcome: { statusCode: 200, bodyObj: { ok: true, skipped: 'order_not_paid', orderId: entryId } } };
   }
 
-  // Minimal payloads missing status or email require authoritative fetchOrder before claim.
   if (!entryStatus || !entryEmail) {
-    let token;
     try {
-      token = await getTokenBounded(ctx);
-      const budget = Math.max(250, Math.min(ctx.httpTimeoutMs, ctx.deadlineAt - Date.now() - 250));
-      order = await ctx.fetchOrder(token, entryId, budget);
+      order = await fetchOrderBounded(ctx, entryId);
     } catch (err) {
       const errorCode = sanitizeErrorCode(err);
       console.error('[cakto-webhook] minimal fetchOrder failed:', entryId, errorCode);
       return { done: true, outcome: { statusCode: 502, bodyObj: { ok: false, error: 'cakto_order_error', errorCode, orderId: entryId, errorCount: 1 } } };
     }
-    await persistBuyerDirectoryEntry({
+    await persistBrlBuyerDirectoryEntry({
       sql: ctx.sql,
       upsertBuyer: ctx.upsertBuyer,
       hasCustomUpsert: ctx.hasCustomUpsert,
@@ -518,17 +486,14 @@ async function ingestWebhookOrderEntry(entry, ctx, seenIds) {
 
   // Never close a shared-parent Kit order as legacy_only before checking authoritative GET /orders/{id}/.
   if (areas.length === 0 && !order && !lookupError) {
-    let token;
     try {
-      token = await getTokenBounded(ctx);
-      const budget = Math.max(250, Math.min(ctx.httpTimeoutMs, ctx.deadlineAt - Date.now() - 250));
-      order = await ctx.fetchOrder(token, entryId, budget);
+      order = await fetchOrderBounded(ctx, entryId);
     } catch (err) {
       const errorCode = sanitizeErrorCode(err);
       console.error('[cakto-webhook] offer resolve fetchOrder failed:', entryId, errorCode);
       return { done: true, outcome: { statusCode: 502, bodyObj: { ok: false, error: 'cakto_order_error', errorCode, orderId: entryId, errorCount: 1 } } };
     }
-    await persistBuyerDirectoryEntry({
+    await persistBrlBuyerDirectoryEntry({
       sql: ctx.sql,
       upsertBuyer: ctx.upsertBuyer,
       hasCustomUpsert: ctx.hasCustomUpsert,
@@ -639,7 +604,8 @@ async function deferClaimedWebhookJob(ctx, item, reason = 'deferred_webhook_dead
       irIds,
       job,
       outcome,
-      ga4Sent: Boolean(job.ga4Sent)
+      ga4Sent: Boolean(job.ga4Sent),
+      legacyLicenseSent: Boolean(job.legacyLicenseSent)
     });
   } catch (err) {
     const errorCode = safeDbErrorTag(err);
@@ -659,7 +625,7 @@ async function deferClaimedWebhookJob(ctx, item, reason = 'deferred_webhook_dead
 }
 
 async function executeClaimedWebhookJob(ctx, item) {
-  const { rawOrderId, claimKey, email, productId, irIds, job } = item;
+  let { rawOrderId, claimKey, email, productId, irIds, job } = item;
   if ((ctx.deadlineAt - Date.now()) < MIN_PROCESS_BUDGET_MS) {
     return deferClaimedWebhookJob(ctx, item, 'deferred_webhook_deadline');
   }
@@ -671,7 +637,8 @@ async function executeClaimedWebhookJob(ctx, item) {
     const code = sanitizeErrorCode(err);
     const tokenOutcome = buildBrlTokenFailureOutcome(job, code, ctx.nowMs, err?.retryAfterSeconds);
     await persistAndMirrorOutcome(ctx, {
-      claimKey, rawOrderId, email, productId, irIds, job, outcome: tokenOutcome, ga4Sent: Boolean(job.ga4Sent)
+      claimKey, rawOrderId, email, productId, irIds, job, outcome: tokenOutcome,
+      ga4Sent: Boolean(job.ga4Sent), legacyLicenseSent: Boolean(job.legacyLicenseSent)
     }).catch((saveErr) => console.error('[cakto-webhook] save token fail:', claimKey, safeDbErrorTag(saveErr)));
     return {
       statusCode: 500,
@@ -680,64 +647,80 @@ async function executeClaimedWebhookJob(ctx, item) {
   }
 
   let order = item.authoritativeOrder;
-  if (!order && !job.orderVerifiedPaid) {
-    const budget = ctx.deadlineAt - Date.now() - 250;
-    if (budget < 250) {
-      return deferClaimedWebhookJob(ctx, item, 'deferred_webhook_deadline');
-    }
+  const needsOrderFetch = !order && (!job.orderVerifiedPaid || !job.ga4Sent || !job.legacyLicenseSent);
+  if (needsOrderFetch) {
     try {
-      order = await ctx.fetchOrder(token, rawOrderId, Math.min(ctx.httpTimeoutMs, budget));
+      order = await fetchOrderBounded(ctx, rawOrderId);
     } catch (err) {
-      const code = sanitizeErrorCode(err);
-      if (Number(err?.status) === 401) {
-        ctx.cachedToken = null;
-        clearBrlCaktoTokenCache();
+      if (!job.orderVerifiedPaid) {
+        const code = sanitizeErrorCode(err);
+        const failOutcome = buildBrlTokenFailureOutcome(job, `order_${code}`, ctx.nowMs, err?.retryAfterSeconds);
+        await persistAndMirrorOutcome(ctx, {
+          claimKey, rawOrderId, email, productId, irIds, job, outcome: failOutcome,
+          ga4Sent: Boolean(job.ga4Sent), legacyLicenseSent: Boolean(job.legacyLicenseSent)
+        }).catch((saveErr) => console.error('[cakto-webhook] save fetch fail:', claimKey, safeDbErrorTag(saveErr)));
+        return {
+          statusCode: 500,
+          bodyObj: { ok: false, error: 'cakto_order_error', errorCode: code, status: failOutcome.overallStatus, orderId: rawOrderId, errorCount: 1 }
+        };
       }
-      const failOutcome = buildBrlTokenFailureOutcome(job, `order_${code}`, ctx.nowMs, err?.retryAfterSeconds);
-      await persistAndMirrorOutcome(ctx, {
-        claimKey, rawOrderId, email, productId, irIds, job, outcome: failOutcome, ga4Sent: Boolean(job.ga4Sent)
-      }).catch((saveErr) => console.error('[cakto-webhook] save fetch fail:', claimKey, safeDbErrorTag(saveErr)));
-      return {
-        statusCode: 500,
-        bodyObj: { ok: false, error: 'cakto_order_error', errorCode: code, status: failOutcome.overallStatus, orderId: rawOrderId, errorCount: 1 }
-      };
+      console.error('[cakto-webhook] side-effect fetchOrder failed:', rawOrderId, sanitizeErrorCode(err));
     }
 
-    const orderStatus = String(order?.status || '').trim().toLowerCase();
-    if (orderStatus !== 'paid') {
-      await persistBuyerDirectoryEntry({
-        sql: ctx.sql, upsertBuyer: ctx.upsertBuyer, hasCustomUpsert: ctx.hasCustomUpsert, order, eventName: ctx.eventName
-      });
-      const notPaidOutcome = {
-        areasState: job.areasState || [],
-        overallStatus: 'order_not_paid',
-        attemptCount: Number(job.attemptCount || 0),
-        pollCount: Number(job.pollCount || 0),
-        nextRetryAt: null,
-        lastError: `order_status_${orderStatus || 'unknown'}`,
-        summary: summarizeBrlAreasState(job.areasState || [])
-      };
-      const saveRes = await persistAndMirrorOutcome(ctx, {
-        claimKey, rawOrderId, email, productId, irIds, job, outcome: notPaidOutcome, ga4Sent: Boolean(job.ga4Sent)
-      });
-      if (!saveRes?.saved) {
-        return { statusCode: 200, bodyObj: { ok: true, inProgress: true, fencedOut: true, orderId: rawOrderId } };
+    if (order) {
+      const orderStatus = String(order?.status || '').trim().toLowerCase();
+      if (!job.orderVerifiedPaid && orderStatus !== 'paid') {
+        await persistBrlBuyerDirectoryEntry({
+          sql: ctx.sql, upsertBuyer: ctx.upsertBuyer, hasCustomUpsert: ctx.hasCustomUpsert, order, eventName: ctx.eventName
+        });
+        const notPaidOutcome = {
+          areasState: job.areasState || [],
+          overallStatus: 'order_not_paid',
+          attemptCount: Number(job.attemptCount || 0),
+          pollCount: Number(job.pollCount || 0),
+          nextRetryAt: null,
+          lastError: `order_status_${orderStatus || 'unknown'}`,
+          summary: summarizeBrlAreasState(job.areasState || [])
+        };
+        const saveRes = await persistAndMirrorOutcome(ctx, {
+          claimKey, rawOrderId, email, productId, irIds, job, outcome: notPaidOutcome,
+          ga4Sent: Boolean(job.ga4Sent), legacyLicenseSent: Boolean(job.legacyLicenseSent)
+        });
+        if (!saveRes?.saved) {
+          return { statusCode: 200, bodyObj: { ok: true, inProgress: true, fencedOut: true, orderId: rawOrderId } };
+        }
+        return { statusCode: 200, bodyObj: { ok: true, status: 'order_not_paid', orderId: rawOrderId } };
       }
-      return { statusCode: 200, bodyObj: { ok: true, status: 'order_not_paid', orderId: rawOrderId } };
-    }
 
-    const markRes = await ctx.markVerifiedPaid(ctx.sql, { orderId: claimKey, leaseToken: job.leaseToken });
-    if (!markRes?.saved) {
-      return { statusCode: 200, bodyObj: { ok: true, inProgress: true, fencedOut: true, orderId: rawOrderId } };
+      if (!job.orderVerifiedPaid) {
+        const markRes = await ctx.markVerifiedPaid(ctx.sql, { orderId: claimKey, leaseToken: job.leaseToken });
+        if (!markRes?.saved) {
+          return { statusCode: 200, bodyObj: { ok: true, inProgress: true, fencedOut: true, orderId: rawOrderId } };
+        }
+        job.orderVerifiedPaid = true;
+      }
+
+      const authEmail = String(order?.customer?.email || '').trim().toLowerCase();
+      if (authEmail && authEmail !== job.customerEmail) {
+        const updRes = await ctx.updateCustomerEmail(ctx.sql, {
+          orderId: claimKey,
+          leaseToken: job.leaseToken,
+          customerEmail: authEmail
+        });
+        if (!updRes?.saved) {
+          return { statusCode: 200, bodyObj: { ok: true, inProgress: true, fencedOut: true, orderId: rawOrderId } };
+        }
+        job.customerEmail = authEmail;
+        email = authEmail;
+      }
     }
-    job.orderVerifiedPaid = true;
   }
 
   let execOutcome;
   try {
     execOutcome = await executeBrlDeliveryJob({
       job,
-      token,
+      token: ctx.cachedToken || token,
       deadlineAt: ctx.deadlineAt,
       httpTimeoutMs: ctx.httpTimeoutMs,
       nowMs: ctx.nowMs,
@@ -751,7 +734,7 @@ async function executeClaimedWebhookJob(ctx, item) {
       checkInvitation: ctx.checkInvitation,
       onUnauthorized: () => {
         ctx.cachedToken = null;
-        clearBrlCaktoTokenCache();
+        ctx.clearTokenCache();
       }
     });
   } catch (err) {
@@ -766,17 +749,31 @@ async function executeClaimedWebhookJob(ctx, item) {
   let ga4Sent = Boolean(job.ga4Sent);
   let legacyLicenseSent = Boolean(job.legacyLicenseSent);
   if (order) {
-    const effects = await runOrderSideEffects(ctx, { rawOrderId, email, irIds, order, job });
+    const effects = await runBrlOrderSideEffects({
+      sql: ctx.sql,
+      rawOrderId,
+      claimKey,
+      email,
+      resolvedItems: buildResolvedBrlItems(irIds, order),
+      order,
+      eventName: ctx.eventName,
+      leaseToken: job.leaseToken,
+      ga4Sent,
+      legacyLicenseSent,
+      upsertBuyer: ctx.upsertBuyer,
+      hasCustomUpsert: ctx.hasCustomUpsert,
+      saveLegacyLicense: ctx.saveLegacyLicense,
+      sendGa4: ctx.sendGa4,
+      markSideEffects: ctx.markSideEffects,
+      getSideEffectState: ctx.getSideEffectState,
+      deadlineAt: ctx.deadlineAt,
+      httpTimeoutMs: ctx.httpTimeoutMs
+    });
+    if (effects.fencedOut) {
+      return { statusCode: 200, bodyObj: { ok: true, inProgress: true, fencedOut: true, orderId: rawOrderId } };
+    }
     ga4Sent = effects.ga4Sent;
     legacyLicenseSent = effects.legacyLicenseSent;
-    if ((ga4Sent && !job.ga4Sent) || (legacyLicenseSent && !job.legacyLicenseSent)) {
-      await ctx.markSideEffects(ctx.sql, {
-        orderId: claimKey,
-        leaseToken: job.leaseToken,
-        ga4Sent,
-        legacyLicenseSent
-      }).catch((err) => console.error('[cakto-webhook] markSideEffects failed:', claimKey, safeDbErrorTag(err)));
-    }
   }
 
   let saveRes;
@@ -868,9 +865,12 @@ export async function processCaktoWebhookEvent(event = {}, deps = {}) {
     eventName,
     isTrackedLifecycleEvent,
     cachedToken: null,
+    tokenRefreshed: false,
+    abortUnauthorized: false,
     leaseSeconds: Number.isFinite(deps.leaseSeconds) ? deps.leaseSeconds : DEFAULT_BRL_WEBHOOK_LEASE_SECONDS,
     httpTimeoutMs: Number.isFinite(deps.httpTimeoutMs) ? deps.httpTimeoutMs : DEFAULT_WEBHOOK_HTTP_TIMEOUT_MS,
     getToken: deps.getAccessToken || ((t) => getBrlCaktoAccessToken(fetch, { timeoutMs: t })),
+    clearTokenCache: deps.clearTokenCache || (() => clearBrlCaktoTokenCache()),
     fetchOrder: deps.fetchOrder || ((tok, id, t) => fetchBrlCaktoOrder(tok, id, fetch, { timeoutMs: t })),
     findOrderItems: deps.findOrderItems || findOrderItemsByProductId,
     findOrderItemsByOffer: deps.findOrderItemsByOffer || findOrderItemsByOfferId,
@@ -879,6 +879,8 @@ export async function processCaktoWebhookEvent(event = {}, deps = {}) {
     claimJob: deps.claimJob || claimBrlJobForWebhook,
     checkpointAreas: deps.checkpointAreas || checkpointBrlAreasState,
     markVerifiedPaid: deps.markVerifiedPaid || markBrlOrderVerifiedPaid,
+    updateCustomerEmail: deps.updateCustomerEmail || (async (s, rec) => (deps.claimJob ? { saved: true } : updateBrlJobCustomerEmail(s, rec))),
+    getSideEffectState: deps.getSideEffectState || (deps.claimJob ? null : getBrlJobSideEffectState),
     markSideEffects: deps.markSideEffects || markBrlSideEffects,
     saveOutcome: deps.saveOutcome || saveBrlJobOutcome,
     mirrorLegacy: deps.mirrorLegacy || mirrorLegacyBrlOrderSummary,
@@ -886,7 +888,7 @@ export async function processCaktoWebhookEvent(event = {}, deps = {}) {
     hasCustomUpsert: typeof deps.upsertBuyer === 'function',
     importEmail: deps.importEmail || ((tok, areaId, email, t) => importBrlMemberEmail(tok, areaId, email, fetch, { timeoutMs: t })),
     checkEnrollment: deps.checkEnrollment || ((tok, areaId, email, t) => checkBrlMemberEnrollment(tok, areaId, email, fetch, { timeoutMs: t })),
-    checkInvitation: deps.checkInvitation || ((tok, areaId, email, t) => checkBrlMemberInvitation(tok, areaId, email, fetch, { timeoutMs: t })),
+    checkInvitation: deps.checkInvitation || ((tok, areaId, email, t, now) => checkBrlMemberInvitation(tok, areaId, email, fetch, { timeoutMs: t, nowMs: now })),
     saveLegacyLicense: deps.saveLegacyLicense || null,
     sendGa4: deps.sendGa4 || sendGa4Purchase,
     memberMapOverride: deps.memberMapOverride || null

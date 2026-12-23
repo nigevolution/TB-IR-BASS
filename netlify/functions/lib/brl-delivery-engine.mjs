@@ -216,7 +216,7 @@ async function runReadOnlyAreaCheck(
 
   let invitation;
   try {
-    invitation = await checkInvitation(token, area.memberAreaId, email, secondBudget);
+    invitation = await checkInvitation(token, area.memberAreaId, email, secondBudget, nowMs);
   } catch (err) {
     return {
       kind: 'get_error',

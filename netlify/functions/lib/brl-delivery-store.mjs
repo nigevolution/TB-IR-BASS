@@ -205,7 +205,7 @@ async function inspectLegacyBrlWebhookOrder(sql, rawOrderId, areas, nowIso) {
 
   const statusObj = parseJsonObject(row.enrollment_status);
   const st = String(statusObj?.status || '').trim();
-  if (st === 'enrolled_v3' || st === 'legacy_only') {
+  if (BRL_TERMINAL_STATUSES.includes(st) || st === 'legacy_only') {
     return { exists: true, action: 'duplicate', status: st };
   }
   if ((row.enrollment_status == null || st === 'processing') && row.is_recent === true) {
@@ -516,6 +516,44 @@ export async function markBrlOrderVerifiedPaid(sql, { orderId, leaseToken }) {
   `;
   const saved = Boolean(rows?.length > 0);
   return { saved, fencedOut: !saved };
+}
+
+export async function updateBrlJobCustomerEmail(sql, { orderId, leaseToken, customerEmail }) {
+  if (!orderId || !leaseToken || !customerEmail) {
+    return { saved: false, fencedOut: true };
+  }
+  const rows = await sql`
+    UPDATE brl_delivery_jobs
+    SET customer_email = ${String(customerEmail).trim().toLowerCase()},
+        updated_at = NOW()
+    WHERE order_id = ${orderId}
+      AND lease_token = ${leaseToken}::uuid
+    RETURNING order_id
+  `;
+  const saved = Boolean(rows?.length > 0);
+  return { saved, fencedOut: !saved };
+}
+
+export async function getBrlJobSideEffectState(sql, { orderId, leaseToken }) {
+  if (!orderId || !leaseToken) {
+    return { found: false, fencedOut: true };
+  }
+  const rows = await sql`
+    SELECT ga4_sent, legacy_license_sent
+    FROM brl_delivery_jobs
+    WHERE order_id = ${orderId}
+      AND lease_token = ${leaseToken}::uuid
+    LIMIT 1
+  `;
+  if (!rows?.length) {
+    return { found: false, fencedOut: true };
+  }
+  return {
+    found: true,
+    fencedOut: false,
+    ga4Sent: Boolean(rows[0].ga4_sent),
+    legacyLicenseSent: Boolean(rows[0].legacy_license_sent)
+  };
 }
 
 export async function markBrlSideEffects(sql, { orderId, leaseToken, ga4Sent, legacyLicenseSent }) {

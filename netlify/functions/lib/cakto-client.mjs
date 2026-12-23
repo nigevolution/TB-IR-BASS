@@ -1,4 +1,4 @@
-import { getEnv } from './db.mjs';
+import { resolveBrlCaktoCredentials } from './brl-cakto-client.mjs';
 
 const CAKTO_API_BASE = 'https://api.cakto.com.br/public_api';
 
@@ -8,11 +8,8 @@ const tokenCacheByKey = new Map();
  * Authenticates against Cakto OAuth2 endpoint and caches token briefly per credential scope.
  */
 export async function getCaktoAccessToken(fetchFn = fetch, credentials = null) {
-  const staticToken = credentials ? '' : getEnv('CAKTO_TOKEN');
+  const { staticToken, clientId, clientSecret } = resolveBrlCaktoCredentials(credentials);
   if (staticToken) return staticToken;
-
-  const clientId = credentials?.clientId || getEnv('CACKTO_CLIENT_ID') || getEnv('CAKTO_CLIENT_ID');
-  const clientSecret = credentials?.clientSecret || getEnv('CACKTO_CLIENT_SECRET') || getEnv('CAKTO_CLIENT_SECRET');
   if (!clientId || !clientSecret) {
     throw new Error('Cakto OAuth credentials not configured');
   }

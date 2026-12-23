@@ -21,14 +21,33 @@ function normalizeBaseUrl(baseUrl) {
   return String(baseUrl || DEFAULT_BRL_CAKTO_API_BASE).replace(/\/+$/, '');
 }
 
+/**
+ * Single canonical credential resolver shared by all BRL Cakto callers
+ * (`cakto-webhook.js`, `brl-cakto-client.mjs`, `cakto-client.mjs`, `buyer-verification.mjs`, `reconcile-brl-deliveries.mjs`).
+ * Precedence: correctly spelled `CAKTO_*` first, then legacy typo `CACKTO_*`, always trimmed.
+ */
+export function resolveBrlCaktoCredentials(overrides = null) {
+  const hasExplicitOauth = Boolean(overrides && (overrides.clientId !== undefined || overrides.clientSecret !== undefined));
+  const staticToken = hasExplicitOauth ? '' : String(getEnv('CAKTO_TOKEN', '')).trim();
+  const clientId = String(
+    overrides?.clientId !== undefined
+      ? overrides.clientId
+      : (getEnv('CAKTO_CLIENT_ID', '') || getEnv('CACKTO_CLIENT_ID', ''))
+  ).trim();
+  const clientSecret = String(
+    overrides?.clientSecret !== undefined
+      ? overrides.clientSecret
+      : (getEnv('CAKTO_CLIENT_SECRET', '') || getEnv('CACKTO_CLIENT_SECRET', ''))
+  ).trim();
+  return { staticToken, clientId, clientSecret };
+}
+
 function resolveBrlClientId(clientId) {
-  if (clientId !== undefined) return String(clientId).trim();
-  return String(getEnv('CACKTO_CLIENT_ID') || getEnv('CAKTO_CLIENT_ID') || '').trim();
+  return resolveBrlCaktoCredentials(clientId !== undefined ? { clientId } : null).clientId;
 }
 
 function resolveBrlClientSecret(clientSecret) {
-  if (clientSecret !== undefined) return String(clientSecret).trim();
-  return String(getEnv('CACKTO_CLIENT_SECRET') || getEnv('CAKTO_CLIENT_SECRET') || '').trim();
+  return resolveBrlCaktoCredentials(clientSecret !== undefined ? { clientSecret } : null).clientSecret;
 }
 
 function buildTimeoutError(message = 'Cakto BRL request timed out') {
@@ -44,8 +63,9 @@ function buildTruncatedLookupError() {
 }
 
 function parseRetryAfterSeconds(headerValue) {
-  if (!headerValue) return null;
-  const num = Number(String(headerValue).trim());
+  const trimmed = String(headerValue ?? '').trim();
+  if (!trimmed) return null;
+  const num = Number(trimmed);
   if (Number.isFinite(num) && num >= 0 && num <= 3600) {
     return Math.ceil(num);
   }
@@ -285,6 +305,21 @@ export async function checkBrlMemberEnrollment(
   return best || { found: false };
 }
 
+function isBetterInvitationCandidate(candidate, currentBest, nowMs) {
+  if (!currentBest) return true;
+  if (candidate.rank !== currentBest.rank) return candidate.rank > currentBest.rank;
+  if (candidate.status === 'active' && currentBest.status === 'active') {
+    const candMs = candidate.expiresAt ? Date.parse(String(candidate.expiresAt)) : NaN;
+    const bestMs = currentBest.expiresAt ? Date.parse(String(currentBest.expiresAt)) : NaN;
+    const candExpired = Number.isFinite(candMs) && candMs <= nowMs;
+    const bestExpired = Number.isFinite(bestMs) && bestMs <= nowMs;
+    if (candExpired !== bestExpired) return !candExpired;
+    if (Number.isFinite(candMs) && Number.isFinite(bestMs)) return candMs > bestMs;
+    if (!Number.isFinite(candMs) && Number.isFinite(bestMs)) return true;
+  }
+  return false;
+}
+
 export async function checkBrlMemberInvitation(
   token,
   areaId,
@@ -292,7 +327,8 @@ export async function checkBrlMemberInvitation(
   fetchFn = fetch,
   {
     timeoutMs = DEFAULT_BRL_HTTP_TIMEOUT_MS,
-    baseUrl = DEFAULT_BRL_CAKTO_API_BASE
+    baseUrl = DEFAULT_BRL_CAKTO_API_BASE,
+    nowMs = Date.now()
   } = {}
 ) {
   const targetEmail = String(email || '').trim().toLowerCase();
@@ -300,7 +336,6 @@ export async function checkBrlMemberInvitation(
 
   const deadlineAt = Date.now() + Math.max(50, Math.floor(Number(timeoutMs) || DEFAULT_BRL_HTTP_TIMEOUT_MS));
   let best = null;
-  let bestRank = -1;
   let truncated = false;
   for (let page = 1; page <= MAX_LOOKUP_PAGES; page += 1) {
     const remaining = deadlineAt - Date.now();
@@ -316,15 +351,15 @@ export async function checkBrlMemberInvitation(
       const invEmail = String(inv?.email || '').trim().toLowerCase();
       if (invEmail !== targetEmail) continue;
       const status = String(inv?.status || '').trim().toLowerCase();
-      const rank = INVITATION_STATUS_PRIORITY[status] || 0;
-      if (rank > bestRank) {
-        bestRank = rank;
-        best = {
-          found: true,
-          status: status || 'unknown',
-          invitationId: inv?.id || null,
-          expiresAt: inv?.expires_at || null
-        };
+      const candidate = {
+        found: true,
+        status: status || 'unknown',
+        rank: INVITATION_STATUS_PRIORITY[status] || 0,
+        invitationId: inv?.id || null,
+        expiresAt: inv?.expires_at || null
+      };
+      if (isBetterInvitationCandidate(candidate, best, nowMs)) {
+        best = candidate;
       }
     }
     if (best?.status === 'accepted') break;
@@ -332,7 +367,13 @@ export async function checkBrlMemberInvitation(
     if (page === MAX_LOOKUP_PAGES) truncated = true;
   }
   if (truncated) throw buildTruncatedLookupError();
-  return best || { found: false };
+  if (!best) return { found: false };
+  return {
+    found: true,
+    status: best.status,
+    invitationId: best.invitationId,
+    expiresAt: best.expiresAt
+  };
 }
 
 export async function importBrlMemberEmail(

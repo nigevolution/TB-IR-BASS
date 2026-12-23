@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import path from "node:path";
 
 import {
+  resolveBrlCaktoCredentials,
   getBrlCaktoAccessToken,
   clearBrlCaktoCaches,
   clearBrlCaktoTokenCache,
@@ -12,6 +13,12 @@ import {
   checkBrlMemberInvitation,
   importBrlMemberEmail
 } from "../netlify/functions/lib/brl-cakto-client.mjs";
+import { getCaktoAccessToken } from "../netlify/functions/lib/cakto-client.mjs";
+import {
+  createDefaultBrlLegacyLicenseWriter,
+  runBrlOrderSideEffects
+} from "../netlify/functions/lib/brl-side-effects.mjs";
+import caktoWebhookDefault from "../netlify/functions/cakto-webhook.js";
 import {
   PREFLIGHT_GRACE_MS,
   buildInitialBrlAreasState,
@@ -748,5 +755,345 @@ test("brl-delivery-engine: status='processing' vira error (import_processing_asy
   });
   assert.equal(second.overallStatus, "enrolled_v3");
   assert.equal(posts, 1);
+});
+
+test("reconcile-brl-deliveries: job adiado 202 recebe GA4, licença legada e buyer_directory; order_not_paid atualiza diretório; defer falho seta ok=false", async () => {
+  const ga4Orders = [];
+  const licenses = [];
+  const buyers = [];
+  const saved = [];
+  const mirrored = [];
+
+  const report = await reconcileBrlDeliveries({
+    nowMs: Date.parse("2026-12-23T00:00:00.000Z"),
+    getSql: () => ({}),
+    ensureSchema: async () => {},
+    claimDueJobs: async () => [
+      {
+        orderId: "brl:def-paid",
+        rawOrderId: "def-paid",
+        customerEmail: "old@example.com",
+        caktoProductId: KIT_PRODUCT_ID,
+        itemIds: ["sadowsky-metroline"],
+        orderVerifiedPaid: false,
+        ga4Sent: false,
+        legacyLicenseSent: false,
+        prevStatus: "pending_retry",
+        attemptCount: 0,
+        pollCount: 0,
+        maxAttempts: 8,
+        maxPolls: 12,
+        leaseToken: crypto.randomUUID(),
+        areasState: buildInitialBrlAreasState([{ irId: "sadowsky-metroline", memberAreaId: AREA_SADOWSKY }])
+      },
+      {
+        orderId: "brl:def-refund",
+        rawOrderId: "def-refund",
+        customerEmail: "ref@example.com",
+        caktoProductId: KIT_PRODUCT_ID,
+        itemIds: ["sadowsky-metroline"],
+        orderVerifiedPaid: false,
+        ga4Sent: false,
+        legacyLicenseSent: false,
+        prevStatus: "pending_retry",
+        attemptCount: 0,
+        pollCount: 0,
+        maxAttempts: 8,
+        maxPolls: 12,
+        leaseToken: crypto.randomUUID(),
+        areasState: buildInitialBrlAreasState([{ irId: "sadowsky-metroline", memberAreaId: AREA_SADOWSKY }])
+      }
+    ],
+    getAccessToken: async () => "tok",
+    fetchOrder: async (_t, id) => (
+      id === "def-refund"
+        ? { id, status: "refunded", customer: { email: "ref@example.com", phone: "5511999990000" }, product: { name: "Kit" } }
+        : { id, status: "paid", amount: 39, customer: { email: "auth@example.com", phone: "5511999991111" }, product: { name: "Kit" } }
+    ),
+    upsertBuyer: async (_s, rec) => { buyers.push(rec); },
+    saveLegacyLicense: async (rec) => { licenses.push(rec); return { ok: true, skipped: false }; },
+    sendGa4: async (ord) => { ga4Orders.push(ord); return { ok: true, skipped: false }; },
+    markSideEffects: async () => ({ saved: true }),
+    markVerifiedPaid: async () => ({ saved: true }),
+    checkpointAreas: async () => ({ saved: true }),
+    updateCustomerEmail: async (_s, rec) => { assert.equal(rec.customerEmail, "auth@example.com"); return { saved: true }; },
+    importEmail: async (_t, _a, email) => {
+      assert.equal(email, "auth@example.com", "must enroll authoritative order.customer.email");
+      return { status: "completed", summary: { criados: 1, convites: 0, ja_existe: 0, erros: 0 } };
+    },
+    checkEnrollment: async () => ({ found: false }),
+    checkInvitation: async () => ({ found: false }),
+    saveOutcome: async (_s, out) => { saved.push(out); return { saved: true, fencedOut: false }; },
+    mirrorLegacy: async (_s, m) => { mirrored.push(m); }
+  });
+
+  assert.equal(report.ok, true);
+  assert.equal(ga4Orders.length, 1);
+  assert.equal(ga4Orders[0].id, "def-paid");
+  assert.equal(licenses.length, 1);
+  assert.equal(licenses[0].email, "auth@example.com");
+  assert.equal(buyers.find((b) => b.orderId === "def-refund")?.orderStatus, "refunded");
+  assert.equal(buyers.find((b) => b.orderId === "def-paid")?.orderStatus, "paid");
+  assert.equal(saved.find((s) => s.orderId === "brl:def-paid")?.ga4Sent, true);
+  assert.equal(saved.find((s) => s.orderId === "brl:def-paid")?.legacyLicenseSent, true);
+  assert.equal(mirrored.find((m) => m.rawOrderId === "def-paid")?.ga4Sent, true);
+
+  // Defer failure sets ok=false and increments errors
+  const deferErrReport = await reconcileBrlDeliveries({
+    deadlineMs: -1,
+    getSql: () => ({}),
+    ensureSchema: async () => {},
+    claimDueJobs: async () => [{
+      orderId: "brl:def-err",
+      rawOrderId: "def-err",
+      customerEmail: "e@example.com",
+      orderVerifiedPaid: true,
+      prevStatus: "pending_retry",
+      attemptCount: 0,
+      pollCount: 0,
+      leaseToken: crypto.randomUUID(),
+      areasState: []
+    }],
+    getAccessToken: async () => "tok",
+    saveOutcome: async () => { throw new Error("db fail"); },
+    mirrorLegacy: async () => {}
+  });
+  assert.equal(deferErrReport.ok, false);
+  assert.equal(deferErrReport.errors, 1);
+});
+
+test("precedência unificada CAKTO_* > CACKTO_* com trim, HTTP 401 refresh/cache clear e convite active válido vence expirado", async () => {
+  const prevKeys = ["CAKTO_TOKEN", "CAKTO_CLIENT_ID", "CACKTO_CLIENT_ID", "CAKTO_CLIENT_SECRET", "CACKTO_CLIENT_SECRET"];
+  const savedEnv = Object.fromEntries(prevKeys.map((k) => [k, process.env[k]]));
+  try {
+    process.env.CAKTO_TOKEN = "   ";
+    process.env.CAKTO_CLIENT_ID = " canonical-id ";
+    process.env.CACKTO_CLIENT_ID = "legacy-id";
+    process.env.CAKTO_CLIENT_SECRET = " canonical-sec ";
+    process.env.CACKTO_CLIENT_SECRET = "legacy-sec";
+
+    const creds = resolveBrlCaktoCredentials();
+    assert.equal(creds.staticToken, "");
+    assert.equal(creds.clientId, "canonical-id");
+    assert.equal(creds.clientSecret, "canonical-sec");
+
+    const seenIds = [];
+    const tokenFetch = async (_url, init) => {
+      seenIds.push(new URLSearchParams(init.body).get("client_id"));
+      return new Response(JSON.stringify({ access_token: "tok-canon", expires_in: 3600 }), { status: 200 });
+    };
+    clearBrlCaktoCaches();
+    await getBrlCaktoAccessToken(tokenFetch);
+    await getCaktoAccessToken(tokenFetch);
+    assert.deepEqual(seenIds, ["canonical-id", "canonical-id"]);
+  } finally {
+    for (const k of prevKeys) {
+      if (savedEnv[k] === undefined) delete process.env[k];
+      else process.env[k] = savedEnv[k];
+    }
+  }
+
+  // checkBrlMemberInvitation: active válido vence active expirado mesmo se expirado vier primeiro
+  const inv = await checkBrlMemberInvitation("tok", AREA_SADOWSKY, "b@example.com", async () => (
+    new Response(JSON.stringify({
+      results: [
+        { id: "inv-expired", email: "b@example.com", status: "active", expires_at: "2026-12-01T00:00:00.000Z" },
+        { id: "inv-valid", email: "b@example.com", status: "active", expires_at: "2027-01-01T00:00:00.000Z" }
+      ]
+    }), { status: 200 })
+  ), { baseUrl: "https://mock.local/public_api", nowMs: Date.parse("2026-12-23T00:00:00.000Z") });
+  assert.equal(inv.invitationId, "inv-valid");
+
+  // HTTP 401 inside ingestWebhookOrderEntry clears cache, refreshes once, and completes minimal order
+  let clearCount = 0;
+  let tokCount = 0;
+  let fetchCount = 0;
+  const nowSec = 1_798_000_000;
+  const res401 = await processCaktoWebhookEvent(
+    makeSignedEvent({ event: "purchase_approved", data: { id: "ord-401-min" } }, "whsec-brl-test", nowSec),
+    {
+      secret: "whsec-brl-test",
+      nowSeconds: nowSec,
+      nowMs: nowSec * 1000,
+      getSql: () => ({}),
+      ensureSchema: async () => {},
+      findOrderItemsByOffer: async () => [],
+      getAccessToken: async () => `tok-${++tokCount}`,
+      clearTokenCache: () => { clearCount += 1; },
+      fetchOrder: async (tok, id) => {
+        fetchCount += 1;
+        if (tok === "tok-1") throw Object.assign(new Error("unauth"), { status: 401 });
+        return { id, status: "paid", customer: { email: "ok@example.com" }, offer: { id: "o1", name: KIT_OFFER_2 }, product: { id: KIT_PRODUCT_ID } };
+      },
+      claimJob: async (_s, rec) => ({ action: "fresh", job: makeFreshJob(rec) }),
+      checkpointAreas: async () => ({ saved: true }),
+      markSideEffects: async () => ({ saved: true }),
+      saveOutcome: async () => ({ saved: true, fencedOut: false }),
+      mirrorLegacy: async () => {},
+      importEmail: async () => ({ status: "completed", summary: { criados: 1, convites: 0, ja_existe: 0, erros: 0 } }),
+      checkEnrollment: async () => ({ found: false }),
+      checkInvitation: async () => ({ found: false }),
+      sendGa4: async () => ({ ok: true })
+    }
+  );
+  assert.equal(res401.statusCode, 200);
+  assert.equal(clearCount, 1);
+  assert.equal(tokCount, 2);
+  assert.equal(fetchCount, 2);
+
+  // HTTP 401 inside reconcile-brl-deliveries fetchOrder refreshes once and mirrors on failure
+  let recClear = 0;
+  let recTok = 0;
+  let recFetch = 0;
+  const recMirrored = [];
+  const rec401 = await reconcileBrlDeliveries({
+    nowMs: Date.parse("2026-12-23T00:00:00.000Z"),
+    getSql: () => ({}),
+    ensureSchema: async () => {},
+    claimDueJobs: async () => [{
+      orderId: "brl:rec-401",
+      rawOrderId: "rec-401",
+      customerEmail: "r@example.com",
+      orderVerifiedPaid: false,
+      prevStatus: "pending_retry",
+      attemptCount: 0,
+      pollCount: 0,
+      leaseToken: crypto.randomUUID(),
+      areasState: buildInitialBrlAreasState([{ irId: "sadowsky-metroline", memberAreaId: AREA_SADOWSKY }])
+    }],
+    getAccessToken: async () => `rtok-${++recTok}`,
+    clearTokenCache: () => { recClear += 1; },
+    fetchOrder: async (tok, id) => {
+      recFetch += 1;
+      if (tok === "rtok-1") throw Object.assign(new Error("unauth"), { status: 401 });
+      throw Object.assign(new Error("down"), { status: 503 });
+    },
+    saveOutcome: async () => ({ saved: true, fencedOut: false }),
+    mirrorLegacy: async (_s, m) => { recMirrored.push(m); }
+  });
+  assert.equal(recClear, 1);
+  assert.equal(recTok, 2);
+  assert.equal(recFetch, 2);
+  assert.equal(recMirrored.length, 1);
+  assert.equal(rec401.results[0].error, "cakto_http_503");
+});
+
+test("side-effects: skipped/error não grava legacyLicenseSent=true, fencing bloqueia duplicidade, webhook content-type e retry sem order fetch", async () => {
+  const prevUrl = process.env.SUPABASE_URL;
+  const prevKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  try {
+    const writer = createDefaultBrlLegacyLicenseWriter();
+    const skippedRes = await writer({ email: "x@example.com" });
+    assert.equal(skippedRes.skipped, true);
+
+    const effSkipped = await runBrlOrderSideEffects({
+      sql: {},
+      rawOrderId: "ord-sk",
+      claimKey: "brl:ord-sk",
+      email: "x@example.com",
+      order: { id: "ord-sk", status: "paid" },
+      saveLegacyLicense: writer,
+      sendGa4: async () => ({ skipped: true }),
+      httpTimeoutMs: 500
+    });
+    assert.equal(effSkipped.legacyLicenseSent, false);
+    assert.equal(effSkipped.ga4Sent, false);
+
+    // Fencing blocks side effects entirely before calling Supabase/GA4
+    let fired = 0;
+    const effFenced = await runBrlOrderSideEffects({
+      sql: {},
+      rawOrderId: "ord-fn",
+      claimKey: "brl:ord-fn",
+      email: "x@example.com",
+      order: { id: "ord-fn", status: "paid" },
+      leaseToken: "stale-lease",
+      getSideEffectState: async () => ({ found: false, fencedOut: true }),
+      saveLegacyLicense: async () => { fired += 1; },
+      sendGa4: async () => { fired += 1; return { ok: true }; },
+      httpTimeoutMs: 500
+    });
+    assert.equal(effFenced.fencedOut, true);
+    assert.equal(fired, 0);
+
+    // Hanging side effect times out cleanly without hanging
+    const effTimeout = await runBrlOrderSideEffects({
+      sql: {},
+      rawOrderId: "ord-to",
+      claimKey: "brl:ord-to",
+      email: "x@example.com",
+      order: { id: "ord-to", status: "paid" },
+      saveLegacyLicense: () => new Promise(() => {}),
+      sendGa4: async () => ({ ok: true }),
+      deadlineAt: Date.now() + 350,
+      httpTimeoutMs: 250
+    });
+    assert.equal(effTimeout.legacyLicenseSent, false);
+  } finally {
+    if (prevUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = prevUrl;
+    if (prevKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    else process.env.SUPABASE_SERVICE_ROLE_KEY = prevKey;
+  }
+
+  // Resume webhook with orderVerifiedPaid=true but ga4Sent=false still fetches order and delivers GA4 + license
+  let resumedGa4 = 0;
+  let resumedLic = 0;
+  const nowSec = 1_798_000_000;
+  await processCaktoWebhookEvent(
+    makeSignedEvent({
+      event: "purchase_approved",
+      data: { id: "res-side-1", status: "paid", customer: { email: "s@example.com" }, offer: { id: "os", name: KIT_OFFER_2 }, product: { id: KIT_PRODUCT_ID } }
+    }, "whsec-brl-test", nowSec),
+    {
+      secret: "whsec-brl-test",
+      nowSeconds: nowSec,
+      nowMs: nowSec * 1000,
+      getSql: () => ({}),
+      ensureSchema: async () => {},
+      findOrderItemsByOffer: async () => [],
+      claimJob: async (_s, rec) => ({
+        action: "resume",
+        job: makeFreshJob(rec, { prevStatus: "partial_error", orderVerifiedPaid: true, ga4Sent: false, legacyLicenseSent: false })
+      }),
+      checkpointAreas: async () => ({ saved: true }),
+      markSideEffects: async () => ({ saved: true }),
+      saveOutcome: async () => ({ saved: true, fencedOut: false }),
+      mirrorLegacy: async () => {},
+      getAccessToken: async () => "tok",
+      fetchOrder: async (_t, id) => ({ id, status: "paid", amount: 98.19, customer: { email: "s@example.com" }, offer: { id: "os", name: KIT_OFFER_2 }, product: { id: KIT_PRODUCT_ID } }),
+      importEmail: async () => ({ status: "completed", summary: { criados: 1, convites: 0, ja_existe: 0, erros: 0 } }),
+      checkEnrollment: async () => ({ found: false }),
+      checkInvitation: async () => ({ found: false }),
+      saveLegacyLicense: async () => { resumedLic += 1; return { ok: true }; },
+      sendGa4: async () => { resumedGa4 += 1; return { ok: true }; }
+    }
+  );
+  assert.equal(resumedGa4, 1);
+  assert.equal(resumedLic, 1);
+
+  // cakto-webhook.js sets text/plain for plain-text error responses and application/json for JSON responses
+  const prevWhSec = process.env.CAKTO_WEBHOOK_SECRET;
+  process.env.CAKTO_WEBHOOK_SECRET = "wh-ct-test";
+  try {
+    const badJsonRes = await caktoWebhookDefault(new Request("https://tbbassir.com.br/.netlify/functions/cakto-webhook", {
+      method: "POST",
+      body: "{bad"
+    }));
+    assert.equal(badJsonRes.status, 400);
+    assert.match(badJsonRes.headers.get("content-type") || "", /^text\/plain/i);
+
+    const ignoredRes = await caktoWebhookDefault(new Request("https://tbbassir.com.br/.netlify/functions/cakto-webhook", {
+      method: "POST",
+      body: JSON.stringify({ event: "other_event", secret: "wh-ct-test", data: {} })
+    }));
+    assert.equal(ignoredRes.status, 200);
+    assert.match(ignoredRes.headers.get("content-type") || "", /^text\/plain/i);
+  } finally {
+    if (prevWhSec === undefined) delete process.env.CAKTO_WEBHOOK_SECRET;
+    else process.env.CAKTO_WEBHOOK_SECRET = prevWhSec;
+  }
 });
 

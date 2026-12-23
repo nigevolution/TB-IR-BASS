@@ -1,4 +1,4 @@
-import { getSqlClient, ensureCartSchema } from './lib/db.mjs';
+import { getSqlClient, ensureCartSchema, upsertBuyerDirectoryRecord } from './lib/db.mjs';
 import {
   clearBrlCaktoTokenCache,
   getBrlCaktoAccessToken,
@@ -14,6 +14,9 @@ import {
   claimDueBrlJobsForReconcile,
   checkpointBrlAreasState,
   markBrlOrderVerifiedPaid,
+  updateBrlJobCustomerEmail,
+  getBrlJobSideEffectState,
+  markBrlSideEffects,
   saveBrlJobOutcome,
   mirrorLegacyBrlOrderSummary
 } from './lib/brl-delivery-store.mjs';
@@ -23,6 +26,12 @@ import {
   sanitizeErrorCode,
   summarizeBrlAreasState
 } from './lib/brl-delivery-engine.mjs';
+import { buildResolvedBrlItems } from './lib/cakto-webhook-processor.mjs';
+import {
+  createDefaultBrlLegacyLicenseWriter,
+  persistBrlBuyerDirectoryEntry,
+  runBrlOrderSideEffects
+} from './lib/brl-side-effects.mjs';
 
 export const config = {
   schedule: '*/5 * * * *'
@@ -52,7 +61,9 @@ async function deferJobForNextTick(saveOutcome, sql, job, nowMs, reason = 'defer
     attemptCount: Number(job.attemptCount || 0),
     pollCount: Number(job.pollCount || 0),
     nextRetryAt: new Date(nowMs).toISOString(),
-    lastError: reason
+    lastError: reason,
+    ga4Sent: Boolean(job.ga4Sent),
+    legacyLicenseSent: Boolean(job.legacyLicenseSent)
   });
 }
 
@@ -71,12 +82,26 @@ export async function reconcileBrlDeliveries(deps = {}) {
   const claimDueJobs = deps.claimDueJobs || claimDueBrlJobsForReconcile;
   const checkpointAreas = deps.checkpointAreas || checkpointBrlAreasState;
   const markVerifiedPaid = deps.markVerifiedPaid || markBrlOrderVerifiedPaid;
+  const updateCustomerEmail = deps.updateCustomerEmail || (deps.claimDueJobs ? (async () => ({ saved: true })) : updateBrlJobCustomerEmail);
+  const getSideEffectState = deps.getSideEffectState || (deps.claimDueJobs ? null : getBrlJobSideEffectState);
+  const markSideEffects = deps.markSideEffects || markBrlSideEffects;
   const saveOutcome = deps.saveOutcome || saveBrlJobOutcome;
   const mirrorLegacy = deps.mirrorLegacy || mirrorLegacyBrlOrderSummary;
+  const upsertBuyer = deps.upsertBuyer || upsertBuyerDirectoryRecord;
+  const hasCustomUpsert = typeof deps.upsertBuyer === 'function';
+  const saveLegacyLicense = deps.saveLegacyLicense !== undefined
+    ? deps.saveLegacyLicense
+    : createDefaultBrlLegacyLicenseWriter();
+  const sendGa4 = deps.sendGa4 !== undefined
+    ? deps.sendGa4
+    : (async (order) => {
+        const { sendGa4Purchase } = await import('./lib/ga4-purchase.mjs');
+        return sendGa4Purchase(order);
+      });
   const fetchOrder = deps.fetchOrder || ((tok, orderId, t) => fetchBrlCaktoOrder(tok, orderId, fetch, { timeoutMs: t }));
   const importEmail = deps.importEmail || ((tok, areaId, email, t) => importBrlMemberEmail(tok, areaId, email, fetch, { timeoutMs: t }));
   const checkEnrollment = deps.checkEnrollment || ((tok, areaId, email, t) => checkBrlMemberEnrollment(tok, areaId, email, fetch, { timeoutMs: t }));
-  const checkInvitation = deps.checkInvitation || ((tok, areaId, email, t) => checkBrlMemberInvitation(tok, areaId, email, fetch, { timeoutMs: t }));
+  const checkInvitation = deps.checkInvitation || ((tok, areaId, email, t, now) => checkBrlMemberInvitation(tok, areaId, email, fetch, { timeoutMs: t, nowMs: now }));
   const clearToken = deps.clearTokenCache || (() => clearBrlCaktoTokenCache());
   const getToken = deps.getAccessToken || ((t) => getBrlCaktoAccessToken(fetch, { timeoutMs: t }));
 
@@ -97,7 +122,11 @@ export async function reconcileBrlDeliveries(deps = {}) {
     let fencedOut = 0;
     for (const job of jobs) {
       const outcome = buildBrlTokenFailureOutcome(job, code, nowMs, err?.retryAfterSeconds);
-      const res = await saveOutcome(sql, outcome).catch((saveErr) => {
+      const res = await saveOutcome(sql, {
+        ...outcome,
+        ga4Sent: Boolean(job.ga4Sent),
+        legacyLicenseSent: Boolean(job.legacyLicenseSent)
+      }).catch((saveErr) => {
         console.error('[reconcile-brl] save token fail error:', job.orderId, safeDbErrorTag(saveErr));
         return { saved: false, fencedOut: false };
       });
@@ -137,8 +166,12 @@ export async function reconcileBrlDeliveries(deps = {}) {
         remainingJobs.map((remJob) => deferJobForNextTick(saveOutcome, sql, remJob, nowMs, reason))
       );
       deferResults.forEach((d, idx) => {
-        if (d.status === 'fulfilled' && d.value?.saved) deferred += 1;
-        else if (d.status === 'rejected') {
+        if (d.status === 'fulfilled' && d.value?.saved) {
+          deferred += 1;
+        } else if (d.status === 'fulfilled' && d.value?.fencedOut) {
+          fencedOut += 1;
+        } else {
+          errors += 1;
           console.error('[reconcile-brl] defer failed:', remainingJobs[idx].orderId, safeDbErrorTag(d.reason));
         }
       });
@@ -147,63 +180,128 @@ export async function reconcileBrlDeliveries(deps = {}) {
 
     try {
       const rawOrderId = job.rawOrderId || String(job.orderId).replace(/^brl:/, '');
-      if (!job.orderVerifiedPaid) {
+      const needsOrderFetch = !job.orderVerifiedPaid || !job.ga4Sent || !job.legacyLicenseSent;
+      let order = null;
+
+      if (needsOrderFetch) {
         const orderBudget = Math.max(250, Math.min(httpTimeoutMs, deadlineAt - Date.now() - 250));
-        let order;
         try {
           order = await fetchOrder(token, rawOrderId, orderBudget);
         } catch (orderErr) {
-          const code = sanitizeErrorCode(orderErr);
           if (Number(orderErr?.status) === 401) {
             clearToken();
-            abortRestUnauthorized = true;
+            if (!tokenRefreshed && deadlineAt - Date.now() >= MIN_JOB_BUDGET_MS) {
+              tokenRefreshed = true;
+              try {
+                token = await getToken(Math.max(250, Math.min(httpTimeoutMs, deadlineAt - Date.now() - 250)));
+                order = await fetchOrder(token, rawOrderId, Math.max(250, Math.min(httpTimeoutMs, deadlineAt - Date.now() - 250)));
+              } catch (retryErr) {
+                if (Number(retryErr?.status) === 401) abortRestUnauthorized = true;
+                orderErr = retryErr;
+              }
+            } else {
+              abortRestUnauthorized = true;
+            }
           }
-          const failOutcome = buildBrlTokenFailureOutcome(job, `order_${code}`, nowMs, orderErr?.retryAfterSeconds);
-          const failSave = await saveOutcome(sql, failOutcome);
-          if (failSave?.saved) saved += 1;
-          else if (failSave?.fencedOut) fencedOut += 1;
-          results.push({ orderId: job.orderId, status: failOutcome.overallStatus, error: code });
-          continue;
-        }
-        const status = String(order?.status || '').trim().toLowerCase();
-        if (status !== 'paid') {
-          const notPaidOutcome = {
-            areasState: job.areasState || [],
-            overallStatus: 'order_not_paid',
-            attemptCount: Number(job.attemptCount || 0),
-            pollCount: Number(job.pollCount || 0),
-            nextRetryAt: null,
-            lastError: `order_status_${status || 'unknown'}`,
-            summary: summarizeBrlAreasState(job.areasState || [])
-          };
-          const saveRes = await saveOutcome(sql, {
-            orderId: job.orderId,
-            leaseToken: job.leaseToken,
-            ...notPaidOutcome
-          });
-          if (saveRes?.saved) {
-            saved += 1;
-            await mirrorLegacy(sql, {
-              rawOrderId,
-              customerEmail: job.customerEmail,
-              caktoProductId: job.caktoProductId,
-              itemIds: job.itemIds,
-              outcome: notPaidOutcome,
-              ga4Sent: Boolean(job.ga4Sent)
-            }).catch(() => {});
-          } else if (saveRes?.fencedOut) {
-            fencedOut += 1;
+          if (!order) {
+            if (!job.orderVerifiedPaid) {
+              const code = sanitizeErrorCode(orderErr);
+              const failOutcome = buildBrlTokenFailureOutcome(job, `order_${code}`, nowMs, orderErr?.retryAfterSeconds);
+              const failSave = await saveOutcome(sql, {
+                ...failOutcome,
+                ga4Sent: Boolean(job.ga4Sent),
+                legacyLicenseSent: Boolean(job.legacyLicenseSent)
+              });
+              if (failSave?.saved) {
+                saved += 1;
+                await mirrorLegacy(sql, {
+                  rawOrderId,
+                  customerEmail: job.customerEmail,
+                  caktoProductId: job.caktoProductId,
+                  itemIds: job.itemIds,
+                  outcome: failOutcome,
+                  ga4Sent: Boolean(job.ga4Sent)
+                }).catch((mErr) => {
+                  console.error('[reconcile-brl] mirrorLegacy failed:', job.orderId, safeDbErrorTag(mErr));
+                });
+              } else if (failSave?.fencedOut) {
+                fencedOut += 1;
+              }
+              results.push({ orderId: job.orderId, status: failOutcome.overallStatus, error: code });
+              continue;
+            }
+            console.error('[reconcile-brl] side-effect fetchOrder failed:', job.orderId, sanitizeErrorCode(orderErr));
           }
-          results.push({ orderId: job.orderId, status: 'order_not_paid' });
-          continue;
         }
-        const markRes = await markVerifiedPaid(sql, { orderId: job.orderId, leaseToken: job.leaseToken });
-        if (!markRes?.saved) {
-          fencedOut += 1;
-          results.push({ orderId: job.orderId, fencedOut: true });
-          continue;
+
+        if (order) {
+          const orderStatus = String(order?.status || '').trim().toLowerCase();
+          if (!job.orderVerifiedPaid && orderStatus !== 'paid') {
+            await persistBrlBuyerDirectoryEntry({
+              sql,
+              upsertBuyer,
+              hasCustomUpsert,
+              order,
+              eventName: orderStatus === 'refunded' ? 'refund' : (orderStatus === 'chargedback' ? 'chargeback' : '')
+            });
+            const notPaidOutcome = {
+              areasState: job.areasState || [],
+              overallStatus: 'order_not_paid',
+              attemptCount: Number(job.attemptCount || 0),
+              pollCount: Number(job.pollCount || 0),
+              nextRetryAt: null,
+              lastError: `order_status_${orderStatus || 'unknown'}`,
+              summary: summarizeBrlAreasState(job.areasState || [])
+            };
+            const saveRes = await saveOutcome(sql, {
+              orderId: job.orderId,
+              leaseToken: job.leaseToken,
+              ...notPaidOutcome,
+              ga4Sent: Boolean(job.ga4Sent),
+              legacyLicenseSent: Boolean(job.legacyLicenseSent)
+            });
+            if (saveRes?.saved) {
+              saved += 1;
+              await mirrorLegacy(sql, {
+                rawOrderId,
+                customerEmail: job.customerEmail,
+                caktoProductId: job.caktoProductId,
+                itemIds: job.itemIds,
+                outcome: notPaidOutcome,
+                ga4Sent: Boolean(job.ga4Sent)
+              }).catch(() => {});
+            } else if (saveRes?.fencedOut) {
+              fencedOut += 1;
+            }
+            results.push({ orderId: job.orderId, status: 'order_not_paid' });
+            continue;
+          }
+
+          if (!job.orderVerifiedPaid) {
+            const markRes = await markVerifiedPaid(sql, { orderId: job.orderId, leaseToken: job.leaseToken });
+            if (!markRes?.saved) {
+              fencedOut += 1;
+              results.push({ orderId: job.orderId, fencedOut: true });
+              continue;
+            }
+            job.orderVerifiedPaid = true;
+          }
+
+          const authEmail = String(order?.customer?.email || '').trim().toLowerCase();
+          if (authEmail && authEmail !== job.customerEmail) {
+            const updRes = await updateCustomerEmail(sql, {
+              orderId: job.orderId,
+              leaseToken: job.leaseToken,
+              customerEmail: authEmail
+            });
+            if (!updRes?.saved) {
+              fencedOut += 1;
+              results.push({ orderId: job.orderId, fencedOut: true });
+              continue;
+            }
+            job.customerEmail = authEmail;
+          }
         }
-        job.orderVerifiedPaid = true;
       }
 
       const execOutcome = await executeBrlDeliveryJob({
@@ -242,6 +340,39 @@ export async function reconcileBrlDeliveries(deps = {}) {
         continue;
       }
 
+      let ga4Sent = Boolean(job.ga4Sent);
+      let legacyLicenseSent = Boolean(job.legacyLicenseSent);
+      if (order && String(order?.status || '').trim().toLowerCase() === 'paid') {
+        const effects = await runBrlOrderSideEffects({
+          sql,
+          rawOrderId,
+          claimKey: job.orderId,
+          email: job.customerEmail,
+          resolvedItems: buildResolvedBrlItems(job.itemIds, order),
+          order,
+          eventName: 'purchase_approved',
+          leaseToken: job.leaseToken,
+          ga4Sent,
+          legacyLicenseSent,
+          upsertBuyer,
+          hasCustomUpsert,
+          saveLegacyLicense,
+          sendGa4,
+          markSideEffects,
+          getSideEffectState,
+          deadlineAt,
+          httpTimeoutMs,
+          logPrefix: '[reconcile-brl]'
+        });
+        if (effects.fencedOut) {
+          fencedOut += 1;
+          results.push({ orderId: job.orderId, fencedOut: true });
+          continue;
+        }
+        ga4Sent = effects.ga4Sent;
+        legacyLicenseSent = effects.legacyLicenseSent;
+      }
+
       const saveRes = await saveOutcome(sql, {
         orderId: job.orderId,
         leaseToken: job.leaseToken,
@@ -250,7 +381,9 @@ export async function reconcileBrlDeliveries(deps = {}) {
         attemptCount: execOutcome.attemptCount,
         pollCount: execOutcome.pollCount,
         nextRetryAt: execOutcome.nextRetryAt,
-        lastError: execOutcome.lastError
+        lastError: execOutcome.lastError,
+        ga4Sent,
+        legacyLicenseSent
       });
       if (!saveRes?.saved) {
         if (saveRes?.fencedOut) fencedOut += 1;
@@ -264,7 +397,7 @@ export async function reconcileBrlDeliveries(deps = {}) {
         caktoProductId: job.caktoProductId,
         itemIds: job.itemIds,
         outcome: execOutcome,
-        ga4Sent: Boolean(job.ga4Sent)
+        ga4Sent
       }).catch((err) => {
         console.error('[reconcile-brl] mirrorLegacy failed:', job.orderId, safeDbErrorTag(err));
       });
