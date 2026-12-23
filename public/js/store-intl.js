@@ -489,6 +489,7 @@
     dlg.id = "tbCardVideoDialog";
     dlg.className = "tb-video-dialog";
     dlg.setAttribute("closedby", "any");
+    dlg.setAttribute("aria-labelledby", "tbVideoModalTitle");
 
     const optionsHtml = PRODUCTS_USD.map(
       (p) => `<option value="${escapeAttr(p.irId)}">${escapeAttr(p.nome)} — ${core.formatUSD(p.preco)}</option>`
@@ -534,6 +535,12 @@
     document.body.appendChild(dlg);
 
     const videoEl = dlg.querySelector("#tbCardVideoPlayer");
+    videoEl?.addEventListener("play", () => {
+      const fb = document.getElementById("tbFeedbackVideo");
+      const sales = document.getElementById("tbSalesVideo");
+      if (fb && !fb.paused) fb.pause();
+      if (sales && !sales.paused) sales.pause();
+    });
     dlg.querySelector("#tbVideoModalClose").addEventListener("click", () => dlg.close());
     dlg.addEventListener("close", () => {
       if (videoEl && !videoEl.paused) videoEl.pause();
@@ -672,9 +679,12 @@
   }
 
   window.openCardVideoModal = function (irId) {
+    if (!irId || !PRODUCTS_USD.some((item) => item.irId === irId)) return;
     const dlg = ensureVideoModal();
-    if (typeof dlg.showModal === "function") dlg.showModal();
-    else dlg.setAttribute("open", "");
+    if (!dlg.open) {
+      if (typeof dlg.showModal === "function") dlg.showModal();
+      else dlg.setAttribute("open", "");
+    }
     loadVideoProduct(irId, true);
   };
 

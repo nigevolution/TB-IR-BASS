@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { renderCompatMatrixHtml } from "./compat-matrix-data.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const INDEX_HTML_PATH = path.join(ROOT, "public", "index.html");
@@ -281,10 +282,10 @@ const LOCALES = {
     cartNote: "Card, PayPal & Apple Pay accepted in USD. Any local digital tax required by your country is displayed at checkout. WAV 24-bit is instant; AM4Data & NAM unlock in 7 days.",
     kicker: "TB-BASS IR • 24-BIT WAV • AM4DATA • NAM",
     h1: "Boutique bass tones straight on your pedalboard.",
-    heroCopy: "20 reference bass captures in 24-bit WAV, AM4Data (Tank-B), and NAM formats. Bring iconic studio bass character directly to your multi-FX unit or DAW.",
+    heroCopy: "20 reference bass captures in 24-bit / 48 kHz WAV, AM4Data (M-VAVE AM4), and NAM (v0.7.0 / 48 kHz) formats. Bring iconic studio bass character directly to your multi-FX unit or DAW.",
     feats: [
-      "24-bit WAV (44.1 / 48 kHz), AM4Data (Tank-B), and NAM neural captures",
-      "Works with Tank-B, Cuvave, Mooer, Ampero, Boss, Zoom B6, Helix & Plugins",
+      "24-bit / 48 kHz mono WAV, AM4Data (M-VAVE AM4), and NAM v0.7.0 captures",
+      "WAV IR for IR-capable rigs; AM4Data for M-VAVE AM4 FW; NAM for DAW / compatible hosts",
       "Instant .WAV 24-bit download; AM4Data & NAM unlock after 7 days in Cakto"
     ],
     ctaPrimary: "Browse Bass Tones",
@@ -298,39 +299,39 @@ const LOCALES = {
       "Card, PayPal & Apple Pay",
       "Post-sale WhatsApp support"
     ],
-    devicesTitle: "COMPATIBILITY BY FORMAT AND RELEASE TIMING",
+    devicesTitle: "COMPATIBILITY BY FORMAT, HARDWARE MODEL, AND RELEASE TIMING",
     compatCards: [
       {
         cls: "is-wav",
-        title: "WAV IR (.wav 24-bit)",
+        title: "WAV IR (.wav 24-bit / 48 kHz)",
         badgeCls: "is-now",
         badge: "⚡ Immediate release",
-        desc: "Universal 24-bit file (44.1 / 48 kHz) for IR-capable hardware and <strong>M-EFCS</strong> (Bluetooth) / <strong>CubeSuite</strong> (USB) apps on compatible M-VAVE / Cuvave units.",
+        desc: "Universal mono 24-bit / 48 kHz file (PCM/Extensible) for IR-capable multi-FX units and VST/AU plugins. 44.1 kHz-only units require editor resampling or WAV conversion.",
         pills: [
-          "M-VAVE Tank-B", "M-VAVE Mk300", "M-VAVE Mk20", "Cuvave Baby Bass",
-          "Mooer GE150 / GE200 / GE250 / GE300", "Hotone Ampero", "HeadRush Prime",
-          "Line 6 Helix / HX Stomp", "Valeton GP-200", "Boss GT-1000 / GT-1000CORE / GX-100",
-          "Zoom B6", "IR Loader Plugins (VST/AU/DAW)"
+          "M-VAVE Tank-B", "M-VAVE MK-300", "M-VAVE MK-20", "Cuvave Cube Baby Bass",
+          "Darkglass Anagram", "Dimehead NAM Player", "HeadRush Prime", "Two Notes OPUS",
+          "Mooer GE150 / GE200 / GE250 / GE300", "Hotone Ampero / Ampero II",
+          "Valeton GP-200", "Line 6 Helix / HX Stomp", "Boss GT-1000 / GX-100", "Zoom B6"
         ],
-        note: "Mooer GE and Boss GT: valid on IR-capable models only. Check your unit's manual."
+        note: "Cube Baby Bass uses CubeSuite (legacy USB) or Midi Suite. See exact per-model requirements in the matrix below."
       },
       {
         cls: "is-am4",
-        title: "AM4Data (ready preset)",
+        title: "AM4Data (M-VAVE format)",
         badgeCls: "is-7d",
         badge: "🔒 After 7 days",
-        desc: "Ready-to-load preset unlocked in your Members Area after 7 days, imported via <strong>M-EFCS</strong> (mobile) or <strong>CubeSuite</strong> (PC/Mac).",
-        pills: ["Exclusive to M-VAVE Tank-B"],
-        note: "Exclusive to M-VAVE Tank-B. Not compatible with Cuvave, Mk300, Mk20, or other multi-FX units."
+        desc: "Proprietary <strong>.am4Data</strong> file (<code>AM4\\0</code> header, 7,868 bytes) unlocked in your Members Area after 7 days. Official M-VAVE docs list AM4 firmware updates (<strong>M-UPGRADE-NTFS</strong>) for <strong>Tank-B</strong>, <strong>MK-300</strong>, and <strong>MK-20</strong>.",
+        pills: ["M-VAVE Tank-B / Tank-Bv2", "M-VAVE MK-300", "M-VAVE MK-20 / MK-20 V2"],
+        note: "Requires compatible AM4 firmware (confirm installed version). Managed via <strong>M-EFCS</strong>; conversion/training via <strong>SINCO ANN V3.0.0</strong> (Effect Training). Not listed for Cube Baby Bass or other brands."
       },
       {
         cls: "is-nam",
         title: "NAM (Neural Amp Modeler)",
         badgeCls: "is-7d",
         badge: "🔒 After 7 days",
-        desc: "Neural capture <strong>.nam</strong> file unlocked in your Members Area after 7 days for desktop DAWs or officially compatible hardware hosts.",
-        pills: ["Neural Amp Modeler Plugin (DAW)", "Hardware with official .nam support"],
-        note: "Not loaded by Tank-B M-EFCS / CubeSuite apps. Confirm .nam support on your device."
+        desc: "Neural capture <strong>.nam v0.7.0 / 48 kHz</strong> (<strong>SlimmableContainer / WaveNet</strong>; Linear on Synth Bass) unlocked in your Members Area after 7 days.",
+        pills: ["Neural Amp Modeler Plugin (DAW)", "Darkglass Anagram / Dimehead / HeadRush (check variant)"],
+        note: "Hardware support for <code>SlimmableContainer v0.7.0</code> depends on firmware and variant (not physically tested on every unit). See full per-model matrix below."
       }
     ],
     reviewsKicker: "Real feedback",
@@ -390,11 +391,11 @@ const LOCALES = {
       },
       {
         q: "Which pedalboards and plugins are supported?",
-        a: "WAV IR (.wav 24-bit 44.1 / 48 kHz, immediate release): IR-capable units including M-VAVE Tank-B, Mk300, Mk20, Cuvave Baby Bass, Mooer GE150 / GE200 / GE250 / GE300 (IR models), Hotone Ampero, HeadRush Prime, Line 6 Helix / HX Stomp, Valeton GP-200, Boss GT-1000 / GT-1000CORE / GX-100 (IR models), Zoom B6, and VST/AU IR Loader plugins. AM4Data (after 7 days): exclusive to M-VAVE Tank-B via M-EFCS or CubeSuite. NAM (after 7 days): free Neural Amp Modeler plugin (DAW) and hardware with official .nam support.",
+        a: "WAV IR (.wav mono 24-bit / 48 kHz, immediate release): IR-capable units including M-VAVE Tank-B, MK-300, MK-20, Cuvave Cube Baby Bass, Darkglass Anagram, Dimehead NAM Player, HeadRush Prime / Core / Flex Prime, MOD Dwarf, Two Notes OPUS, Hotone Ampero / Ampero II, Valeton GP-200, Sonicake Pocket Master, Mooer GE150 / GE200 / GE250 / GE300, Line 6 Helix / HX Stomp, Boss GT-1000 / GT-1000CORE / GX-100, Zoom B6, and VST/AU IR Loader plugins. 44.1 kHz units require conversion. AM4Data (after 7 days): proprietary M-VAVE format for Tank-B, MK-300, and MK-20 with compatible AM4 firmware (M-UPGRADE-NTFS / M-EFCS; conversion via SINCO ANN V3.0.0). NAM (.nam v0.7.0 / 48 kHz SlimmableContainer/WaveNet, after 7 days): free official Neural Amp Modeler plugin (DAW); on hardware, verify firmware and accepted variant (not physically tested on every model).",
         items: [
-          "<strong>WAV IR (.wav 24-bit 44.1 / 48 kHz — immediate release):</strong> IR-capable units including M-VAVE Tank-B, Mk300, Mk20, Cuvave Baby Bass, Mooer GE150 / GE200 / GE250 / GE300 (IR models), Hotone Ampero, HeadRush Prime, Line 6 Helix / HX Stomp, Valeton GP-200, Boss GT-1000 / GT-1000CORE / GX-100 (IR models), Zoom B6, and VST/AU IR Loader plugins.",
-          "<strong>AM4Data (ready preset — after 7 days):</strong> exclusive to <strong>M-VAVE Tank-B</strong>, imported via M-EFCS or CubeSuite.",
-          "<strong>NAM (Neural Amp Modeler .nam — after 7 days):</strong> free Neural Amp Modeler plugin (DAW/desktop) and hardware with official .nam support."
+          "<strong>WAV IR (.wav mono 24-bit / 48 kHz — immediate release):</strong> IR-capable units including M-VAVE Tank-B, MK-300, MK-20, Cuvave Cube Baby Bass, Darkglass Anagram, Dimehead NAM Player, HeadRush Prime / Core / Flex Prime, MOD Dwarf, Two Notes OPUS, Hotone Ampero / Ampero II, Valeton GP-200, Sonicake Pocket Master, Mooer GE150 / GE200 / GE250 / GE300, Line 6 Helix / HX Stomp, Boss GT-1000 / GT-1000CORE / GX-100, Zoom B6, and VST/AU IR Loader plugins. 44.1 kHz units require editor/WAV conversion.",
+          "<strong>AM4Data (.am4Data — after 7 days):</strong> proprietary M-VAVE format (AM4\\0 header) for <strong>M-VAVE Tank-B</strong>, <strong>MK-300</strong>, and <strong>MK-20</strong> with compatible <strong>AM4 firmware</strong> (<strong>M-UPGRADE-NTFS</strong> / <strong>M-EFCS</strong>; conversion/training via <strong>SINCO ANN V3.0.0</strong>). Not listed for Cube Baby Bass or other brands.",
+          "<strong>NAM (.nam v0.7.0 / 48 kHz SlimmableContainer/WaveNet — after 7 days):</strong> supported by the free official <strong>Neural Amp Modeler</strong> plugin (DAW/desktop). On NAM-capable hardware (Darkglass Anagram, Dimehead, HeadRush Prime/Core/Flex Prime, MOD Dwarf, Hotone Ampero II, M-VAVE AM4/NAM A2) or editor conversion (Valeton SnapTone, Sonicake Clone), check firmware and accepted variant before importing."
         ]
       },
       {
@@ -422,7 +423,7 @@ const LOCALES = {
     supportPolicyBtn: "View 7-day Refund Policy",
     footerPromoNote: "USD automatic bundle discount: 2 IRs = 10% OFF · 3 IRs = 20% OFF · 4+ IRs = 30% OFF your total.",
     footerBundleLink: "Build Your Bundle (4+ IRs = 30% OFF)",
-    footerDesc: "Digital bass Impulse Responses (24-bit WAV) delivered instantly by email; AM4Data (Tank-B) and NAM captures unlock after 7 days in the Cakto Members Area.",
+    footerDesc: "Digital bass Impulse Responses (24-bit / 48 kHz mono WAV) delivered instantly by email; AM4Data (M-VAVE AM4) and NAM (v0.7.0 / 48 kHz) captures unlock after 7 days in the Cakto Members Area.",
     footerNav: "Navigation",
     footerCatalog: "Tone Catalog",
     footerDemo: "Video Comparison",
@@ -434,7 +435,7 @@ const LOCALES = {
     footerTerms: "Terms of Use",
     footerRights: "© TB-BASS IR — All rights reserved.",
     footerProc: "Secure USD checkout & delivery via Cakto",
-    footerLegal: "<b>Legal Notice:</b> <b>TB-BASS IR</b> sells exclusively <b>digital audio files in IR (.WAV 24-bit 44.1/48 kHz), AM4Data (Tank-B presets), and NAM (Neural Amp Modeler) formats</b>. We do not sell physical musical instruments. For best results, fresh or lightly used strings are recommended. Redistribution, resale, or unauthorized sharing of these files is strictly prohibited.",
+    footerLegal: "<b>Legal Notice:</b> <b>TB-BASS IR</b> sells exclusively <b>digital audio files in IR (.WAV mono 24-bit / 48 kHz), AM4Data (.am4Data — proprietary M-VAVE AM4 format), and NAM (.nam v0.7.0 / 48 kHz — Neural Amp Modeler) formats</b>. We do not sell physical musical instruments. For best results, fresh or lightly used strings are recommended. Redistribution, resale, or unauthorized sharing of these files is strictly prohibited.",
     waAria: "Open Official WhatsApp support",
     stageAlts: [
       "5-string bass connected to pedalboard with TB-BASS IR waveform",
@@ -489,10 +490,10 @@ const LOCALES = {
     cartNote: "Aceptamos Tarjeta, PayPal y Apple Pay en USD. Cualquier impuesto digital local se muestra antes de pagar. WAV 24-bit inmediato; AM4Data y NAM en 7 días.",
     kicker: "TB-BASS IR • WAV 24-BIT • AM4DATA • NAM",
     h1: "Timbres de bajo boutique directo en tu pedalera.",
-    heroCopy: "Capturas de 20 bajos de referencia en WAV 24-bit, AM4Data (Tank-B) y NAM. Lleva el carácter de estudio directamente a tu pedalera o DAW.",
+    heroCopy: "Capturas de 20 bajos de referencia en WAV 24-bit / 48 kHz, AM4Data (M-VAVE AM4) y NAM (v0.7.0 / 48 kHz). Lleva el carácter de estudio directamente a tu pedalera o DAW.",
     feats: [
-      "WAV 24-bit (44.1 / 48 kHz), AM4Data (Tank-B) y capturas neurales NAM",
-      "Compatible con Tank-B, Cuvave, Mooer, Ampero, Boss, Zoom B6, Helix y Plugins",
+      "WAV 24-bit / 48 kHz mono, AM4Data (M-VAVE AM4) y capturas NAM v0.7.0",
+      "WAV IR para equipos con IR; AM4Data para M-VAVE AM4 FW; NAM para DAW / hosts compatibles",
       "Descarga inmediata de .WAV 24-bit; AM4Data y NAM se liberan a los 7 días en Cakto"
     ],
     ctaPrimary: "Explorar Timbres",
@@ -506,39 +507,39 @@ const LOCALES = {
       "Tarjeta, PayPal y Apple Pay",
       "Soporte por WhatsApp"
     ],
-    devicesTitle: "COMPATIBILIDAD SEPARADA POR FORMATO Y PLAZO DE LIBERACIÓN",
+    devicesTitle: "COMPATIBILIDAD POR FORMATO, MODELO Y PLAZO DE LIBERACIÓN",
     compatCards: [
       {
         cls: "is-wav",
-        title: "WAV IR (.wav 24-bit)",
+        title: "WAV IR (.wav 24-bit / 48 kHz)",
         badgeCls: "is-now",
         badge: "⚡ Liberación inmediata",
-        desc: "Archivo universal de 24-bit (44.1 / 48 kHz) para equipos con IR Loader y apps <strong>M-EFCS</strong> (Bluetooth) / <strong>CubeSuite</strong> (USB) en la línea M-VAVE / Cuvave compatible.",
+        desc: "Archivo universal mono de 24-bit / 48 kHz (PCM/Extensible) para pedaleras con IR Loader y plugins VST/AU. Equipos de 44.1 kHz requieren conversión en el editor o conversor WAV.",
         pills: [
-          "M-VAVE Tank-B", "M-VAVE Mk300", "M-VAVE Mk20", "Cuvave Baby Bass",
-          "Mooer GE150 / GE200 / GE250 / GE300", "Hotone Ampero", "HeadRush Prime",
-          "Line 6 Helix / HX Stomp", "Valeton GP-200", "Boss GT-1000 / GT-1000CORE / GX-100",
-          "Zoom B6", "Plugins IR Loader (VST/AU/DAW)"
+          "M-VAVE Tank-B", "M-VAVE MK-300", "M-VAVE MK-20", "Cuvave Cube Baby Bass",
+          "Darkglass Anagram", "Dimehead NAM Player", "HeadRush Prime", "Two Notes OPUS",
+          "Mooer GE150 / GE200 / GE250 / GE300", "Hotone Ampero / Ampero II",
+          "Valeton GP-200", "Line 6 Helix / HX Stomp", "Boss GT-1000 / GX-100", "Zoom B6"
         ],
-        note: "Mooer GE y Boss GT: válido en modelos con soporte IR. Verifica el manual de tu equipo."
+        note: "Cube Baby Bass usa CubeSuite (legado USB) o Midi Suite. Consulta los requisitos exactos en la matriz inferior."
       },
       {
         cls: "is-am4",
-        title: "AM4Data (preset listo)",
+        title: "AM4Data (formato M-VAVE)",
         badgeCls: "is-7d",
         badge: "🔒 A los 7 días",
-        desc: "Preset listo liberado en tu Área de Miembros a los 7 días, cargado vía <strong>M-EFCS</strong> (móvil) o <strong>CubeSuite</strong> (PC/Mac).",
-        pills: ["Exclusivo M-VAVE Tank-B"],
-        note: "Exclusivo para M-VAVE Tank-B. No compatible con Cuvave, Mk300, Mk20 u otras pedaleras."
+        desc: "Archivo propietario <strong>.am4Data</strong> (cabecera <code>AM4\\0</code>, 7.868 bytes) liberado en tu Área de Miembros a los 7 días. La documentación oficial M-VAVE ofrece firmware AM4 (<strong>M-UPGRADE-NTFS</strong>) para <strong>Tank-B</strong>, <strong>MK-300</strong> y <strong>MK-20</strong>.",
+        pills: ["M-VAVE Tank-B / Tank-Bv2", "M-VAVE MK-300", "M-VAVE MK-20 / MK-20 V2"],
+        note: "Requiere firmware AM4 compatible (confirma la versión instalada). Gestión vía <strong>M-EFCS</strong>; conversión/entrenamiento vía <strong>SINCO ANN V3.0.0</strong> (Effect Training). No listado para Cube Baby Bass ni otras marcas."
       },
       {
         cls: "is-nam",
         title: "NAM (Neural Amp Modeler)",
         badgeCls: "is-7d",
         badge: "🔒 A los 7 días",
-        desc: "Captura neural <strong>.nam</strong> liberada en tu Área de Miembros a los 7 días para DAW o equipos con soporte oficial.",
-        pills: ["Plugin Neural Amp Modeler (DAW)", "Equipos con soporte oficial a .nam"],
-        note: "No se carga mediante las apps M-EFCS / CubeSuite de la Tank-B. Verifica si tu equipo acepta .nam."
+        desc: "Captura neural <strong>.nam v0.7.0 / 48 kHz</strong> (<strong>SlimmableContainer / WaveNet</strong>; Linear en Synth Bass) liberada en tu Área de Miembros a los 7 días.",
+        pills: ["Plugin Neural Amp Modeler (DAW)", "Darkglass Anagram / Dimehead / HeadRush (ver variante)"],
+        note: "En hardware, el soporte de <code>SlimmableContainer v0.7.0</code> depende de firmware y variante (no probado físicamente en cada equipo). Consulta la matriz inferior."
       }
     ],
     reviewsKicker: "Reseñas reales",
@@ -598,11 +599,11 @@ const LOCALES = {
       },
       {
         q: "¿Con qué pedaleras y plugins funciona?",
-        a: "WAV IR (.wav 24-bit 44.1 / 48 kHz, liberación inmediata): equipos con IR Loader como M-VAVE Tank-B, Mk300, Mk20, Cuvave Baby Bass, Mooer GE150 / GE200 / GE250 / GE300 (modelos con IR), Hotone Ampero, HeadRush Prime, Line 6 Helix / HX Stomp, Valeton GP-200, Boss GT-1000 / GT-1000CORE / GX-100 (modelos con IR), Zoom B6 y plugins IR Loader VST/AU. AM4Data (a los 7 días): exclusivo para M-VAVE Tank-B vía M-EFCS o CubeSuite. NAM (a los 7 días): plugin gratuito Neural Amp Modeler (DAW) y equipos con soporte oficial a .nam.",
+        a: "WAV IR (.wav mono 24-bit / 48 kHz, liberación inmediata): equipos con IR Loader como M-VAVE Tank-B, MK-300, MK-20, Cuvave Cube Baby Bass, Darkglass Anagram, Dimehead NAM Player, HeadRush Prime / Core / Flex Prime, MOD Dwarf, Two Notes OPUS, Hotone Ampero / Ampero II, Valeton GP-200, Sonicake Pocket Master, Mooer GE150 / GE200 / GE250 / GE300, Line 6 Helix / HX Stomp, Boss GT-1000 / GT-1000CORE / GX-100, Zoom B6 y plugins IR Loader VST/AU. Equipos 44.1 kHz requieren conversión. AM4Data (a los 7 días): formato propietario M-VAVE para Tank-B, MK-300 y MK-20 con firmware AM4 compatible (M-UPGRADE-NTFS / M-EFCS; conversión vía SINCO ANN V3.0.0). NAM (.nam v0.7.0 / 48 kHz SlimmableContainer/WaveNet, a los 7 días): plugin oficial gratuito Neural Amp Modeler (DAW); en hardware, confirma firmware y variante aceptada (no probado físicamente en cada modelo).",
         items: [
-          "<strong>WAV IR (.wav 24-bit 44.1 / 48 kHz — liberación inmediata):</strong> equipos con IR Loader como M-VAVE Tank-B, Mk300, Mk20, Cuvave Baby Bass, Mooer GE150 / GE200 / GE250 / GE300 (modelos con IR), Hotone Ampero, HeadRush Prime, Line 6 Helix / HX Stomp, Valeton GP-200, Boss GT-1000 / GT-1000CORE / GX-100 (modelos con IR), Zoom B6 y plugins IR Loader VST/AU.",
-          "<strong>AM4Data (preset listo — a los 7 días):</strong> exclusivo para <strong>M-VAVE Tank-B</strong>, importado vía M-EFCS o CubeSuite.",
-          "<strong>NAM (Neural Amp Modeler .nam — a los 7 días):</strong> plugin gratuito Neural Amp Modeler (DAW/ordenador) y equipos con soporte oficial a archivos .nam."
+          "<strong>WAV IR (.wav mono 24-bit / 48 kHz — liberación inmediata):</strong> equipos con IR Loader como M-VAVE Tank-B, MK-300, MK-20, Cuvave Cube Baby Bass, Darkglass Anagram, Dimehead NAM Player, HeadRush Prime / Core / Flex Prime, MOD Dwarf, Two Notes OPUS, Hotone Ampero / Ampero II, Valeton GP-200, Sonicake Pocket Master, Mooer GE150 / GE200 / GE250 / GE300, Line 6 Helix / HX Stomp, Boss GT-1000 / GT-1000CORE / GX-100, Zoom B6 y plugins IR Loader VST/AU. Equipos de 44.1 kHz requieren conversión en el editor o conversor WAV.",
+          "<strong>AM4Data (.am4Data — a los 7 días):</strong> formato propietario M-VAVE (cabecera AM4\\0) para <strong>M-VAVE Tank-B</strong>, <strong>MK-300</strong> y <strong>MK-20</strong> con <strong>firmware AM4 compatible</strong> (<strong>M-UPGRADE-NTFS</strong> / <strong>M-EFCS</strong>; conversión/entrenamiento vía <strong>SINCO ANN V3.0.0</strong>). No listado para Cube Baby Bass ni otras marcas.",
+          "<strong>NAM (.nam v0.7.0 / 48 kHz SlimmableContainer/WaveNet — a los 7 días):</strong> soportado por el plugin oficial gratuito <strong>Neural Amp Modeler</strong> (DAW/ordenador). En hardware NAM (Darkglass Anagram, Dimehead, HeadRush Prime/Core/Flex Prime, MOD Dwarf, Hotone Ampero II, M-VAVE AM4/NAM A2) o conversión (Valeton SnapTone, Sonicake Clone), confirma firmware y variante antes de importar."
         ]
       },
       {
@@ -630,7 +631,7 @@ const LOCALES = {
     supportPolicyBtn: "Ver Política de Reembolso (7 días)",
     footerPromoNote: "Descuento automático en USD: 2 IRs = 10% OFF · 3 IRs = 20% OFF · 4+ IRs = 30% de descuento en el total.",
     footerBundleLink: "Arma tu Pack (4+ IRs = 30% OFF)",
-    footerDesc: "Impulse Responses digitales (WAV 24-bit) con entrega inmediata por correo; presets AM4Data (Tank-B) y modelos NAM liberados a los 7 días en el Área de Miembros de Cakto.",
+    footerDesc: "Impulse Responses digitales (WAV 24-bit / 48 kHz mono) con entrega inmediata por correo; archivos AM4Data (M-VAVE AM4) y modelos NAM (v0.7.0 / 48 kHz) liberados a los 7 días en el Área de Miembros de Cakto.",
     footerNav: "Navegación",
     footerCatalog: "Catálogo de Timbres",
     footerDemo: "Comparativa en Video",
@@ -642,7 +643,7 @@ const LOCALES = {
     footerTerms: "Términos de Uso",
     footerRights: "© TB-BASS IR — Todos los derechos reservados.",
     footerProc: "Pago seguro en USD y entrega vía Cakto",
-    footerLegal: "<b>Aviso Legal:</b> <b>TB-BASS IR</b> comercializa exclusivamente <b>archivos digitales en formatos IR (.WAV 24-bit 44.1/48 kHz), AM4Data (presets Tank-B) y NAM (Neural Amp Modeler)</b>. No vendemos instrumentos musicales físicos. Se recomienda usar cuerdas nuevas o seminuevas. Queda prohibida la reventa o distribución no autorizada.",
+    footerLegal: "<b>Aviso Legal:</b> <b>TB-BASS IR</b> comercializa exclusivamente <b>archivos digitales en formatos IR (.WAV mono 24-bit / 48 kHz), AM4Data (.am4Data — formato propietario M-VAVE AM4) y NAM (.nam v0.7.0 / 48 kHz — Neural Amp Modeler)</b>. No vendemos instrumentos musicales físicos. Se recomienda usar cuerdas nuevas o seminuevas. Queda prohibida la reventa o distribución no autorizada.",
     waAria: "Abrir soporte oficial en WhatsApp",
     stageAlts: [
       "Bajo de 5 cuerdas conectado a pedalera con onda TB-BASS IR",
@@ -697,10 +698,10 @@ const LOCALES = {
     cartNote: "Aceitamos Cartão, PayPal e Apple Pay em USD (mostrado em EUR para Portugal no checkout). Qualquer IVA local é apresentado antes de pagar. WAV 24-bit imediato; AM4Data e NAM em 7 dias.",
     kicker: "TB-BASS IR • WAV 24-BIT • AM4DATA • NAM",
     h1: "Timbres de baixo boutique direto na tua pedaleira.",
-    heroCopy: "Capturas de 20 baixos de referência em WAV 24-bit, AM4Data (Tank-B) e NAM. Leva o som de estúdio diretamente para a tua pedaleira ou DAW.",
+    heroCopy: "Capturas de 20 baixos de referência em WAV 24-bit / 48 kHz, AM4Data (M-VAVE AM4) e NAM (v0.7.0 / 48 kHz). Leva o som de estúdio diretamente para a tua pedaleira ou DAW.",
     feats: [
-      "WAV 24-bit (44.1 / 48 kHz), AM4Data (Tank-B) e capturas neurais NAM",
-      "Compatível com Tank-B, Cuvave, Mooer, Ampero, Boss, Zoom B6, Helix e Plugins",
+      "WAV 24-bit / 48 kHz mono, AM4Data (M-VAVE AM4) e capturas NAM v0.7.0",
+      "WAV IR para pedaleiras com IR; AM4Data para M-VAVE AM4 FW; NAM para DAW / hosts compatíveis",
       "Transferência imediata de .WAV 24-bit; AM4Data e NAM desbloqueiam em 7 dias na Cakto"
     ],
     ctaPrimary: "Explorar Timbres",
@@ -714,39 +715,39 @@ const LOCALES = {
       "Cartão, PayPal e Apple Pay",
       "Apoio por WhatsApp"
     ],
-    devicesTitle: "COMPATIBILIDADE SEPARADA POR FORMATO E PRAZO DE LIBERTAÇÃO",
+    devicesTitle: "COMPATIBILIDADE POR FORMATO, MODELO E PRAZO DE LIBERTAÇÃO",
     compatCards: [
       {
         cls: "is-wav",
-        title: "WAV IR (.wav 24-bit)",
+        title: "WAV IR (.wav 24-bit / 48 kHz)",
         badgeCls: "is-now",
         badge: "⚡ Libertação imediata",
-        desc: "Ficheiro universal de 24-bit (44.1 / 48 kHz) para equipamentos com IR Loader e apps <strong>M-EFCS</strong> (Bluetooth) / <strong>CubeSuite</strong> (USB) na linha M-VAVE / Cuvave compatível.",
+        desc: "Ficheiro universal mono de 24-bit / 48 kHz (PCM/Extensible) para pedaleiras com IR Loader e plugins VST/AU. Equipamentos de 44.1 kHz requerem conversão no editor ou conversor WAV.",
         pills: [
-          "M-VAVE Tank-B", "M-VAVE Mk300", "M-VAVE Mk20", "Cuvave Baby Bass",
-          "Mooer GE150 / GE200 / GE250 / GE300", "Hotone Ampero", "HeadRush Prime",
-          "Line 6 Helix / HX Stomp", "Valeton GP-200", "Boss GT-1000 / GT-1000CORE / GX-100",
-          "Zoom B6", "Plugins IR Loader (VST/AU/DAW)"
+          "M-VAVE Tank-B", "M-VAVE MK-300", "M-VAVE MK-20", "Cuvave Cube Baby Bass",
+          "Darkglass Anagram", "Dimehead NAM Player", "HeadRush Prime", "Two Notes OPUS",
+          "Mooer GE150 / GE200 / GE250 / GE300", "Hotone Ampero / Ampero II",
+          "Valeton GP-200", "Line 6 Helix / HX Stomp", "Boss GT-1000 / GX-100", "Zoom B6"
         ],
-        note: "Mooer GE e Boss GT: válido nos modelos com suporte a IR. Confirma no manual do teu equipamento."
+        note: "Cube Baby Bass usa CubeSuite (legado USB) ou Midi Suite. Consulta os requisitos exatos na matriz abaixo."
       },
       {
         cls: "is-am4",
-        title: "AM4Data (preset pronto)",
+        title: "AM4Data (formato M-VAVE)",
         badgeCls: "is-7d",
         badge: "🔒 Após 7 dias",
-        desc: "Preset pronto libertado na tua Área de Membros após 7 dias, carregado via <strong>M-EFCS</strong> (telemóvel) ou <strong>CubeSuite</strong> (PC/Mac).",
-        pills: ["Exclusivo M-VAVE Tank-B"],
-        note: "Exclusivo para M-VAVE Tank-B. Não compatível com Cuvave, Mk300, Mk20 ou outras pedaleiras."
+        desc: "Ficheiro proprietário <strong>.am4Data</strong> (cabeçalho <code>AM4\\0</code>, 7.868 bytes) libertado na tua Área de Membros após 7 dias. A documentação oficial M-VAVE lista firmware AM4 (<strong>M-UPGRADE-NTFS</strong>) para <strong>Tank-B</strong>, <strong>MK-300</strong> e <strong>MK-20</strong>.",
+        pills: ["M-VAVE Tank-B / Tank-Bv2", "M-VAVE MK-300", "M-VAVE MK-20 / MK-20 V2"],
+        note: "Requer firmware AM4 compatível (confirma a versão instalada). Gestão via <strong>M-EFCS</strong>; conversão/treino via <strong>SINCO ANN V3.0.0</strong> (Effect Training). Não listado para Cube Baby Bass nem outras marcas."
       },
       {
         cls: "is-nam",
         title: "NAM (Neural Amp Modeler)",
         badgeCls: "is-7d",
         badge: "🔒 Após 7 dias",
-        desc: "Captura neural <strong>.nam</strong> libertada na tua Área de Membros após 7 dias para computador ou equipamentos com suporte oficial.",
-        pills: ["Plugin Neural Amp Modeler (DAW)", "Equipamentos com suporte oficial a .nam"],
-        note: "Não carregado pelas apps M-EFCS / CubeSuite da Tank-B. Confirma se o teu equipamento aceita .nam."
+        desc: "Captura neural <strong>.nam v0.7.0 / 48 kHz</strong> (<strong>SlimmableContainer / WaveNet</strong>; Linear em Synth Bass) libertada na tua Área de Membros após 7 dias.",
+        pills: ["Plugin Neural Amp Modeler (DAW)", "Darkglass Anagram / Dimehead / HeadRush (ver variante)"],
+        note: "Em hardware, o suporte a <code>SlimmableContainer v0.7.0</code> depende de firmware e variante (não testado fisicamente em todos os modelos). Consulta a matriz abaixo."
       }
     ],
     reviewsKicker: "Opiniões reais",
@@ -806,11 +807,11 @@ const LOCALES = {
       },
       {
         q: "Com que pedaleiras e plugins funciona?",
-        a: "WAV IR (.wav 24-bit 44.1 / 48 kHz, libertação imediata): equipamentos com IR Loader como M-VAVE Tank-B, Mk300, Mk20, Cuvave Baby Bass, Mooer GE150 / GE200 / GE250 / GE300 (modelos com IR), Hotone Ampero, HeadRush Prime, Line 6 Helix / HX Stomp, Valeton GP-200, Boss GT-1000 / GT-1000CORE / GX-100 (modelos com IR), Zoom B6 e plugins IR Loader VST/AU. AM4Data (após 7 dias): exclusivo para M-VAVE Tank-B via M-EFCS ou CubeSuite. NAM (após 7 dias): plugin gratuito Neural Amp Modeler (DAW) e equipamentos com suporte oficial a .nam.",
+        a: "WAV IR (.wav mono 24-bit / 48 kHz, libertação imediata): equipamentos com IR Loader como M-VAVE Tank-B, MK-300, MK-20, Cuvave Cube Baby Bass, Darkglass Anagram, Dimehead NAM Player, HeadRush Prime / Core / Flex Prime, MOD Dwarf, Two Notes OPUS, Hotone Ampero / Ampero II, Valeton GP-200, Sonicake Pocket Master, Mooer GE150 / GE200 / GE250 / GE300, Line 6 Helix / HX Stomp, Boss GT-1000 / GT-1000CORE / GX-100, Zoom B6 e plugins IR Loader VST/AU. Equipamentos de 44.1 kHz requerem conversão. AM4Data (após 7 dias): formato proprietário M-VAVE para Tank-B, MK-300 e MK-20 com firmware AM4 compatível (M-UPGRADE-NTFS / M-EFCS; conversão via SINCO ANN V3.0.0). NAM (.nam v0.7.0 / 48 kHz SlimmableContainer/WaveNet, após 7 dias): plugin oficial gratuito Neural Amp Modeler (DAW); em hardware, confirma firmware e variante aceite (não testado fisicamente em cada modelo).",
         items: [
-          "<strong>WAV IR (.wav 24-bit 44.1 / 48 kHz — libertação imediata):</strong> equipamentos com IR Loader como M-VAVE Tank-B, Mk300, Mk20, Cuvave Baby Bass, Mooer GE150 / GE200 / GE250 / GE300 (modelos com IR), Hotone Ampero, HeadRush Prime, Line 6 Helix / HX Stomp, Valeton GP-200, Boss GT-1000 / GT-1000CORE / GX-100 (modelos com IR), Zoom B6 e plugins IR Loader VST/AU.",
-          "<strong>AM4Data (preset pronto — após 7 dias):</strong> exclusivo para <strong>M-VAVE Tank-B</strong>, importado via M-EFCS ou CubeSuite.",
-          "<strong>NAM (Neural Amp Modeler .nam — após 7 dias):</strong> plugin gratuito Neural Amp Modeler (DAW/computador) e equipamentos com suporte oficial a ficheiros .nam."
+          "<strong>WAV IR (.wav mono 24-bit / 48 kHz — libertação imediata):</strong> equipamentos com IR Loader como M-VAVE Tank-B, MK-300, MK-20, Cuvave Cube Baby Bass, Darkglass Anagram, Dimehead NAM Player, HeadRush Prime / Core / Flex Prime, MOD Dwarf, Two Notes OPUS, Hotone Ampero / Ampero II, Valeton GP-200, Sonicake Pocket Master, Mooer GE150 / GE200 / GE250 / GE300, Line 6 Helix / HX Stomp, Boss GT-1000 / GT-1000CORE / GX-100, Zoom B6 e plugins IR Loader VST/AU. Equipamentos de 44.1 kHz requerem conversão no editor ou conversor WAV.",
+          "<strong>AM4Data (.am4Data — após 7 dias):</strong> formato proprietário M-VAVE (cabeçalho AM4\\0) para <strong>M-VAVE Tank-B</strong>, <strong>MK-300</strong> e <strong>MK-20</strong> com <strong>firmware AM4 compatível</strong> (<strong>M-UPGRADE-NTFS</strong> / <strong>M-EFCS</strong>; conversão/treino via <strong>SINCO ANN V3.0.0</strong>). Não listado para Cube Baby Bass nem outras marcas.",
+          "<strong>NAM (.nam v0.7.0 / 48 kHz SlimmableContainer/WaveNet — após 7 dias):</strong> suportado pelo plugin oficial gratuito <strong>Neural Amp Modeler</strong> (DAW/computador). Em hardware NAM (Darkglass Anagram, Dimehead, HeadRush Prime/Core/Flex Prime, MOD Dwarf, Hotone Ampero II, M-VAVE AM4/NAM A2) ou conversão (Valeton SnapTone, Sonicake Clone), confirma firmware e variante antes de importar."
         ]
       },
       {
@@ -838,7 +839,7 @@ const LOCALES = {
     supportPolicyBtn: "Ver Política de Reembolso (7 dias)",
     footerPromoNote: "Desconto automático em USD: 2 IRs = 10% OFF · 3 IRs = 20% OFF · 4+ IRs = 30% de desconto no total.",
     footerBundleLink: "Monta o teu Pack (4+ IRs = 30% OFF)",
-    footerDesc: "Impulse Responses digitais (WAV 24-bit) entregues de imediato por email; presets AM4Data (Tank-B) e modelos NAM desbloqueados ao fim de 7 dias na Área de Membros da Cakto.",
+    footerDesc: "Impulse Responses digitais (WAV 24-bit / 48 kHz mono) entregues de imediato por email; ficheiros AM4Data (M-VAVE AM4) e modelos NAM (v0.7.0 / 48 kHz) desbloqueados ao fim de 7 dias na Área de Membros da Cakto.",
     footerNav: "Navegação",
     footerCatalog: "Catálogo de Timbres",
     footerDemo: "Comparação em Vídeo",
@@ -850,7 +851,7 @@ const LOCALES = {
     footerTerms: "Termos de Utilização",
     footerRights: "© TB-BASS IR — Todos os direitos reservados.",
     footerProc: "Pagamento seguro em USD e entrega via Cakto",
-    footerLegal: "<b>Aviso Legal:</b> A <b>TB-BASS IR</b> comercializa exclusivamente <b>ficheiros digitais em formatos IR (.WAV 24-bit 44.1/48 kHz), AM4Data (presets Tank-B) e NAM (Neural Amp Modeler)</b>. Não vendemos instrumentos musicais físicos. Recomenda-se o uso de cordas novas ou pouco usadas. É proibida a revenda ou partilha não autorizada.",
+    footerLegal: "<b>Aviso Legal:</b> A <b>TB-BASS IR</b> comercializa exclusivamente <b>ficheiros digitais em formatos IR (.WAV mono 24-bit / 48 kHz), AM4Data (.am4Data — formato proprietário M-VAVE AM4) e NAM (.nam v0.7.0 / 48 kHz — Neural Amp Modeler)</b>. Não vendemos instrumentos musicais físicos. Recomenda-se o uso de cordas novas ou pouco usadas. É proibida a revenda ou partilha não autorizada.",
     waAria: "Abrir apoio oficial no WhatsApp",
     stageAlts: [
       "Baixo de 5 cordas ligado a pedaleira com onda TB-BASS IR",
@@ -1086,6 +1087,7 @@ function renderPage(localeKey) {
       <p class="tb-compat-note">${c.note}</p>
     </article>`).join("\n    ")}
   </div>
+  ${renderCompatMatrixHtml(localeKey)}
 </div>
 
 <section id="feedbacks-reais" class="tb-feedbacks" aria-labelledby="tbFeedbacksTitle">
@@ -1448,7 +1450,7 @@ function renderPage(localeKey) {
 
 <script>window.TB_INTL_LOCALE = "${localeKey}";</script>
 <script src="/js/cart-core-usd.js?v=20261221-usd-cart-v2"></script>
-<script src="/js/store-intl.js?v=20261223-intl-ux"></script>
+<script src="/js/store-intl.js?v=20261223-intl-ux-v2"></script>
 <script>
 const topBasses = ${topBassesJson};
 let currentStageIndex = 0;

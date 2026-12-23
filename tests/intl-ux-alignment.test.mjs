@@ -136,7 +136,9 @@ function runStoreIntlForLocale(localeKey) {
   return {
     cards: grid.children,
     meterStatus: els.get('tbKitMeterStatus').textContent,
-    hasOpenCardVideoModal: typeof ctx.window.openCardVideoModal === 'function'
+    hasOpenCardVideoModal: typeof ctx.window.openCardVideoModal === 'function',
+    window: ctx.window,
+    document: ctx.document
   };
 }
 
@@ -235,6 +237,102 @@ test('store-intl.js não adiciona menções novas à Cakto (<= 3) nem alegaçõe
   const caktoCount = (storeIntlSrc.match(/cakto/gi) || []).length;
   assert.ok(caktoCount <= 3, `store-intl.js não deve adicionar novas menções à Cakto (encontrado: ${caktoCount})`);
   assert.doesNotMatch(storeIntlSrc, /\b(partner|partners|partnership|parceiro|parceiros|parceria|socio|sócio|socios|sócios)\b/i);
+});
+
+test('store-intl.js: openCardVideoModal valida irId, evita InvalidStateError, pausa outros vídeos e nomeia <dialog>', () => {
+  const els = new Map();
+  const makeClassList = () => ({ toggle() {}, add() {}, remove() {}, contains() { return false; } });
+  const makeEl = (tag = 'div', id = '') => {
+    const listeners = {};
+    const el = {
+      tagName: tag.toUpperCase(), id, className: '', textContent: '', innerHTML: '', value: '', max: 4,
+      hidden: false, disabled: false, open: false, paused: false, currentTime: 0, duration: 10,
+      dataset: {}, attrs: {}, classList: makeClassList(),
+      addEventListener(ev, fn) { (listeners[ev] ||= []).push(fn); },
+      _emit(ev) { (listeners[ev] || []).forEach((fn) => fn({ target: el })); },
+      pause() { this.paused = true; },
+      play() { this.paused = false; return Promise.resolve(); },
+      load() {},
+      setAttribute(k, v) { this.attrs[k] = String(v); },
+      getAttribute(k) { return this.attrs[k] ?? null; },
+      showModal() {
+        if (this.open) throw new Error('InvalidStateError: The dialog is already open as a modal dialog.');
+        this.open = true;
+      },
+      close() { this.open = false; },
+      querySelector(sel) {
+        if (sel.startsWith('#')) return els.get(sel.slice(1)) || null;
+        return makeEl('button');
+      },
+      querySelectorAll: () => []
+    };
+    if (id) els.set(id, el);
+    return el;
+  };
+  for (const id of [
+    'produtos', 'tbFeedbackVideo', 'tbSalesVideo', 'tbCardVideoPlayer', 'tbVideoModalTone',
+    'tbVideoModalTitle', 'tbVideoModalDesc', 'tbVideoModalPrice', 'tbVideoModalCounter',
+    'tbCardVideoSelect', 'tbVideoModalBuyBtn', 'tbVideoModalCartBtn', 'tbVideoModalClose',
+    'tbVideoPrevBtn', 'tbVideoNextBtn'
+  ]) makeEl('div', id);
+  els.get('produtos').appendChild = () => {};
+  els.get('tbFeedbackVideo').paused = false;
+  els.get('tbSalesVideo').paused = false;
+
+  const ctx = {
+    URLSearchParams, Date, console, setTimeout, clearTimeout,
+    localStorage: { getItem: () => null, setItem: () => {} },
+    document: {
+      cookie: '', documentElement: makeEl('html'),
+      body: { appendChild(c) { els.set(c.id, c); return c; } },
+      getElementById: (id) => els.get(id) || null,
+      querySelector: () => null, querySelectorAll: () => [],
+      createElement: (t) => makeEl(t), addEventListener: () => {}
+    }
+  };
+  ctx.window = { TB_INTL_LOCALE: 'en', TBBassCartCoreUSD: cartCoreUsd, location: { search: '', href: 'https://tbbassir.com.br/en/' }, localStorage: ctx.localStorage };
+  ctx.globalThis = ctx;
+  vm.runInNewContext(storeIntlSrc, ctx);
+
+  // Invalid ID must not open modal
+  ctx.window.openCardVideoModal('id-inexistente');
+  assert.equal(els.has('tbCardVideoDialog'), false, 'irId inválido não deve abrir modal vazio');
+
+  // Valid ID opens modal once, names dialog, and calling twice does not throw
+  ctx.window.openCardVideoModal('fender-ultra-2');
+  const dlg = els.get('tbCardVideoDialog');
+  assert.ok(dlg && dlg.open, 'irId válido deve abrir modal');
+  assert.equal(dlg.getAttribute('aria-labelledby'), 'tbVideoModalTitle', 'dialog deve ter aria-labelledby');
+  assert.doesNotThrow(() => ctx.window.openCardVideoModal('sadowsky-metroline'), 'reabrir modal já aberto não deve lançar InvalidStateError');
+
+  // Playing modal video pauses both sales and feedback videos
+  els.get('tbCardVideoPlayer')._emit('play');
+  assert.equal(els.get('tbFeedbackVideo').paused, true, 'play no modal deve pausar #tbFeedbackVideo');
+  assert.equal(els.get('tbSalesVideo').paused, true, 'play no modal deve pausar #tbSalesVideo');
+});
+
+test('intl: matriz de compatibilidade por modelo corrige AM4Data (MK-300/MK-20/Tank-B) e lista variantes reais', () => {
+  for (const [localeKey, cfg] of Object.entries(LOCALES)) {
+    const html = fs.readFileSync(cfg.file, 'utf8');
+    assert.doesNotMatch(html, /Exclusive to M-VAVE Tank-B|Not compatible with Cuvave, Mk300, Mk20|Exclusivo M-VAVE Tank-B|No compatible con Cuvave, Mk300, Mk20|Não compatível com Cuvave, Mk300, Mk20/i);
+    assert.match(html, /class="tb-compat-matrix"/, `${localeKey} deve renderizar matriz por modelo`);
+    assert.match(html, /M-UPGRADE-NTFS/);
+    assert.match(html, /SINCO ANN/);
+    assert.match(html, /SlimmableContainer/);
+    assert.match(html, /48\s*kHz/);
+    for (const model of ['Tank-B', 'MK-300', 'MK-20', 'Cube Baby Bass', 'Darkglass', 'Anagram', 'Dimehead', 'NAM Player', 'MOD Dwarf', 'Two Notes', 'OPUS', 'Pocket Master', 'GE150', 'GE200', 'GE250', 'GE300', 'Ampero II', 'HeadRush', 'Helix', 'GP-200', 'GT-1000', 'GX-100', 'Zoom B6', 'Neural Amp Modeler']) {
+      assert.ok(html.includes(model), `${localeKey} matriz deve incluir modelo exato: ${model}`);
+    }
+    const matrixMatch = html.match(/<table\b[^>]*class="tb-compat-matrix"[^>]*>([\s\S]*?)<\/table>/i);
+    assert.ok(matrixMatch);
+    assert.match(matrixMatch[1], /Brand \+ Model|Marca \+ Modelo/);
+    assert.ok((matrixMatch[1].match(/<tbody[\s\S]*?<\/tbody>/i)?.[0].match(/<tr\b/gi) || []).length >= 22);
+    const faqLdMatch = html.match(/<script type="application\/ld\+json">(\{"@context":"https:\/\/schema\.org","@type":"FAQPage"[\s\S]*?)<\/script>/i);
+    assert.ok(faqLdMatch);
+    assert.doesNotMatch(faqLdMatch[1], /exclusive to M-VAVE Tank-B|exclusivo para M-VAVE Tank-B/i);
+    assert.match(faqLdMatch[1], /MK-300/);
+    assert.match(faqLdMatch[1], /MK-20/);
+  }
 });
 
 test('regras e preços USD em cart-core-usd.js permanecem intactos', () => {

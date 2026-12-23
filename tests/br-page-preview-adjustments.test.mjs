@@ -106,12 +106,12 @@ function assertThreeDisjointFormatBlocks(containerHtml, contextLabel) {
         /Boss\s+GT-1000\s*\/\s*GT-1000CORE\s*\/\s*GX-100/i,
         /Zoom\s+B6/i,
         /M-Vave\s+Tank-B/i,
-        /Cuvave\s+Baby\s+Bass/i,
+        /Cuvave(?:\s+Cube)?\s+Baby\s+Bass/i,
       ],
     },
     {
       name: 'AM4Data',
-      patterns: [/AM4Data/i, /exclusiv/i, /M-Vave\s+Tank-B/i, /7\s*dias/i],
+      patterns: [/AM4Data/i, /MK-?300/i, /MK-?20/i, /Tank-B/i, /firmware/i, /7\s*dias/i],
     },
     {
       name: 'NAM',
@@ -273,6 +273,31 @@ test('#faq ("Funciona em quais pedaleiras?") separa WAV IR, AM4Data e NAM em 3 b
   const faq = extractBalancedById(publicHtml, 'faq');
   const compatDetails = extractFaqDetailsBySummary(faq, /Funciona em quais pedaleiras\?/i);
   assertThreeDisjointFormatBlocks(compatDetails, '#faq ("Funciona em quais pedaleiras?")');
+});
+
+test('BR remove afirmações incorretas de AM4Data exclusivo Tank-B e exibe matriz objetiva por modelo', () => {
+  assert.doesNotMatch(publicHtml, /AM4Data\s+exclusivo\s+Tank-B|exclusivo\s+(?:para\s+)?M-?Vave\s+Tank-B|exclusivamente\s+na\s+Tank-B|N[aã]o\s+compat[ií]vel\s+com\s+Cuvave,\s*Mk300,\s*Mk20/i);
+  assert.match(publicHtml, /class="tb-compat-matrix"/);
+  assert.match(publicHtml, /M-UPGRADE-NTFS/);
+  assert.match(publicHtml, /SINCO ANN/);
+  assert.match(publicHtml, /SlimmableContainer/);
+  assert.match(publicHtml, /48\s*kHz/);
+  for (const model of ['Tank-B', 'MK-300', 'MK-20', 'Cube Baby Bass', 'Darkglass', 'Anagram', 'Dimehead', 'NAM Player', 'MOD Dwarf', 'Two Notes', 'OPUS', 'Pocket Master', 'GE150', 'GE200', 'GE250', 'GE300', 'Ampero II', 'HeadRush', 'Helix', 'GP-200', 'GT-1000', 'GX-100', 'Zoom B6', 'Neural Amp Modeler']) {
+    assert.ok(publicHtml.includes(model), `matriz BR deve incluir modelo exato: ${model}`);
+  }
+  const matrixMatch = publicHtml.match(/<table\b[^>]*class="tb-compat-matrix"[^>]*>([\s\S]*?)<\/table>/i);
+  assert.ok(matrixMatch, 'BR deve renderizar <table class="tb-compat-matrix">');
+  assert.match(matrixMatch[1], /Marca \+ Modelo/);
+  assert.ok((matrixMatch[1].match(/<tbody[\s\S]*?<\/tbody>/i)?.[0].match(/<tr\b/gi) || []).length >= 22, 'matriz BR deve ter 22 linhas de modelos');
+  const faqLd = [...publicHtml.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi)]
+    .map((m) => JSON.parse(m[1]))
+    .find((j) => j['@type'] === 'FAQPage');
+  assert.ok(faqLd);
+  const compatQ = faqLd.mainEntity.find((q) => /pedaleiras/i.test(q.name));
+  assert.ok(compatQ);
+  assert.doesNotMatch(compatQ.acceptedAnswer.text, /exclusivo/i);
+  assert.match(compatQ.acceptedAnswer.text, /MK-?300/i);
+  assert.match(compatQ.acceptedAnswer.text, /MK-?20/i);
 });
 
 // 3. Demonstrações dos timbres
