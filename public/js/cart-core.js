@@ -127,7 +127,7 @@
         nextTierPercent: promo40Active ? 40 : null,
         itemsMissingForMax,
         upsellHint: promo40Active
-          ? '20% OFF ativo! Falta só +1 IR para dobrar para 40% OFF (4 pelo preço de 3 em valores iguais)!'
+          ? '20% OFF ativo! A partir de 4 IRs, ganhe 40% de desconto no total (até 25/12/2026)!'
           : 'Desconto máximo progressivo de 20% OFF aplicado!'
       };
     }

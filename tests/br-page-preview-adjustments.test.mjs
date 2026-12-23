@@ -1,0 +1,361 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const root = path.resolve(import.meta.dirname, '..');
+const publicHtmlPath = path.join(root, 'public', 'index.html');
+const rootHtmlPath = path.join(root, 'index.html');
+const cartCorePath = path.join(root, 'public', 'js', 'cart-core.js');
+
+const PROMO_EXACT_PHRASE = 'A partir de 4 IRs, ganhe 40% de desconto no total';
+const OFFICIAL_WHATSAPP = 'https://wa.me/message/3QND546Y75L3M1';
+const BEFORE_DEADLINE = Date.parse('2026-12-25T23:59:59.999-03:00');
+const AFTER_DEADLINE = Date.parse('2026-12-26T00:00:00.000-03:00');
+
+const publicHtml = fs.readFileSync(publicHtmlPath, 'utf8');
+const rootHtml = fs.readFileSync(rootHtmlPath, 'utf8');
+const cartCoreSource = fs.readFileSync(cartCorePath, 'utf8');
+
+function loadCartCore() {
+  delete require.cache[require.resolve(cartCorePath)];
+  return require(cartCorePath);
+}
+
+function bodySlice(html) {
+  const idx = html.search(/<body\b/i);
+  return idx >= 0 ? html.slice(idx) : html;
+}
+
+function stripTags(html) {
+  return html
+    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function findMatchingEnd(html, openTagEnd, tagName) {
+  const tagRe = new RegExp(`<(\\/?)${tagName}\\b[^>]*>`, 'gi');
+  tagRe.lastIndex = openTagEnd;
+  let depth = 1;
+  let m;
+  while ((m = tagRe.exec(html)) !== null) {
+    if (m[0].endsWith('/>')) continue;
+    depth += m[1] === '/' ? -1 : 1;
+    if (depth === 0) return m.index + m[0].length;
+  }
+  return -1;
+}
+
+function extractBalancedById(html, id) {
+  const body = bodySlice(html);
+  const openRe = new RegExp(`<([a-z][a-z0-9-]*)\\b[^>]*\\bid="${id}"[^>]*>`, 'i');
+  const m = openRe.exec(body);
+  if (!m) return '';
+  const end = findMatchingEnd(body, m.index + m[0].length, m[1]);
+  return end >= 0 ? body.slice(m.index, end) : '';
+}
+
+function extractBalancedByClass(html, className) {
+  const body = bodySlice(html);
+  const openRe = new RegExp(`<([a-z][a-z0-9-]*)\\b[^>]*\\bclass="[^"]*\\b${className}\\b[^"]*"[^>]*>`, 'i');
+  const m = openRe.exec(body);
+  if (!m) return '';
+  const end = findMatchingEnd(body, m.index + m[0].length, m[1]);
+  return end >= 0 ? body.slice(m.index, end) : '';
+}
+
+function extractFooter(html) {
+  const body = bodySlice(html);
+  const openRe = /<footer\b[^>]*>/i;
+  const m = openRe.exec(body);
+  if (!m) return '';
+  const end = findMatchingEnd(body, m.index + m[0].length, 'footer');
+  return end >= 0 ? body.slice(m.index, end) : '';
+}
+
+function collectBlockElements(containerHtml) {
+  const blocks = [];
+  const openRe = /<(article|section|div|li|p)\b[^>]*>/gi;
+  let m;
+  while ((m = openRe.exec(containerHtml)) !== null) {
+    const end = findMatchingEnd(containerHtml, m.index + m[0].length, m[1]);
+    if (end < 0) continue;
+    const raw = containerHtml.slice(m.index, end);
+    blocks.push({ start: m.index, end, text: stripTags(raw) });
+  }
+  return blocks;
+}
+
+function assertThreeDisjointFormatBlocks(containerHtml, contextLabel) {
+  assert.ok(containerHtml, `${contextLabel} deve existir em public/index.html`);
+  const blocks = collectBlockElements(containerHtml);
+  const specs = [
+    {
+      name: 'WAV IR',
+      patterns: [
+        /WAV\s+IR/i,
+        /imediat/i,
+        /Mooer\s+GE150\s*\/\s*GE200\s*\/\s*GE250\s*\/\s*GE300/i,
+        /Boss\s+GT-1000\s*\/\s*GT-1000CORE\s*\/\s*GX-100/i,
+        /Zoom\s+B6/i,
+        /M-Vave\s+Tank-B/i,
+        /Cuvave\s+Baby\s+Bass/i,
+      ],
+    },
+    {
+      name: 'AM4Data',
+      patterns: [/AM4Data/i, /exclusiv/i, /M-Vave\s+Tank-B/i, /7\s*dias/i],
+    },
+    {
+      name: 'NAM',
+      patterns: [/\bNAM\b/, /Neural\s+Amp\s+Modeler/i, /7\s*dias/i],
+    },
+  ];
+
+  const chosen = specs.map((spec) => {
+    const matches = blocks
+      .filter((b) => spec.patterns.every((re) => re.test(b.text)))
+      .sort((a, b) => (a.end - a.start) - (b.end - b.start));
+    assert.ok(
+      matches.length > 0,
+      `${contextLabel} deve ter bloco próprio para ${spec.name} com formato, compatibilidade e prazo`
+    );
+    return { name: spec.name, ...matches[0] };
+  });
+
+  for (let i = 0; i < chosen.length; i++) {
+    for (let j = i + 1; j < chosen.length; j++) {
+      const a = chosen[i];
+      const b = chosen[j];
+      const disjoint = a.end <= b.start || b.end <= a.start;
+      assert.ok(
+        disjoint,
+        `${contextLabel} deve separar ${a.name} e ${b.name} em blocos distintos e não sobrepostos`
+      );
+    }
+  }
+}
+
+function extractFaqDetailsBySummary(faqHtml, summaryRegex) {
+  const detailsRe = /<details\b[^>]*>[\s\S]*?<\/details>/gi;
+  let m;
+  while ((m = detailsRe.exec(faqHtml)) !== null) {
+    const summary = m[0].match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/i)?.[1] || '';
+    if (summaryRegex.test(stripTags(summary))) return m[0];
+  }
+  return '';
+}
+
+// 1. Promoção
+test('promoção remove menções a "pelo preço de 3" em public/index.html, index.html e cart-core.js', () => {
+  for (const [label, src] of [
+    ['public/index.html', publicHtml],
+    ['index.html', rootHtml],
+    ['public/js/cart-core.js', cartCoreSource],
+  ]) {
+    assert.doesNotMatch(
+      src,
+      /pelo\s+pre[cç]o\s+de\s+3/i,
+      `${label} não deve conter "pelo preço de 3" nem "saem pelo preço de 3"`
+    );
+  }
+});
+
+test('vitrine #kit-vitrine exibe a frase exata da regra de 40% OFF', () => {
+  const kitVitrine = extractBalancedById(publicHtml, 'kit-vitrine');
+  assert.ok(kitVitrine, '#kit-vitrine deve existir em public/index.html');
+  assert.ok(
+    stripTags(kitVitrine).includes(PROMO_EXACT_PHRASE),
+    `#kit-vitrine deve conter "${PROMO_EXACT_PHRASE}"`
+  );
+});
+
+test('banner topo #tbBfBar ou subcopy/card tier 4 exibe a frase exata da regra de 40% OFF', () => {
+  const bfBar = extractBalancedById(publicHtml, 'tbBfBar');
+  const kitSubcopy = extractBalancedById(publicHtml, 'kitSubcopy');
+  const kitVitrine = extractBalancedById(publicHtml, 'kit-vitrine');
+  const tier4Card = kitVitrine.match(/<article\b[^>]*data-tier="4"[^>]*>[\s\S]*?<\/article>/i)?.[0] || '';
+  const hasPhrase = [bfBar, kitSubcopy, tier4Card].some((block) => stripTags(block).includes(PROMO_EXACT_PHRASE));
+  assert.ok(
+    hasPhrase,
+    `#tbBfBar, #kitSubcopy ou card data-tier="4" deve conter "${PROMO_EXACT_PHRASE}"`
+  );
+});
+
+test('rodapé exibe a frase exata da regra de 40% OFF', () => {
+  const footer = extractFooter(publicHtml);
+  assert.ok(footer, '<footer> deve existir em public/index.html');
+  assert.ok(
+    stripTags(footer).includes(PROMO_EXACT_PHRASE),
+    `rodapé deve conter "${PROMO_EXACT_PHRASE}"`
+  );
+});
+
+test('cart-core.js exibe a frase exata na dica upsellHint com 3 IRs antes de 25/12/2026', () => {
+  const { calculateCartPricing } = loadCartCore();
+  const trio = calculateCartPricing(['trb-jp2', 'sadowsky-m5', 'lakland-ss44-75'], { now: BEFORE_DEADLINE });
+  assert.equal(trio.count, 3);
+  assert.equal(trio.promo40Active, true);
+  assert.ok(
+    trio.upsellHint.includes(PROMO_EXACT_PHRASE),
+    `upsellHint para 3 IRs deve conter "${PROMO_EXACT_PHRASE}", recebido: ${trio.upsellHint}`
+  );
+  assert.doesNotMatch(trio.upsellHint, /pelo\s+pre[cç]o\s+de\s+3/i);
+});
+
+test('promoção mantém data 25/12/2026 em cart-core.js, #tbBfBar e #kit-vitrine', () => {
+  const { BLACK_FRIDAY_40_END_ISO } = loadCartCore();
+  const bfBar = extractBalancedById(publicHtml, 'tbBfBar');
+  const kitVitrine = extractBalancedById(publicHtml, 'kit-vitrine');
+  assert.equal(BLACK_FRIDAY_40_END_ISO, '2026-12-25T23:59:59.999-03:00');
+  assert.match(stripTags(bfBar), /25\/12\/2026/);
+  assert.match(stripTags(kitVitrine), /25\/12\/2026/);
+});
+
+test('cart-core.js preserva cálculo real de descontos progressivos antes e após 25/12/2026', () => {
+  const { calculateCartPricing } = loadCartCore();
+
+  const pair = calculateCartPricing(['sadowsky-metroline', 'fender-ultra-2'], { now: BEFORE_DEADLINE });
+  assert.equal(pair.originalTotal, 98);
+  assert.equal(pair.discountPercent, 10);
+  assert.equal(pair.finalTotal, 88.2);
+
+  const trio = calculateCartPricing(['trb-jp2', 'sadowsky-m5', 'lakland-ss44-75'], { now: BEFORE_DEADLINE });
+  assert.equal(trio.originalTotal, 207);
+  assert.equal(trio.discountPercent, 20);
+  assert.equal(trio.finalTotal, 165.6);
+
+  const quadActive = calculateCartPricing(
+    ['trb-jp2', 'sadowsky-m5', 'lakland-ss44-75', 'sadowsky-nyc'],
+    { now: BEFORE_DEADLINE }
+  );
+  assert.equal(quadActive.promo40Active, true);
+  assert.equal(quadActive.originalTotal, 276);
+  assert.equal(quadActive.discountPercent, 40);
+  assert.equal(quadActive.finalTotal, 165.6);
+
+  const quadExpired = calculateCartPricing(
+    ['trb-jp2', 'sadowsky-m5', 'lakland-ss44-75', 'sadowsky-nyc'],
+    { now: AFTER_DEADLINE }
+  );
+  assert.equal(quadExpired.promo40Active, false);
+  assert.equal(quadExpired.discountPercent, 20);
+  assert.equal(quadExpired.finalTotal, 220.8);
+  assert.doesNotMatch(quadExpired.upsellHint, /40%|A partir de 4 IRs/i);
+});
+
+// 2. Compatibilidade separada por formato
+test('.devices-strip separa compatibilidade em 3 blocos distintos (WAV IR, AM4Data e NAM)', () => {
+  const devicesStrip = extractBalancedByClass(publicHtml, 'devices-strip');
+  assertThreeDisjointFormatBlocks(devicesStrip, '.devices-strip');
+});
+
+test('.devices-strip e #faq não listam Zoom B1 Four nem Zoom B3n', () => {
+  const devicesStrip = extractBalancedByClass(publicHtml, 'devices-strip');
+  const faq = extractBalancedById(publicHtml, 'faq');
+  for (const [label, src] of [
+    ['.devices-strip', devicesStrip],
+    ['#faq', faq],
+  ]) {
+    assert.ok(src, `${label} deve existir em public/index.html`);
+    assert.doesNotMatch(src, /Zoom\s*\(?B1\s*Four|Zoom\s*B3n|\bB1\s*Four\b|\bB3n\b/i, `${label} não deve citar Zoom B1 Four/B3n`);
+  }
+});
+
+test('#faq ("Funciona em quais pedaleiras?") separa WAV IR, AM4Data e NAM em 3 blocos distintos', () => {
+  const faq = extractBalancedById(publicHtml, 'faq');
+  const compatDetails = extractFaqDetailsBySummary(faq, /Funciona em quais pedaleiras\?/i);
+  assertThreeDisjointFormatBlocks(compatDetails, '#faq ("Funciona em quais pedaleiras?")');
+});
+
+// 3. Demonstrações dos timbres
+test('demonstrações preservam #video-demo (criativo-1.mp4) e #tbFeedbackVideo (feedbacks-reais.mp4) com mídia válida', () => {
+  const videoDemo = extractBalancedById(publicHtml, 'video-demo');
+  assert.match(videoDemo, /src="\/videos\/premium\/criativo-1\.mp4"/);
+  assert.match(publicHtml, /<video\b[^>]*\bid="tbFeedbackVideo"[^>]*src="\/videos\/premium\/feedbacks-reais\.mp4"/i);
+
+  for (const rel of [
+    'public/videos/premium/criativo-1.mp4',
+    'public/videos/premium/criativo-1-poster.jpg',
+    'public/videos/premium/feedbacks-reais.mp4',
+    'public/videos/premium/feedbacks-reais-poster.jpg',
+  ]) {
+    const full = path.join(root, rel);
+    assert.equal(fs.existsSync(full), true, `${rel} deve existir`);
+    assert.ok(fs.statSync(full).size > 0, `${rel} não deve estar vazio`);
+  }
+});
+
+test('ordem das seções preserva feedbacks-reais < video-demo < toneNavigator', () => {
+  const feedbacksIdx = publicHtml.indexOf('id="feedbacks-reais"');
+  const videoDemoIdx = publicHtml.indexOf('id="video-demo"');
+  const toneNavIdx = publicHtml.indexOf('id="toneNavigator"');
+  assert.ok(feedbacksIdx !== -1 && videoDemoIdx !== -1 && toneNavIdx !== -1);
+  assert.ok(feedbacksIdx < videoDemoIdx && videoDemoIdx < toneNavIdx);
+});
+
+test('#video-demo destaca atalho visível para comparação dos 20 timbres via openCardVideoModal', () => {
+  const { IR_CATALOG_ITEMS } = loadCartCore();
+  const validIds = new Set(IR_CATALOG_ITEMS.map((item) => item.irId));
+  const videoDemo = extractBalancedById(publicHtml, 'video-demo');
+  assert.ok(videoDemo, '#video-demo deve existir em public/index.html');
+
+  const controls = [...videoDemo.matchAll(/<(button|a)\b([^>]*)>([\s\S]*?)<\/\1>/gi)];
+  const shortcut = controls.find((m) => /openCardVideoModal\s*\(/.test(m[2]));
+  assert.ok(shortcut, '#video-demo deve oferecer atalho chamando openCardVideoModal(...)');
+
+  const attrs = shortcut[2];
+  assert.doesNotMatch(attrs, /\shidden(?:\s|=|$)/i, 'atalho de comparação não pode estar oculto com hidden');
+  assert.doesNotMatch(attrs, /aria-hidden="true"/i, 'atalho de comparação não pode ter aria-hidden="true"');
+  assert.doesNotMatch(attrs, /tb-test-hidden/i, 'atalho de comparação não pode usar classe tb-test-hidden');
+
+  const idMatch = attrs.match(/openCardVideoModal\s*\(\s*(?:'|&\#39;|"|&quot;)([^'"&]+)(?:'|&\#39;|"|&quot;)\s*\)/);
+  assert.ok(idMatch && validIds.has(idMatch[1]), `openCardVideoModal deve receber um irId válido do catálogo (recebido: ${idMatch?.[1]})`);
+  assert.match(stripTags(videoDemo), /20\s+(?:timbres|IRs|modelos)/i, '#video-demo deve destacar a comparação dos 20 timbres');
+});
+
+// 4. Suporte pós-compra
+test('#suporte-pos-compra informa prazo real de 24 horas úteis', () => {
+  const supportBlock = extractBalancedById(publicHtml, 'suporte-pos-compra');
+  assert.ok(supportBlock, '#suporte-pos-compra deve existir em public/index.html');
+  assert.match(stripTags(supportBlock), /24\s+horas\s+[úu]teis/i);
+});
+
+test('#suporte-pos-compra informa garantia de 7 dias', () => {
+  const supportBlock = extractBalancedById(publicHtml, 'suporte-pos-compra');
+  assert.ok(supportBlock, '#suporte-pos-compra deve existir em public/index.html');
+  assert.match(stripTags(supportBlock), /7\s*(?:\(sete\)\s*)?dias/i);
+});
+
+test('#suporte-pos-compra recomenda cordas novas ou semi-novas', () => {
+  const supportBlock = extractBalancedById(publicHtml, 'suporte-pos-compra');
+  assert.ok(supportBlock, '#suporte-pos-compra deve existir em public/index.html');
+  assert.match(stripTags(supportBlock), /cordas\s+novas\s+ou\s+semi-?novas/i);
+});
+
+test('#suporte-pos-compra inclui link para /politica-de-devolucao/', () => {
+  const supportBlock = extractBalancedById(publicHtml, 'suporte-pos-compra');
+  assert.ok(supportBlock, '#suporte-pos-compra deve existir em public/index.html');
+  assert.match(supportBlock, /<a\b[^>]*href="\/politica-de-devolucao\/"/i);
+});
+
+test('página preserva exatamente 3 links tb-whatsapp-direct para o WhatsApp oficial', () => {
+  const exactOrder = publicHtml.match(
+    new RegExp(`class="[^"]*tb-whatsapp-direct[^"]*"[^>]*href="${OFFICIAL_WHATSAPP.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`, 'g')
+  ) || [];
+  const anyOrder = publicHtml.match(/<a\b[^>]*\btb-whatsapp-direct\b[^>]*>/gi) || [];
+  assert.equal(exactOrder.length, 3, 'contrato UTMify exige exatamente 3 links tb-whatsapp-direct com href oficial');
+  assert.equal(anyOrder.length, 3, 'não deve haver um 4º link <a> com classe tb-whatsapp-direct');
+});
+
+// 5. Paridade HTML
+test('public/index.html e index.html permanecem idênticos', () => {
+  assert.equal(publicHtml, rootHtml, 'index.html deve estar sincronizado byte a byte com public/index.html');
+});
