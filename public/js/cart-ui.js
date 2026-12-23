@@ -266,7 +266,7 @@
     if (refs.kitMeterStatus) {
       if (pricing.count === 0) {
         refs.kitMeterStatus.textContent = pricing.promo40Active
-          ? 'Seu kit: 0 de 4 IRs • Adicione 2 IRs para 10% OFF ou 4+ para dobrar para 40% OFF'
+          ? 'Seu kit: 0 de 4 IRs • Escolha 2 IRs e ganhe 10%, 3 IRs e ganhe 20%, ou 4 ou mais e ganhe 40% de desconto no total.'
           : 'Seu kit: 0 de 3 IRs • Adicione 2 IRs para 10% ou 3+ para 20% OFF';
       } else if (pricing.discountPercent >= 40) {
         refs.kitMeterStatus.textContent = `🔥 40% OFF máximo ativado com ${pricing.count} IRs no kit`;

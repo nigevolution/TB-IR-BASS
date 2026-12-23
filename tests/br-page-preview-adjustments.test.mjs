@@ -359,3 +359,84 @@ test('página preserva exatamente 3 links tb-whatsapp-direct para o WhatsApp ofi
 test('public/index.html e index.html permanecem idênticos', () => {
   assert.equal(publicHtml, rootHtml, 'index.html deve estar sincronizado byte a byte com public/index.html');
 });
+
+// 6. Runtime cart-ui.js (#tbKitMeterStatus) + cache-bust
+test('cart-ui.js exibe texto exato no #tbKitMeterStatus vazio antes de 25/12/2026 e expira para 20% após o prazo', async () => {
+  const vm = await import('node:vm');
+  const coreSrc = fs.readFileSync(path.join(root, 'public', 'js', 'cart-core.js'), 'utf8');
+  const uiSrc = fs.readFileSync(path.join(root, 'public', 'js', 'cart-ui.js'), 'utf8');
+  const expectedPhrase = 'Escolha 2 IRs e ganhe 10%, 3 IRs e ganhe 20%, ou 4 ou mais e ganhe 40% de desconto no total.';
+
+  function runCartUiAt(isoNow) {
+    const els = new Map();
+    const makeClassList = () => {
+      const s = new Set();
+      return { toggle: (k, f) => (f === undefined ? (s.has(k) ? (s.delete(k), false) : (s.add(k), true)) : (f ? (s.add(k), true) : (s.delete(k), false))), add: (...ks) => ks.forEach((k) => s.add(k)), remove: (...ks) => ks.forEach((k) => s.delete(k)), contains: (k) => s.has(k) };
+    };
+    const makeEl = (tag = 'div', id = '') => {
+      const el = {
+        tagName: tag.toUpperCase(), id, className: '', textContent: '', value: 0, max: 4, hidden: false, disabled: false, open: false, returnValue: '', dataset: {}, children: [],
+        classList: makeClassList(),
+        addEventListener: () => {}, dispatchEvent: () => {}, setAttribute: () => {}, getAttribute: () => null,
+        appendChild: (c) => (el.children.push(c), c), replaceChildren: (...cs) => { el.children = cs; },
+        showModal: () => { el.open = true; }, close: () => { el.open = false; }, insertAdjacentElement: () => {}, querySelector: () => null
+      };
+      if (id) els.set(id, el);
+      return el;
+    };
+    for (const id of [
+      'tbCartHeaderBtn', 'tbCartDialog', 'tbCartCount', 'tbCartItems', 'tbCartHint',
+      'tbCartProgress', 'tbCartSubtotal', 'tbCartDiscountLabel', 'tbCartDiscount', 'tbCartTotal',
+      'tbCartError', 'tbCartCheckoutBtn', 'tbCartClearBtn', 'tbCartCloseBtn',
+      'tbCartStickyBar', 'tbCartStickySummary', 'tbCartStickyTotal', 'tbCartStickyViewBtn',
+      'tbCartStickyCheckoutBtn', 'tbCartLiveRegion',
+      'tbKitProgress', 'tbKitMeterStatus', 'tbKitMeterSaving', 'tbKitQuickFillBtn',
+      'tbBfBadge', 'tbBfText', 'kitPromoTag', 'kitHeadline', 'kitSubcopy'
+    ]) makeEl('div', id);
+
+    const fakeNow = Date.parse(isoNow);
+    const FakeDate = class extends Date { static now() { return fakeNow; } static parse(s) { return Date.parse(s); } };
+    const ctx = {
+      Date: FakeDate, URL, URLSearchParams, AbortController, setTimeout, clearTimeout,
+      HTMLDialogElement: function () {},
+      localStorage: { getItem: () => null, setItem: () => {} },
+      sessionStorage: { getItem: () => null },
+      document: {
+        readyState: 'complete', documentElement: makeEl('html'),
+        getElementById: (id) => els.get(id) || null,
+        querySelectorAll: () => [],
+        createElement: (t) => makeEl(t),
+        addEventListener: () => {}
+      }
+    };
+    ctx.HTMLDialogElement.prototype = { closedBy: 'any' };
+    ctx.window = { location: { href: 'https://tbbassir.com.br/', search: '', pathname: '/' }, localStorage: ctx.localStorage, sessionStorage: ctx.sessionStorage, addEventListener: () => {} };
+    ctx.globalThis = ctx;
+    vm.runInNewContext(coreSrc, ctx);
+    ctx.window.TBBassCartCore = ctx.TBBassCartCore;
+    vm.runInNewContext(uiSrc, ctx);
+    return {
+      status: els.get('tbKitMeterStatus').textContent,
+      progressMax: els.get('tbKitProgress').max,
+      bfText: els.get('tbBfText').textContent
+    };
+  }
+
+  const active = runCartUiAt('2026-12-23T18:45:00-03:00');
+  assert.ok(active.status.includes(expectedPhrase), `#tbKitMeterStatus ativo deve conter "${expectedPhrase}" (recebido: ${active.status})`);
+  assert.doesNotMatch(active.status, /dobrar|pre[cç]o de 3/i);
+  assert.equal(active.progressMax, 4);
+
+  const expired = runCartUiAt('2026-12-26T00:00:00-03:00');
+  assert.doesNotMatch(expired.status, /40%/);
+  assert.match(expired.status, /20%/);
+  assert.equal(expired.progressMax, 3);
+  assert.doesNotMatch(expired.bfText, /40%/);
+});
+
+test('public/index.html atualiza cache-bust de cart-ui.js e evita texto antigo no fallback estático', () => {
+  const scriptMatch = publicHtml.match(/<script\s+src="js\/cart-ui\.js\?v=([^"]+)"/i);
+  assert.ok(scriptMatch, 'public/index.html deve carregar js/cart-ui.js com query string ?v=');
+  assert.notEqual(scriptMatch[1], '20261214-natal', 'cache-bust ?v= de cart-ui.js deve ser atualizado para forçar recarga do novo texto');
+  assert.match(publicHtml, /id="tbKitMeterStatus"[^>]*>[^<]*Escolha 2 IRs e ganhe 10%, 3 IRs e ganhe 20%, ou 4 ou mais e ganhe 40% de desconto no total\./);
+});
