@@ -50,7 +50,7 @@
         "name": "Funciona em quais pedaleiras de contrabaixo?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Compatível com qualquer equipamento com suporte a IR Loader: M-Vave Tank-B, Cuvave Baby Bass, Mooer GE150 / GE200 / GE250 / GE300 (modelos com IR), Hotone Ampero, Boss GT-1000 / GT-1000CORE / GX-100 (modelos com IR), Headrush, Zoom B6, Line 6 e plugins no computador."
+          "text": "WAV IR (.wav 24-bit 44.1/48kHz, liberação imediata): compatível com equipamentos com IR Loader (M-Vave Tank-B, Mk300, Mk20, Cuvave Baby Bass, Mooer GE150 / GE200 / GE250 / GE300 modelos com IR, Hotone Ampero, Boss GT-1000 / GT-1000CORE / GX-100 modelos com IR, HeadRush Prime, Valeton GP-200, Zoom B6, Line 6 Helix / HX Stomp e plugins IR Loader no computador). AM4Data (após 7 dias): exclusivo para M-Vave Tank-B via M-EFCS ou CubeSuite. NAM (após 7 dias): plugin Neural Amp Modeler (DAW/computador) e equipamentos com suporte oficial a arquivos .nam."
         }
       }
     ]
@@ -66,7 +66,7 @@
         "@type": "Product",
         "position": 1,
         "name": "Fender Ultra 2 IR para Baixo",
-        "description": "Impulse Response em WAV 24-bit, AM4Data e NAM de alta definição para pedaleiras Tank-B, Cuvave e plugins.",
+        "description": "Impulse Response em WAV 24-bit (imediato) para pedaleiras e plugins com IR Loader; AM4Data (exclusivo Tank-B) e NAM liberados após 7 dias.",
         "image": "https://tbbassir.com.br/assets/instruments/studio-v2/fender-ultra-2.jpg",
         "brand": {"@type": "Brand", "name": "TB-BASS IR"},
         "sku": "TBBASS-FENDER-ULTRA2",
@@ -1325,10 +1325,12 @@
       position: absolute;
       left: 16px;
       bottom: 62px;
-      height: 44px;
-      min-height: 0 !important;
+      min-height: 44px;
+      max-width: calc(100% - 32px);
       margin: 0 !important;
-      padding: 0 16px 0 13px !important;
+      padding: 8px 16px 8px 13px !important;
+      text-align: left;
+      line-height: 1.2;
       border: 1px solid rgba(255, 255, 255, .28) !important;
       border-radius: 999px !important;
       background: rgba(11, 13, 19, .82) !important;
@@ -2415,6 +2417,7 @@
     .tb-faq-compat-item strong { color: #f6f7fb; }
 
     /* SUPORTE PÓS-COMPRA */
+    #video-demo, #kit-vitrine, #faq, #suporte-pos-compra, #tbFooterSupport { scroll-margin-top: 84px; }
     .tb-support-section {
       max-width: 920px;
       margin: 0 auto 48px;
@@ -3444,7 +3447,7 @@
 
     <div class="conversion-actions">
       <a class="conversion-primary" href="#produtos">Ver os timbres</a>
-      <a class="conversion-secondary" href="#video-demo">▶ Ouvir demonstração dos timbres</a>
+      <a class="conversion-secondary" href="#video-demo"><span aria-hidden="true">▶</span> Ouvir demonstração dos timbres</a>
       <button type="button" class="conversion-secondary tb-test-hidden" hidden aria-hidden="true" onclick="openIRTestSupport('', 'TB-BASS IR')">Testar meu baixo grátis</button>
     </div>
 
@@ -3496,7 +3499,7 @@
         <h3>WAV IR (.wav 24-bit)</h3>
         <span class="tb-compat-release is-now">⚡ Liberação imediata</span>
       </div>
-      <p class="tb-compat-desc">Arquivo universal em 24-bit (44.1/48kHz) para equipamentos com IR Loader e apps <strong>M-EFCS</strong> (Bluetooth) / <strong>CubeSuite</strong> (USB).</p>
+      <p class="tb-compat-desc">Arquivo universal em 24-bit (44.1/48kHz) para equipamentos com IR Loader e apps <strong>M-EFCS</strong> (Bluetooth) / <strong>CubeSuite</strong> (USB) na linha M-Vave/Cuvave compatível.</p>
       <div class="device-tags">
         <span class="device-pill">M-Vave Tank-B</span>
         <span class="device-pill">M-Vave Mk300</span>
@@ -3689,12 +3692,12 @@
       <div class="tb-demo-compare-strip">
         <p class="tb-demo-compare-label">Ouça também os 20 timbres em 10s no mesmo groove</p>
         <div class="tb-demo-quick-grid">
-          <button type="button" class="tb-demo-quick-btn" onclick="if(window.openCardVideoModal)window.openCardVideoModal('fender-ultra-2')">▶ Fender Ultra 2</button>
-          <button type="button" class="tb-demo-quick-btn" onclick="if(window.openCardVideoModal)window.openCardVideoModal('sadowsky-metroline')">▶ Sadowsky Metroline</button>
-          <button type="button" class="tb-demo-quick-btn" onclick="if(window.openCardVideoModal)window.openCardVideoModal('trb-jp2')">▶ TRB JP2</button>
-          <button type="button" class="tb-demo-quick-btn" onclick="if(window.openCardVideoModal)window.openCardVideoModal('sadowsky-m5')">▶ Sadowsky M5</button>
+          <button type="button" class="tb-demo-quick-btn" onclick="if(window.openCardVideoModal)window.openCardVideoModal('fender-ultra-2')"><span aria-hidden="true">▶</span> Fender Ultra 2</button>
+          <button type="button" class="tb-demo-quick-btn" onclick="if(window.openCardVideoModal)window.openCardVideoModal('sadowsky-metroline')"><span aria-hidden="true">▶</span> Sadowsky Metroline</button>
+          <button type="button" class="tb-demo-quick-btn" onclick="if(window.openCardVideoModal)window.openCardVideoModal('trb-jp2')"><span aria-hidden="true">▶</span> TRB JP2</button>
+          <button type="button" class="tb-demo-quick-btn" onclick="if(window.openCardVideoModal)window.openCardVideoModal('sadowsky-m5')"><span aria-hidden="true">▶</span> Sadowsky M5</button>
         </div>
-        <button type="button" class="tb-demo-all-btn" onclick="if(window.openCardVideoModal)window.openCardVideoModal('fender-ultra-2')">▶ Comparar os 20 timbres no mesmo groove</button>
+        <button type="button" class="tb-demo-all-btn" onclick="if(window.openCardVideoModal)window.openCardVideoModal('fender-ultra-2')"><span aria-hidden="true">▶</span> Comparar os 20 timbres no mesmo groove</button>
       </div>
       <div class="tb-video-panel-actions">
         <a class="tb-video-cta-primary" href="#produtos">Ver todos os timbres</a>
@@ -4051,7 +4054,7 @@ function trackTBBassWhatsappClick(contact){
 
 <!-- STORE SCRIPTS (ORDEM MANDATÓRIA) -->
 <script src="js/browser-ir-demo.js?v=all20-browser-demo-20260907"></script>
-<script src="js/cart-core.js?v=20261214-natal"></script>
+<script src="js/cart-core.js?v=20261223-promo40"></script>
 <script src="js/store.js?v=20261218-video-btn"></script>
 <script src="js/cart-ui.js?v=20261214-natal"></script>
 
