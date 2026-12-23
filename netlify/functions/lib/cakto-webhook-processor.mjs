@@ -697,10 +697,6 @@ async function executeClaimedWebhookJob(ctx, item) {
     if (order) {
       const orderStatus = String(order?.status || '').trim().toLowerCase();
       if (orderStatus !== 'paid') {
-        await persistBrlBuyerDirectoryEntry({
-          sql: ctx.sql, upsertBuyer: ctx.upsertBuyer, hasCustomUpsert: ctx.hasCustomUpsert, order,
-          eventName: deriveLifecycleEventFromOrderStatus(orderStatus) || ctx.eventName
-        });
         const notPaidOutcome = {
           areasState: job.areasState || [],
           overallStatus: 'order_not_paid',
@@ -720,6 +716,10 @@ async function executeClaimedWebhookJob(ctx, item) {
         if (!saveRes?.saved) {
           return { statusCode: 200, bodyObj: { ok: true, inProgress: true, fencedOut: true, orderId: rawOrderId } };
         }
+        await persistBrlBuyerDirectoryEntry({
+          sql: ctx.sql, upsertBuyer: ctx.upsertBuyer, hasCustomUpsert: ctx.hasCustomUpsert, order,
+          eventName: deriveLifecycleEventFromOrderStatus(orderStatus) || ctx.eventName
+        });
         return { statusCode: 200, bodyObj: { ok: true, status: 'order_not_paid', orderId: rawOrderId } };
       } else {
         if (!job.orderVerifiedPaid) {

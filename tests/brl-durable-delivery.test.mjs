@@ -1330,5 +1330,71 @@ test("re-revisão: MEDIUM-1 (side effects retry + budget warning), MEDIUM-2 (ref
   );
   assert.equal(resTokFence.statusCode, 200);
   assert.equal(JSON.parse(resTokFence.body).fencedOut, true);
+
+  // 8) Round-3 MEDIUM-1: getToken falhando em reconcile com prevStatus='enrolled_v3' preserva enrolled_v3 e agenda sideEffectsNextRetryAt
+  let recEnrolledSaved = null;
+  const recTokFail = await reconcileBrlDeliveries({
+    nowMs: nowSec * 1000,
+    getSql: () => ({}),
+    ensureSchema: async () => {},
+    claimDueJobs: async () => [{
+      orderId: "brl:tok-enr-1",
+      rawOrderId: "tok-enr-1",
+      customerEmail: "te@example.com",
+      caktoProductId: KIT_PRODUCT_ID,
+      itemIds: ["sadowsky-metroline"],
+      areasState: [{ irId: "sadowsky-metroline", courseId: "c1", status: "enrolled_active", attempts: 1, polls: 0 }],
+      prevStatus: "enrolled_v3",
+      orderVerifiedPaid: true,
+      ga4Sent: false,
+      ga4Skipped: false,
+      legacyLicenseSent: true,
+      legacyLicenseSkipped: false,
+      sideEffectsAttempts: 1,
+      maxAttempts: 8,
+      attemptCount: 7,
+      pollCount: 0,
+      leaseToken: "lt-enr-1"
+    }],
+    getAccessToken: async () => { throw Object.assign(new Error("oauth 503"), { status: 503 }); },
+    saveOutcome: async (_s, out) => { recEnrolledSaved = out; return { saved: true, fencedOut: false }; },
+    mirrorLegacy: async () => {}
+  });
+  assert.equal(recTokFail.ok, false);
+  assert.equal(recEnrolledSaved?.overallStatus, "enrolled_v3");
+  assert.equal(recEnrolledSaved?.nextRetryAt, null);
+  assert.equal(recEnrolledSaved?.sideEffectsAttempts, 2);
+  assert.equal(recEnrolledSaved?.legacyLicenseSent, true);
+  assert.ok(recEnrolledSaved?.sideEffectsNextRetryAt, "must keep retrying side effects after getToken failure on enrolled_v3");
+
+  // 9) Round-3 LOW-1: fencedOut worker on orderStatus !== 'paid' does NOT overwrite cakto_buyer_directory
+  let fencedNotPaidBuyers = 0;
+  const recFencedRef = await reconcileBrlDeliveries({
+    nowMs: nowSec * 1000,
+    getSql: () => ({}),
+    ensureSchema: async () => {},
+    claimDueJobs: async () => [{
+      orderId: "brl:fn-ref-1",
+      rawOrderId: "fn-ref-1",
+      customerEmail: "fr@example.com",
+      caktoProductId: KIT_PRODUCT_ID,
+      itemIds: ["sadowsky-metroline"],
+      areasState: [],
+      prevStatus: "partial_error",
+      orderVerifiedPaid: true,
+      ga4Sent: false,
+      legacyLicenseSent: false,
+      attemptCount: 1,
+      pollCount: 0,
+      leaseToken: "lt-stale"
+    }],
+    getAccessToken: async () => "tok",
+    fetchOrder: async () => ({ id: "fn-ref-1", status: "refunded", customer: { email: "fr@example.com" } }),
+    saveOutcome: async () => ({ saved: false, fencedOut: true }),
+    upsertBuyer: async () => { fencedNotPaidBuyers += 1; },
+    mirrorLegacy: async () => {}
+  });
+  assert.equal(recFencedRef.fencedOut, 1);
+  assert.equal(fencedNotPaidBuyers, 0);
 });
 

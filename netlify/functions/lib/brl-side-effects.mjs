@@ -56,8 +56,7 @@ export function computeSideEffectsRetryPlan({
   legacyLicenseSkipped = false,
   prevAttempts = 0,
   maxAttempts = 8,
-  nowMs = Date.now(),
-  logPrefix = '[cakto-webhook]'
+  nowMs = Date.now()
 }) {
   if (!orderIsPaid) {
     return { sideEffectsAttempts: Number(prevAttempts || 0), sideEffectsNextRetryAt: null };
@@ -82,8 +81,7 @@ export function computeSideEffectsRetryPlan({
   const delaySecs = computeErrorBackoffSeconds(nextAttempts);
   return {
     sideEffectsAttempts: nextAttempts,
-    sideEffectsNextRetryAt: new Date(nowMs + delaySecs * 1000).toISOString(),
-    logPrefix
+    sideEffectsNextRetryAt: new Date(nowMs + delaySecs * 1000).toISOString()
   };
 }
 

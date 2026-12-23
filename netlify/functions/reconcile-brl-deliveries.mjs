@@ -128,11 +128,40 @@ export async function reconcileBrlDeliveries(deps = {}) {
     let saved = 0;
     let fencedOut = 0;
     for (const job of jobs) {
-      const outcome = buildBrlTokenFailureOutcome(job, code, nowMs, err?.retryAfterSeconds);
+      const isEnrolledRetry = job.prevStatus === 'enrolled_v3';
+      const sideRetryPlan = isEnrolledRetry
+        ? computeSideEffectsRetryPlan({
+            orderId: job.orderId,
+            orderIsPaid: true,
+            ga4Sent: Boolean(job.ga4Sent),
+            ga4Skipped: Boolean(job.ga4Skipped),
+            legacyLicenseSent: Boolean(job.legacyLicenseSent),
+            legacyLicenseSkipped: Boolean(job.legacyLicenseSkipped),
+            prevAttempts: job.sideEffectsAttempts,
+            maxAttempts: job.maxAttempts,
+            nowMs
+          })
+        : { sideEffectsAttempts: Number(job.sideEffectsAttempts || 0), sideEffectsNextRetryAt: null };
+      const outcome = isEnrolledRetry
+        ? {
+            orderId: job.orderId,
+            leaseToken: job.leaseToken,
+            areasState: job.areasState || [],
+            overallStatus: 'enrolled_v3',
+            attemptCount: 0,
+            pollCount: Number(job.pollCount || 0),
+            nextRetryAt: null,
+            lastError: code
+          }
+        : buildBrlTokenFailureOutcome(job, code, nowMs, err?.retryAfterSeconds);
       const res = await saveOutcome(sql, {
         ...outcome,
         ga4Sent: Boolean(job.ga4Sent),
-        legacyLicenseSent: Boolean(job.legacyLicenseSent)
+        ga4Skipped: Boolean(job.ga4Skipped),
+        legacyLicenseSent: Boolean(job.legacyLicenseSent),
+        legacyLicenseSkipped: Boolean(job.legacyLicenseSkipped),
+        sideEffectsAttempts: sideRetryPlan.sideEffectsAttempts,
+        sideEffectsNextRetryAt: sideRetryPlan.sideEffectsNextRetryAt
       }).catch((saveErr) => {
         console.error('[reconcile-brl] save token fail error:', job.orderId, safeDbErrorTag(saveErr));
         return { saved: false, fencedOut: false };
@@ -219,7 +248,11 @@ export async function reconcileBrlDeliveries(deps = {}) {
               const failSave = await saveOutcome(sql, {
                 ...failOutcome,
                 ga4Sent: Boolean(job.ga4Sent),
-                legacyLicenseSent: Boolean(job.legacyLicenseSent)
+                ga4Skipped: Boolean(job.ga4Skipped),
+                legacyLicenseSent: Boolean(job.legacyLicenseSent),
+                legacyLicenseSkipped: Boolean(job.legacyLicenseSkipped),
+                sideEffectsAttempts: Number(job.sideEffectsAttempts || 0),
+                sideEffectsNextRetryAt: null
               });
               if (failSave?.saved) {
                 saved += 1;
@@ -246,13 +279,6 @@ export async function reconcileBrlDeliveries(deps = {}) {
         if (order) {
           const orderStatus = String(order?.status || '').trim().toLowerCase();
           if (orderStatus !== 'paid') {
-            await persistBrlBuyerDirectoryEntry({
-              sql,
-              upsertBuyer,
-              hasCustomUpsert,
-              order,
-              eventName: deriveLifecycleEventFromOrderStatus(orderStatus)
-            });
             const keepEnrolled = job.prevStatus === 'enrolled_v3';
             const notPaidOutcome = {
               areasState: job.areasState || [],
@@ -276,6 +302,13 @@ export async function reconcileBrlDeliveries(deps = {}) {
             });
             if (saveRes?.saved) {
               saved += 1;
+              await persistBrlBuyerDirectoryEntry({
+                sql,
+                upsertBuyer,
+                hasCustomUpsert,
+                order,
+                eventName: deriveLifecycleEventFromOrderStatus(orderStatus)
+              });
               await mirrorLegacy(sql, {
                 rawOrderId,
                 customerEmail: job.customerEmail,
@@ -287,7 +320,7 @@ export async function reconcileBrlDeliveries(deps = {}) {
             } else if (saveRes?.fencedOut) {
               fencedOut += 1;
             }
-            results.push({ orderId: job.orderId, status: notPaidOutcome.overallStatus });
+            results.push({ orderId: job.orderId, status: notPaidOutcome.overallStatus, ...(saveRes?.fencedOut ? { fencedOut: true } : {}) });
             continue;
           } else {
             if (!job.orderVerifiedPaid) {
