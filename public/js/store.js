@@ -2022,7 +2022,7 @@ if(grid){
 
     if(p.irId && !p.release){
       const safeLabel = getDisplayProductName(p).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-      html += `<button type="button" class="tb-card-video-btn" data-video-ir="${p.irId}" aria-label="Ver vídeo de demonstração de ${safeLabel}"><span class="tb-card-video-btn-icon" aria-hidden="true"></span><span>Ver vídeo</span></button>`;
+      html += `<button type="button" class="tb-card-video-btn" data-video-ir="${p.irId}" aria-label="Escute a transformação de ${safeLabel}"><span class="tb-card-video-btn-icon" aria-hidden="true"></span><span>Escute a transformação</span></button>`;
     }
 
     if(showBuy && p.link && !p.release){

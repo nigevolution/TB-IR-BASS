@@ -440,3 +440,28 @@ test('public/index.html atualiza cache-bust de cart-ui.js e evita texto antigo n
   assert.notEqual(scriptMatch[1], '20261214-natal', 'cache-bust ?v= de cart-ui.js deve ser atualizado para forçar recarga do novo texto');
   assert.match(publicHtml, /id="tbKitMeterStatus"[^>]*>[^<]*Escolha 2 IRs e ganhe 10%, 3 IRs e ganhe 20%, ou 4 ou mais e ganhe 40% de desconto no total\./);
 });
+
+// 7. Rótulo dos botões de demonstração individual nos 20 cards BR
+test('store.js exibe "Escute a transformação" nos botões .tb-card-video-btn dos 20 cards IR mantendo ícone e reprodução', () => {
+  const storeSrc = fs.readFileSync(path.join(root, 'public', 'js', 'store.js'), 'utf8');
+  const catalogMatch = storeSrc.match(/const produtos = \[([\s\S]*?)\n\];\n\nconst grid/);
+  assert.ok(catalogMatch, 'catálogo produtos deve existir em store.js');
+  const irMatches = catalogMatch[1].match(/irId\s*:\s*["'][^"']+["']/g) || [];
+  assert.equal(irMatches.length, 20, 'catálogo BR deve ter exatamente 20 produtos IR');
+
+  const btnMatch = storeSrc.match(/<button\b[^>]*class="tb-card-video-btn"[^>]*>[\s\S]*?<\/button>/);
+  assert.ok(btnMatch, 'store.js deve renderizar botão .tb-card-video-btn');
+  const btnHtml = btnMatch[0];
+  assert.match(btnHtml, /data-video-ir="\$\{p\.irId\}"/, 'deve preservar data-video-ir');
+  assert.match(btnHtml, /<span class="tb-card-video-btn-icon" aria-hidden="true"><\/span>/, 'deve preservar ícone de play');
+  assert.match(btnHtml, /<span>Escute a transformação<\/span>/, 'rótulo visível deve ser exatamente "Escute a transformação"');
+  assert.match(btnHtml, /aria-label="Escute a transformação de \$\{safeLabel\}"/, 'aria-label deve conter o novo rótulo e preservar o título do IR');
+  assert.doesNotMatch(storeSrc, /<span>Ver vídeo<\/span>/, 'rótulo antigo "Ver vídeo" não deve restar em store.js');
+  assert.match(storeSrc, /openCardVideoModal\(p\.irId\)/, 'comportamento de reprodução openCardVideoModal deve ser preservado');
+});
+
+test('public/index.html atualiza cache-bust de store.js para recarregar "Escute a transformação"', () => {
+  const scriptMatch = publicHtml.match(/<script\s+src="js\/store\.js\?v=([^"]+)"/i);
+  assert.ok(scriptMatch, 'public/index.html deve carregar js/store.js com query string ?v=');
+  assert.notEqual(scriptMatch[1], '20261218-video-btn', 'cache-bust ?v= de store.js deve ser atualizado');
+});

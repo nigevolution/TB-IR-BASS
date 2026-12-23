@@ -38,13 +38,14 @@ test("todos os 20 produtos IR possuem MP4 recalibrado e poster em public/videos/
   }
 });
 
-test("store.js posiciona botão Ver vídeo acima de Comprar agora e abre modal 9:16 sem marcadores legados", () => {
+test("store.js posiciona botão Escute a transformação acima de Comprar agora e abre modal 9:16 sem marcadores legados", () => {
   const storeSource = fs.readFileSync(STORE_JS_PATH, "utf8");
 
   assert.match(storeSource, /\/videos\/ir\/\$\{encodeURIComponent\(irId\)\}\.mp4/);
   assert.match(storeSource, /\/videos\/ir\/poster\.jpg/);
   assert.match(storeSource, /tb-card-video-btn/);
-  assert.match(storeSource, /<span>Ver vídeo<\/span>/);
+  assert.match(storeSource, /<span>Escute a transformação<\/span>/);
+  assert.doesNotMatch(storeSource, /<span>Ver vídeo<\/span>/);
   assert.match(storeSource, /tbCardVideoDialog/);
   assert.match(storeSource, /tbCardVideoPlayer/);
   assert.match(storeSource, /tbCardVideoSelect/);
@@ -57,7 +58,7 @@ test("store.js posiciona botão Ver vídeo acima de Comprar agora e abre modal 9
   const videoBtnIdx = storeSource.indexOf('class="tb-card-video-btn"');
   const buyIdx = storeSource.indexOf('<button class="buy-btn"');
   assert.ok(priceIdx !== -1 && videoBtnIdx !== -1 && buyIdx !== -1, "elementos do rodapé do card devem existir");
-  assert.ok(priceIdx < videoBtnIdx && videoBtnIdx < buyIdx, "Ver vídeo deve aparecer entre o preço e o botão Comprar agora");
+  assert.ok(priceIdx < videoBtnIdx && videoBtnIdx < buyIdx, "Escute a transformação deve aparecer entre o preço e o botão Comprar agora");
 
   assert.doesNotMatch(storeSource, /class="video-btn"|▶ Ver vídeo|<audio preload="none"|tb-card-video-pill/);
 });
