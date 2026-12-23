@@ -58,7 +58,11 @@ export async function ensureBrlDeliverySchema(sql) {
         overall_status TEXT NOT NULL DEFAULT 'processing',
         order_verified_paid BOOLEAN NOT NULL DEFAULT FALSE,
         ga4_sent BOOLEAN NOT NULL DEFAULT FALSE,
+        ga4_skipped BOOLEAN NOT NULL DEFAULT FALSE,
         legacy_license_sent BOOLEAN NOT NULL DEFAULT FALSE,
+        legacy_license_skipped BOOLEAN NOT NULL DEFAULT FALSE,
+        side_effects_attempts INTEGER NOT NULL DEFAULT 0,
+        side_effects_next_retry_at TIMESTAMPTZ,
         attempt_count INTEGER NOT NULL DEFAULT 0,
         max_attempts INTEGER NOT NULL DEFAULT 8,
         poll_count INTEGER NOT NULL DEFAULT 0,
@@ -89,6 +93,15 @@ export async function ensureBrlDeliverySchema(sql) {
       CREATE INDEX IF NOT EXISTS idx_brl_delivery_jobs_due
       ON brl_delivery_jobs (next_retry_at, updated_at)
       WHERE overall_status IN ('pending_retry', 'invited_pending', 'partial_error', 'failed', 'processing')
+    `;
+    await sql`ALTER TABLE brl_delivery_jobs ADD COLUMN IF NOT EXISTS ga4_skipped BOOLEAN NOT NULL DEFAULT FALSE`;
+    await sql`ALTER TABLE brl_delivery_jobs ADD COLUMN IF NOT EXISTS legacy_license_skipped BOOLEAN NOT NULL DEFAULT FALSE`;
+    await sql`ALTER TABLE brl_delivery_jobs ADD COLUMN IF NOT EXISTS side_effects_attempts INTEGER NOT NULL DEFAULT 0`;
+    await sql`ALTER TABLE brl_delivery_jobs ADD COLUMN IF NOT EXISTS side_effects_next_retry_at TIMESTAMPTZ`;
+    await sql`
+      CREATE INDEX IF NOT EXISTS idx_brl_delivery_jobs_side_effects_due
+      ON brl_delivery_jobs (side_effects_next_retry_at)
+      WHERE overall_status = 'enrolled_v3' AND side_effects_next_retry_at IS NOT NULL
     `;
   })().catch((err) => {
     schemaReadyBySql.delete(sql);
@@ -136,7 +149,10 @@ function normalizeJobRow(row) {
     prevStatus: row.prev_status ?? row.overall_status ?? 'processing',
     orderVerifiedPaid: Boolean(row.prev_order_verified_paid ?? row.order_verified_paid ?? false),
     ga4Sent: Boolean(row.prev_ga4_sent ?? row.ga4_sent ?? false),
+    ga4Skipped: Boolean(row.prev_ga4_skipped ?? row.ga4_skipped ?? false),
     legacyLicenseSent: Boolean(row.prev_legacy_license_sent ?? row.legacy_license_sent ?? false),
+    legacyLicenseSkipped: Boolean(row.prev_legacy_license_skipped ?? row.legacy_license_skipped ?? false),
+    sideEffectsAttempts: Number(row.prev_side_effects_attempts ?? row.side_effects_attempts ?? 0),
     attemptCount: Number(row.prev_attempt_count ?? row.attempt_count ?? 0),
     pollCount: Number(row.prev_poll_count ?? row.poll_count ?? 0),
     maxAttempts: Number(row.prev_max_attempts ?? row.max_attempts ?? DEFAULT_BRL_MAX_ATTEMPTS),
@@ -438,7 +454,10 @@ export async function claimDueBrlJobsForReconcile(
         areas_state AS prev_areas_state,
         order_verified_paid AS prev_order_verified_paid,
         ga4_sent AS prev_ga4_sent,
+        ga4_skipped AS prev_ga4_skipped,
         legacy_license_sent AS prev_legacy_license_sent,
+        legacy_license_skipped AS prev_legacy_license_skipped,
+        side_effects_attempts AS prev_side_effects_attempts,
         attempt_count AS prev_attempt_count,
         poll_count AS prev_poll_count,
         max_attempts AS prev_max_attempts,
@@ -453,7 +472,18 @@ export async function claimDueBrlJobsForReconcile(
         overall_status = 'processing'
         AND (lease_expires_at IS NULL OR lease_expires_at <= NOW())
       )
-      ORDER BY COALESCE(next_retry_at, lease_expires_at, updated_at) ASC
+      OR (
+        overall_status = 'enrolled_v3'
+        AND (lease_expires_at IS NULL OR lease_expires_at <= NOW())
+        AND side_effects_attempts < max_attempts
+        AND side_effects_next_retry_at IS NOT NULL
+        AND side_effects_next_retry_at <= NOW()
+        AND (
+          (ga4_sent = FALSE AND ga4_skipped = FALSE)
+          OR (legacy_license_sent = FALSE AND legacy_license_skipped = FALSE)
+        )
+      )
+      ORDER BY COALESCE(next_retry_at, side_effects_next_retry_at, lease_expires_at, updated_at) ASC
       LIMIT ${safeLimit}
       FOR UPDATE SKIP LOCKED
     )
@@ -472,7 +502,10 @@ export async function claimDueBrlJobsForReconcile(
       t.item_ids,
       t.order_verified_paid,
       t.ga4_sent,
+      t.ga4_skipped,
       t.legacy_license_sent,
+      t.legacy_license_skipped,
+      t.side_effects_attempts,
       t.lease_token,
       t.lease_expires_at,
       due.prev_status,
@@ -539,7 +572,7 @@ export async function getBrlJobSideEffectState(sql, { orderId, leaseToken }) {
     return { found: false, fencedOut: true };
   }
   const rows = await sql`
-    SELECT ga4_sent, legacy_license_sent
+    SELECT ga4_sent, ga4_skipped, legacy_license_sent, legacy_license_skipped
     FROM brl_delivery_jobs
     WHERE order_id = ${orderId}
       AND lease_token = ${leaseToken}::uuid
@@ -552,18 +585,22 @@ export async function getBrlJobSideEffectState(sql, { orderId, leaseToken }) {
     found: true,
     fencedOut: false,
     ga4Sent: Boolean(rows[0].ga4_sent),
-    legacyLicenseSent: Boolean(rows[0].legacy_license_sent)
+    ga4Skipped: Boolean(rows[0].ga4_skipped),
+    legacyLicenseSent: Boolean(rows[0].legacy_license_sent),
+    legacyLicenseSkipped: Boolean(rows[0].legacy_license_skipped)
   };
 }
 
-export async function markBrlSideEffects(sql, { orderId, leaseToken, ga4Sent, legacyLicenseSent }) {
+export async function markBrlSideEffects(sql, { orderId, leaseToken, ga4Sent, ga4Skipped = false, legacyLicenseSent, legacyLicenseSkipped = false }) {
   if (!orderId || !leaseToken) {
     return { saved: false, fencedOut: true };
   }
   const rows = await sql`
     UPDATE brl_delivery_jobs
     SET ga4_sent = ga4_sent OR ${Boolean(ga4Sent)},
+        ga4_skipped = ga4_skipped OR ${Boolean(ga4Skipped)},
         legacy_license_sent = legacy_license_sent OR ${Boolean(legacyLicenseSent)},
+        legacy_license_skipped = legacy_license_skipped OR ${Boolean(legacyLicenseSkipped)},
         updated_at = NOW()
     WHERE order_id = ${orderId}
       AND lease_token = ${leaseToken}::uuid
@@ -585,7 +622,11 @@ export async function saveBrlJobOutcome(
     nextRetryAt = null,
     lastError = null,
     ga4Sent = false,
-    legacyLicenseSent = false
+    ga4Skipped = false,
+    legacyLicenseSent = false,
+    legacyLicenseSkipped = false,
+    sideEffectsAttempts = 0,
+    sideEffectsNextRetryAt = null
   }
 ) {
   if (!orderId || !leaseToken) {
@@ -599,7 +640,11 @@ export async function saveBrlJobOutcome(
         poll_count = ${pollCount},
         next_retry_at = ${nextRetryAt}::timestamptz,
         ga4_sent = ga4_sent OR ${Boolean(ga4Sent)},
+        ga4_skipped = ga4_skipped OR ${Boolean(ga4Skipped)},
         legacy_license_sent = legacy_license_sent OR ${Boolean(legacyLicenseSent)},
+        legacy_license_skipped = legacy_license_skipped OR ${Boolean(legacyLicenseSkipped)},
+        side_effects_attempts = ${Number(sideEffectsAttempts || 0)},
+        side_effects_next_retry_at = ${sideEffectsNextRetryAt}::timestamptz,
         lease_token = NULL,
         lease_expires_at = NULL,
         last_error = ${lastError || null},

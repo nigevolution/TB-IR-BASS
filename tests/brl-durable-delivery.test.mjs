@@ -1097,3 +1097,238 @@ test("side-effects: skipped/error não grava legacyLicenseSent=true, fencing blo
   }
 });
 
+test("re-revisão: MEDIUM-1 (side effects retry + budget warning), MEDIUM-2 (refund com orderVerifiedPaid), LOW-1/2/3 e erro Supabase", async () => {
+  // 1) createDefaultBrlLegacyLicenseWriter lança quando Supabase v2 retorna { error }
+  const prevUrl = process.env.SUPABASE_URL;
+  const prevKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  process.env.SUPABASE_URL = "https://mock.supabase.local";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "mock-service-key";
+  try {
+    const errWriter = createDefaultBrlLegacyLicenseWriter({
+      clientFactory: () => ({
+        from: () => ({
+          insert: async () => ({ data: null, error: new Error("rls_denied") })
+        })
+      })
+    });
+    await assert.rejects(() => errWriter({ email: "x@example.com" }), /rls_denied/);
+  } finally {
+    if (prevUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = prevUrl;
+    if (prevKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    else process.env.SUPABASE_SERVICE_ROLE_KEY = prevKey;
+  }
+
+  // 2) LOW-1: whitespace em CAKTO_CLIENT_ID não sombreia CACKTO_CLIENT_ID válido
+  const prevIds = ["CAKTO_CLIENT_ID", "CACKTO_CLIENT_ID", "CAKTO_CLIENT_SECRET", "CACKTO_CLIENT_SECRET"];
+  const savedEnv = Object.fromEntries(prevIds.map((k) => [k, process.env[k]]));
+  try {
+    process.env.CAKTO_CLIENT_ID = "   ";
+    process.env.CACKTO_CLIENT_ID = "fallback-id";
+    process.env.CAKTO_CLIENT_SECRET = "  \t ";
+    process.env.CACKTO_CLIENT_SECRET = "fallback-sec";
+    const creds = resolveBrlCaktoCredentials();
+    assert.equal(creds.clientId, "fallback-id");
+    assert.equal(creds.clientSecret, "fallback-sec");
+  } finally {
+    for (const k of prevIds) {
+      if (savedEnv[k] === undefined) delete process.env[k];
+      else process.env[k] = savedEnv[k];
+    }
+  }
+
+  // 3) LOW-3: fencing impede até upsert em cakto_buyer_directory
+  let buyerCalls = 0;
+  const fencedAll = await runBrlOrderSideEffects({
+    sql: {},
+    rawOrderId: "fn-dir",
+    claimKey: "brl:fn-dir",
+    email: "x@example.com",
+    order: { id: "fn-dir", status: "paid" },
+    leaseToken: "stale-lt",
+    getSideEffectState: async () => ({ found: false, fencedOut: true }),
+    upsertBuyer: async () => { buyerCalls += 1; },
+    saveLegacyLicense: async () => ({ ok: true }),
+    sendGa4: async () => ({ ok: true })
+  });
+  assert.equal(fencedAll.fencedOut, true);
+  assert.equal(buyerCalls, 0);
+
+  // 4) MEDIUM-1: falha transitória em GA4/licença (ou budget < 150ms) agenda sideEffectsNextRetryAt sem perder o efeito
+  let savedTransient = null;
+  const nowSec = 1_798_000_000;
+  const resSideFail = await processCaktoWebhookEvent(
+    makeSignedEvent({
+      event: "purchase_approved",
+      data: { id: "sf-1", status: "paid", customer: { email: "sf@example.com" }, offer: { id: "osf", name: KIT_OFFER_2 }, product: { id: KIT_PRODUCT_ID } }
+    }, "whsec-brl-test", nowSec),
+    {
+      secret: "whsec-brl-test",
+      nowSeconds: nowSec,
+      nowMs: nowSec * 1000,
+      getSql: () => ({}),
+      ensureSchema: async () => {},
+      findOrderItemsByOffer: async () => [],
+      claimJob: async (_s, rec) => ({ action: "fresh", job: makeFreshJob(rec) }),
+      checkpointAreas: async () => ({ saved: true }),
+      markVerifiedPaid: async () => ({ saved: true }),
+      markSideEffects: async () => ({ saved: true }),
+      saveOutcome: async (_s, out) => { savedTransient = out; return { saved: true, fencedOut: false }; },
+      mirrorLegacy: async () => {},
+      getAccessToken: async () => "tok",
+      fetchOrder: async (_t, id) => ({ id, status: "paid", customer: { email: "sf@example.com" }, offer: { id: "osf", name: KIT_OFFER_2 }, product: { id: KIT_PRODUCT_ID } }),
+      importEmail: async () => ({ status: "completed", summary: { criados: 1, convites: 0, ja_existe: 0, erros: 0 } }),
+      checkEnrollment: async () => ({ found: false }),
+      checkInvitation: async () => ({ found: false }),
+      saveLegacyLicense: async () => { throw new Error("supabase 503"); },
+      sendGa4: async () => ({ ok: false, status: 503 })
+    }
+  );
+  assert.equal(resSideFail.statusCode, 200);
+  assert.equal(savedTransient.overallStatus, "enrolled_v3");
+  assert.equal(savedTransient.sideEffectsAttempts, 1);
+  assert.ok(savedTransient.sideEffectsNextRetryAt, "must schedule retry for failed GA4/license on enrolled_v3");
+
+  // Budget < 150ms skips cleanly with warning and still leaves flags false for retry
+  const effLowBudget = await runBrlOrderSideEffects({
+    sql: {},
+    rawOrderId: "lb-1",
+    claimKey: "brl:lb-1",
+    email: "lb@example.com",
+    order: { id: "lb-1", status: "paid" },
+    saveLegacyLicense: async () => ({ ok: true }),
+    sendGa4: async () => ({ ok: true }),
+    deadlineAt: Date.now() + 50,
+    httpTimeoutMs: 500
+  });
+  assert.equal(effLowBudget.ga4Sent, false);
+  assert.equal(effLowBudget.ga4Skipped, false);
+  assert.equal(effLowBudget.legacyLicenseSent, false);
+  assert.equal(effLowBudget.legacyLicenseSkipped, false);
+
+  // 5) MEDIUM-2: orderVerifiedPaid=true + order.status='refunded' atualiza buyer_directory, NÃO dispara GA4/licença e NÃO matricula
+  const whBuyers = [];
+  let whGa4Ref = 0;
+  let whLicRef = 0;
+  let whImportRef = 0;
+  let savedRef = null;
+  await processCaktoWebhookEvent(
+    makeSignedEvent({
+      event: "purchase_approved",
+      data: { id: "ref-paid-1", status: "paid", customer: { email: "r@example.com" }, offer: { id: "orf", name: KIT_OFFER_2 }, product: { id: KIT_PRODUCT_ID } }
+    }, "whsec-brl-test", nowSec),
+    {
+      secret: "whsec-brl-test",
+      nowSeconds: nowSec,
+      nowMs: nowSec * 1000,
+      getSql: () => ({}),
+      ensureSchema: async () => {},
+      findOrderItemsByOffer: async () => [],
+      claimJob: async (_s, rec) => ({
+        action: "resume",
+        job: makeFreshJob(rec, { prevStatus: "partial_error", orderVerifiedPaid: true, ga4Sent: false, legacyLicenseSent: false })
+      }),
+      checkpointAreas: async () => ({ saved: true }),
+      markSideEffects: async () => ({ saved: true }),
+      saveOutcome: async (_s, out) => { savedRef = out; return { saved: true, fencedOut: false }; },
+      mirrorLegacy: async () => {},
+      upsertBuyer: async (_s, rec) => { whBuyers.push(rec); },
+      getAccessToken: async () => "tok",
+      fetchOrder: async (_t, id) => ({ id, status: "refunded", customer: { email: "r@example.com" }, offer: { id: "orf", name: KIT_OFFER_2 }, product: { id: KIT_PRODUCT_ID } }),
+      importEmail: async () => { whImportRef += 1; return { status: "completed", summary: { criados: 1, convites: 0, ja_existe: 0, erros: 0 } }; },
+      checkEnrollment: async () => ({ found: false }),
+      checkInvitation: async () => ({ found: false }),
+      saveLegacyLicense: async () => { whLicRef += 1; return { ok: true }; },
+      sendGa4: async () => { whGa4Ref += 1; return { ok: true }; }
+    }
+  );
+  assert.equal(whGa4Ref, 0);
+  assert.equal(whLicRef, 0);
+  assert.equal(whImportRef, 0);
+  assert.equal(savedRef?.overallStatus, "order_not_paid");
+  assert.equal(whBuyers[0]?.orderStatus, "refunded");
+
+  // Non-enrolled_v3 retry (e.g. invited_pending) does not burn sideEffectsAttempts
+  let savedPending = null;
+  await processCaktoWebhookEvent(
+    makeSignedEvent({
+      event: "purchase_approved",
+      data: { id: "inv-no-burn", status: "paid", customer: { email: "inv@example.com" }, offer: { id: "oi", name: KIT_OFFER_2 }, product: { id: KIT_PRODUCT_ID } }
+    }, "whsec-brl-test", nowSec),
+    {
+      secret: "whsec-brl-test",
+      nowSeconds: nowSec,
+      nowMs: nowSec * 1000,
+      getSql: () => ({}),
+      ensureSchema: async () => {},
+      findOrderItemsByOffer: async () => [],
+      claimJob: async (_s, rec) => ({ action: "fresh", job: makeFreshJob(rec) }),
+      checkpointAreas: async () => ({ saved: true }),
+      markVerifiedPaid: async () => ({ saved: true }),
+      markSideEffects: async () => ({ saved: true }),
+      saveOutcome: async (_s, out) => { savedPending = out; return { saved: true, fencedOut: false }; },
+      mirrorLegacy: async () => {},
+      getAccessToken: async () => "tok",
+      fetchOrder: async (_t, id) => ({ id, status: "paid", customer: { email: "inv@example.com" }, offer: { id: "oi", name: KIT_OFFER_2 }, product: { id: KIT_PRODUCT_ID } }),
+      importEmail: async () => ({ status: "completed", summary: { criados: 0, convites: 1, ja_existe: 0, erros: 0 } }),
+      checkEnrollment: async () => ({ found: false }),
+      checkInvitation: async () => ({ found: true, status: "active", expiresAt: new Date((nowSec + 86400) * 1000).toISOString() }),
+      saveLegacyLicense: async () => { throw new Error("temp"); },
+      sendGa4: async () => ({ ok: false, status: 503 })
+    }
+  );
+  assert.equal(savedPending?.overallStatus, "invited_pending");
+  assert.equal(savedPending?.sideEffectsAttempts, 0);
+  assert.equal(savedPending?.sideEffectsNextRetryAt, null);
+
+  // 6) LOW-2: 401 persistente em needsOrderFetch (orderVerifiedPaid=true) não chama executeBrlDeliveryJob com token morto
+  let importDeadTok = 0;
+  const resDeadTok = await processCaktoWebhookEvent(
+    makeSignedEvent({
+      event: "purchase_approved",
+      data: { id: "dead-401", status: "paid", customer: { email: "d@example.com" }, offer: { id: "od", name: KIT_OFFER_2 }, product: { id: KIT_PRODUCT_ID } }
+    }, "whsec-brl-test", nowSec),
+    {
+      secret: "whsec-brl-test",
+      nowSeconds: nowSec,
+      nowMs: nowSec * 1000,
+      getSql: () => ({}),
+      ensureSchema: async () => {},
+      findOrderItemsByOffer: async () => [],
+      claimJob: async (_s, rec) => ({
+        action: "resume",
+        job: makeFreshJob(rec, { prevStatus: "partial_error", orderVerifiedPaid: true })
+      }),
+      saveOutcome: async () => ({ saved: true, fencedOut: false }),
+      mirrorLegacy: async () => {},
+      getAccessToken: async () => "dead-tok",
+      clearTokenCache: () => {},
+      fetchOrder: async () => { throw Object.assign(new Error("unauth"), { status: 401 }); },
+      importEmail: async () => { importDeadTok += 1; return { status: "completed", summary: { criados: 1 } }; }
+    }
+  );
+  assert.equal(resDeadTok.statusCode, 500);
+  assert.equal(importDeadTok, 0, "must not call importEmail with rejected 401 token");
+
+  // 7) LOW-4: saveOutcome returning fencedOut on token failure returns 200 fencedOut=true
+  const resTokFence = await processCaktoWebhookEvent(
+    makeSignedEvent({
+      event: "purchase_approved",
+      data: { id: "tf-1", status: "paid", customer: { email: "tf@example.com" }, offer: { id: "otf", name: KIT_OFFER_2 }, product: { id: KIT_PRODUCT_ID } }
+    }, "whsec-brl-test", nowSec),
+    {
+      secret: "whsec-brl-test",
+      nowSeconds: nowSec,
+      nowMs: nowSec * 1000,
+      getSql: () => ({}),
+      ensureSchema: async () => {},
+      findOrderItemsByOffer: async () => [],
+      claimJob: async (_s, rec) => ({ action: "fresh", job: makeFreshJob(rec) }),
+      getAccessToken: async () => { throw Object.assign(new Error("oauth down"), { status: 503 }); },
+      saveOutcome: async () => ({ saved: false, fencedOut: true })
+    }
+  );
+  assert.equal(resTokFence.statusCode, 200);
+  assert.equal(JSON.parse(resTokFence.body).fencedOut, true);
+});
+

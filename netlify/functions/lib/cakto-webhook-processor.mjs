@@ -44,6 +44,8 @@ import {
   summarizeBrlAreasState
 } from './brl-delivery-engine.mjs';
 import {
+  computeSideEffectsRetryPlan,
+  deriveLifecycleEventFromOrderStatus,
   persistBrlBuyerDirectoryEntry,
   runBrlOrderSideEffects
 } from './brl-side-effects.mjs';
@@ -278,7 +280,11 @@ function buildOrderHttpResponse(rawOrderId, execOutcome) {
   };
 }
 
-async function persistAndMirrorOutcome(ctx, { claimKey, rawOrderId, email, productId, irIds, job, outcome, ga4Sent, legacyLicenseSent }) {
+async function persistAndMirrorOutcome(ctx, {
+  claimKey, rawOrderId, email, productId, irIds, job, outcome,
+  ga4Sent, ga4Skipped, legacyLicenseSent, legacyLicenseSkipped,
+  sideEffectsAttempts = 0, sideEffectsNextRetryAt = null
+}) {
   const saveRes = await ctx.saveOutcome(ctx.sql, {
     orderId: claimKey,
     leaseToken: job.leaseToken,
@@ -289,7 +295,11 @@ async function persistAndMirrorOutcome(ctx, { claimKey, rawOrderId, email, produ
     nextRetryAt: outcome.nextRetryAt,
     lastError: outcome.lastError,
     ga4Sent: Boolean(ga4Sent),
-    legacyLicenseSent: Boolean(legacyLicenseSent)
+    ga4Skipped: Boolean(ga4Skipped),
+    legacyLicenseSent: Boolean(legacyLicenseSent),
+    legacyLicenseSkipped: Boolean(legacyLicenseSkipped),
+    sideEffectsAttempts: Number(sideEffectsAttempts || 0),
+    sideEffectsNextRetryAt
   });
   if (!saveRes?.saved) {
     return saveRes;
@@ -636,10 +646,18 @@ async function executeClaimedWebhookJob(ctx, item) {
   } catch (err) {
     const code = sanitizeErrorCode(err);
     const tokenOutcome = buildBrlTokenFailureOutcome(job, code, ctx.nowMs, err?.retryAfterSeconds);
-    await persistAndMirrorOutcome(ctx, {
+    const saveRes = await persistAndMirrorOutcome(ctx, {
       claimKey, rawOrderId, email, productId, irIds, job, outcome: tokenOutcome,
-      ga4Sent: Boolean(job.ga4Sent), legacyLicenseSent: Boolean(job.legacyLicenseSent)
-    }).catch((saveErr) => console.error('[cakto-webhook] save token fail:', claimKey, safeDbErrorTag(saveErr)));
+      ga4Sent: Boolean(job.ga4Sent), ga4Skipped: Boolean(job.ga4Skipped),
+      legacyLicenseSent: Boolean(job.legacyLicenseSent), legacyLicenseSkipped: Boolean(job.legacyLicenseSkipped),
+      sideEffectsAttempts: Number(job.sideEffectsAttempts || 0)
+    }).catch((saveErr) => {
+      console.error('[cakto-webhook] save token fail:', claimKey, safeDbErrorTag(saveErr));
+      return { saved: false, fencedOut: false };
+    });
+    if (saveRes?.fencedOut) {
+      return { statusCode: 200, bodyObj: { ok: true, inProgress: true, fencedOut: true, orderId: rawOrderId } };
+    }
     return {
       statusCode: 500,
       bodyObj: { ok: false, error: 'Enrollment failed', status: tokenOutcome.overallStatus, orderId: rawOrderId, nextRetryAt: tokenOutcome.nextRetryAt, errorCount: 1 }
@@ -647,7 +665,8 @@ async function executeClaimedWebhookJob(ctx, item) {
   }
 
   let order = item.authoritativeOrder;
-  const needsOrderFetch = !order && (!job.orderVerifiedPaid || !job.ga4Sent || !job.legacyLicenseSent);
+  const needsSideEffects = (!job.ga4Sent && !job.ga4Skipped) || (!job.legacyLicenseSent && !job.legacyLicenseSkipped);
+  const needsOrderFetch = !order && (!job.orderVerifiedPaid || needsSideEffects);
   if (needsOrderFetch) {
     try {
       order = await fetchOrderBounded(ctx, rawOrderId);
@@ -655,10 +674,18 @@ async function executeClaimedWebhookJob(ctx, item) {
       if (!job.orderVerifiedPaid) {
         const code = sanitizeErrorCode(err);
         const failOutcome = buildBrlTokenFailureOutcome(job, `order_${code}`, ctx.nowMs, err?.retryAfterSeconds);
-        await persistAndMirrorOutcome(ctx, {
+        const saveRes = await persistAndMirrorOutcome(ctx, {
           claimKey, rawOrderId, email, productId, irIds, job, outcome: failOutcome,
-          ga4Sent: Boolean(job.ga4Sent), legacyLicenseSent: Boolean(job.legacyLicenseSent)
-        }).catch((saveErr) => console.error('[cakto-webhook] save fetch fail:', claimKey, safeDbErrorTag(saveErr)));
+          ga4Sent: Boolean(job.ga4Sent), ga4Skipped: Boolean(job.ga4Skipped),
+          legacyLicenseSent: Boolean(job.legacyLicenseSent), legacyLicenseSkipped: Boolean(job.legacyLicenseSkipped),
+          sideEffectsAttempts: Number(job.sideEffectsAttempts || 0)
+        }).catch((saveErr) => {
+          console.error('[cakto-webhook] save fetch fail:', claimKey, safeDbErrorTag(saveErr));
+          return { saved: false, fencedOut: false };
+        });
+        if (saveRes?.fencedOut) {
+          return { statusCode: 200, bodyObj: { ok: true, inProgress: true, fencedOut: true, orderId: rawOrderId } };
+        }
         return {
           statusCode: 500,
           bodyObj: { ok: false, error: 'cakto_order_error', errorCode: code, status: failOutcome.overallStatus, orderId: rawOrderId, errorCount: 1 }
@@ -669,9 +696,10 @@ async function executeClaimedWebhookJob(ctx, item) {
 
     if (order) {
       const orderStatus = String(order?.status || '').trim().toLowerCase();
-      if (!job.orderVerifiedPaid && orderStatus !== 'paid') {
+      if (orderStatus !== 'paid') {
         await persistBrlBuyerDirectoryEntry({
-          sql: ctx.sql, upsertBuyer: ctx.upsertBuyer, hasCustomUpsert: ctx.hasCustomUpsert, order, eventName: ctx.eventName
+          sql: ctx.sql, upsertBuyer: ctx.upsertBuyer, hasCustomUpsert: ctx.hasCustomUpsert, order,
+          eventName: deriveLifecycleEventFromOrderStatus(orderStatus) || ctx.eventName
         });
         const notPaidOutcome = {
           areasState: job.areasState || [],
@@ -684,36 +712,57 @@ async function executeClaimedWebhookJob(ctx, item) {
         };
         const saveRes = await persistAndMirrorOutcome(ctx, {
           claimKey, rawOrderId, email, productId, irIds, job, outcome: notPaidOutcome,
-          ga4Sent: Boolean(job.ga4Sent), legacyLicenseSent: Boolean(job.legacyLicenseSent)
+          ga4Sent: Boolean(job.ga4Sent), ga4Skipped: Boolean(job.ga4Skipped),
+          legacyLicenseSent: Boolean(job.legacyLicenseSent), legacyLicenseSkipped: Boolean(job.legacyLicenseSkipped),
+          sideEffectsAttempts: Number(job.sideEffectsAttempts || 0),
+          sideEffectsNextRetryAt: null
         });
         if (!saveRes?.saved) {
           return { statusCode: 200, bodyObj: { ok: true, inProgress: true, fencedOut: true, orderId: rawOrderId } };
         }
         return { statusCode: 200, bodyObj: { ok: true, status: 'order_not_paid', orderId: rawOrderId } };
-      }
-
-      if (!job.orderVerifiedPaid) {
-        const markRes = await ctx.markVerifiedPaid(ctx.sql, { orderId: claimKey, leaseToken: job.leaseToken });
-        if (!markRes?.saved) {
-          return { statusCode: 200, bodyObj: { ok: true, inProgress: true, fencedOut: true, orderId: rawOrderId } };
+      } else {
+        if (!job.orderVerifiedPaid) {
+          const markRes = await ctx.markVerifiedPaid(ctx.sql, { orderId: claimKey, leaseToken: job.leaseToken });
+          if (!markRes?.saved) {
+            return { statusCode: 200, bodyObj: { ok: true, inProgress: true, fencedOut: true, orderId: rawOrderId } };
+          }
+          job.orderVerifiedPaid = true;
         }
-        job.orderVerifiedPaid = true;
-      }
 
-      const authEmail = String(order?.customer?.email || '').trim().toLowerCase();
-      if (authEmail && authEmail !== job.customerEmail) {
-        const updRes = await ctx.updateCustomerEmail(ctx.sql, {
-          orderId: claimKey,
-          leaseToken: job.leaseToken,
-          customerEmail: authEmail
-        });
-        if (!updRes?.saved) {
-          return { statusCode: 200, bodyObj: { ok: true, inProgress: true, fencedOut: true, orderId: rawOrderId } };
+        const authEmail = String(order?.customer?.email || '').trim().toLowerCase();
+        if (authEmail && authEmail !== job.customerEmail) {
+          const updRes = await ctx.updateCustomerEmail(ctx.sql, {
+            orderId: claimKey,
+            leaseToken: job.leaseToken,
+            customerEmail: authEmail
+          });
+          if (!updRes?.saved) {
+            return { statusCode: 200, bodyObj: { ok: true, inProgress: true, fencedOut: true, orderId: rawOrderId } };
+          }
+          job.customerEmail = authEmail;
+          email = authEmail;
         }
-        job.customerEmail = authEmail;
-        email = authEmail;
       }
     }
+  }
+
+  // Never call executeBrlDeliveryJob with a token already rejected as 401 after refresh.
+  if (ctx.abortUnauthorized) {
+    const unauthOutcome = buildBrlTokenFailureOutcome(job, 'cakto_http_401', ctx.nowMs);
+    const saveRes = await persistAndMirrorOutcome(ctx, {
+      claimKey, rawOrderId, email, productId, irIds, job, outcome: unauthOutcome,
+      ga4Sent: Boolean(job.ga4Sent), ga4Skipped: Boolean(job.ga4Skipped),
+      legacyLicenseSent: Boolean(job.legacyLicenseSent), legacyLicenseSkipped: Boolean(job.legacyLicenseSkipped),
+      sideEffectsAttempts: Number(job.sideEffectsAttempts || 0)
+    }).catch(() => ({ saved: false, fencedOut: false }));
+    if (saveRes?.fencedOut) {
+      return { statusCode: 200, bodyObj: { ok: true, inProgress: true, fencedOut: true, orderId: rawOrderId } };
+    }
+    return {
+      statusCode: 500,
+      bodyObj: { ok: false, error: 'Enrollment failed', errorCode: 'cakto_http_401', status: unauthOutcome.overallStatus, orderId: rawOrderId, errorCount: 1 }
+    };
   }
 
   let execOutcome;
@@ -747,8 +796,11 @@ async function executeClaimedWebhookJob(ctx, item) {
   }
 
   let ga4Sent = Boolean(job.ga4Sent);
+  let ga4Skipped = Boolean(job.ga4Skipped);
   let legacyLicenseSent = Boolean(job.legacyLicenseSent);
-  if (order) {
+  let legacyLicenseSkipped = Boolean(job.legacyLicenseSkipped);
+  const orderIsPaid = !order || String(order?.status || '').trim().toLowerCase() === 'paid';
+  if (order && orderIsPaid) {
     const effects = await runBrlOrderSideEffects({
       sql: ctx.sql,
       rawOrderId,
@@ -759,7 +811,9 @@ async function executeClaimedWebhookJob(ctx, item) {
       eventName: ctx.eventName,
       leaseToken: job.leaseToken,
       ga4Sent,
+      ga4Skipped,
       legacyLicenseSent,
+      legacyLicenseSkipped,
       upsertBuyer: ctx.upsertBuyer,
       hasCustomUpsert: ctx.hasCustomUpsert,
       saveLegacyLicense: ctx.saveLegacyLicense,
@@ -773,13 +827,32 @@ async function executeClaimedWebhookJob(ctx, item) {
       return { statusCode: 200, bodyObj: { ok: true, inProgress: true, fencedOut: true, orderId: rawOrderId } };
     }
     ga4Sent = effects.ga4Sent;
+    ga4Skipped = effects.ga4Skipped;
     legacyLicenseSent = effects.legacyLicenseSent;
+    legacyLicenseSkipped = effects.legacyLicenseSkipped;
   }
+
+  const sideRetryPlan = execOutcome.overallStatus === 'enrolled_v3'
+    ? computeSideEffectsRetryPlan({
+        orderId: claimKey,
+        orderIsPaid,
+        ga4Sent,
+        ga4Skipped,
+        legacyLicenseSent,
+        legacyLicenseSkipped,
+        prevAttempts: job.sideEffectsAttempts,
+        maxAttempts: job.maxAttempts,
+        nowMs: ctx.nowMs
+      })
+    : { sideEffectsAttempts: Number(job.sideEffectsAttempts || 0), sideEffectsNextRetryAt: null };
 
   let saveRes;
   try {
     saveRes = await persistAndMirrorOutcome(ctx, {
-      claimKey, rawOrderId, email, productId, irIds, job, outcome: execOutcome, ga4Sent, legacyLicenseSent
+      claimKey, rawOrderId, email, productId, irIds, job, outcome: execOutcome,
+      ga4Sent, ga4Skipped, legacyLicenseSent, legacyLicenseSkipped,
+      sideEffectsAttempts: sideRetryPlan.sideEffectsAttempts,
+      sideEffectsNextRetryAt: sideRetryPlan.sideEffectsNextRetryAt
     });
   } catch (err) {
     console.error('[cakto-webhook] saveOutcome failed:', claimKey, safeDbErrorTag(err));

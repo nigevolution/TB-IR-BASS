@@ -29,16 +29,12 @@ function normalizeBaseUrl(baseUrl) {
 export function resolveBrlCaktoCredentials(overrides = null) {
   const hasExplicitOauth = Boolean(overrides && (overrides.clientId !== undefined || overrides.clientSecret !== undefined));
   const staticToken = hasExplicitOauth ? '' : String(getEnv('CAKTO_TOKEN', '')).trim();
-  const clientId = String(
-    overrides?.clientId !== undefined
-      ? overrides.clientId
-      : (getEnv('CAKTO_CLIENT_ID', '') || getEnv('CACKTO_CLIENT_ID', ''))
-  ).trim();
-  const clientSecret = String(
-    overrides?.clientSecret !== undefined
-      ? overrides.clientSecret
-      : (getEnv('CAKTO_CLIENT_SECRET', '') || getEnv('CACKTO_CLIENT_SECRET', ''))
-  ).trim();
+  const clientId = overrides?.clientId !== undefined
+    ? String(overrides.clientId).trim()
+    : (String(getEnv('CAKTO_CLIENT_ID', '')).trim() || String(getEnv('CACKTO_CLIENT_ID', '')).trim());
+  const clientSecret = overrides?.clientSecret !== undefined
+    ? String(overrides.clientSecret).trim()
+    : (String(getEnv('CAKTO_CLIENT_SECRET', '')).trim() || String(getEnv('CACKTO_CLIENT_SECRET', '')).trim());
   return { staticToken, clientId, clientSecret };
 }
 
