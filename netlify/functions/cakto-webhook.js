@@ -3,7 +3,7 @@ import { getEnv } from "./lib/db.mjs"
 import { processCaktoWebhookEvent } from "./lib/cakto-webhook-processor.mjs"
 // Mantém dynamic import de ga4-purchase.mjs para compatibilidade com a suíte full-ads-ga4-tracking
 
-async function getCaktoAccessToken() {
+async function getCaktoAccessToken(timeoutMs = 3500) {
   const staticToken = getEnv("CAKTO_TOKEN")
   if (staticToken) return staticToken
   const clientId = getEnv("CAKTO_CLIENT_ID") || getEnv("CACKTO_CLIENT_ID")
@@ -14,27 +14,49 @@ async function getCaktoAccessToken() {
     client_id: clientId,
     client_secret: clientSecret
   })
-  const response = await fetch("https://api.cakto.com.br/public_api/token/", {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: params.toString()
-  })
-  if (!response.ok) throw new Error(`Cakto OAuth failed: ${response.status}`)
-  const data = await response.json()
-  const token = data.access_token || data.accessToken || data.token
-  if (!token) throw new Error("Cakto OAuth returned no access token")
-  return token
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), Math.max(200, Math.floor(Number(timeoutMs) || 3500)))
+  try {
+    const response = await fetch("https://api.cakto.com.br/public_api/token/", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: params.toString(),
+      signal: controller.signal
+    })
+    if (!response.ok) {
+      const err = new Error(`Cakto OAuth failed: ${response.status}`)
+      err.status = response.status
+      const retryAfter = Number(String(response.headers?.get?.("retry-after") || "").trim())
+      if (Number.isFinite(retryAfter) && retryAfter >= 0 && retryAfter <= 3600) {
+        err.retryAfterSeconds = Math.ceil(retryAfter)
+      }
+      throw err
+    }
+    const data = await response.json()
+    const token = data.access_token || data.accessToken || data.token
+    if (!token) throw new Error("Cakto OAuth returned no access token")
+    return token
+  } catch (err) {
+    if (err?.name === "AbortError" || controller.signal.aborted) {
+      const timeoutErr = new Error("Cakto OAuth timed out")
+      timeoutErr.isTimeout = true
+      throw timeoutErr
+    }
+    throw err
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 export default async function caktoWebhook(req) {
   const method = String(req?.method || "POST").toUpperCase()
   const responseHeaders = {
-    "content-type": "text/plain; charset=utf-8",
+    "content-type": "application/json; charset=utf-8",
     "x-fn-runtime": "v2",
-    "x-fn-rev": "v2-direct-import-parallel"
+    "x-fn-rev": "v3-brl-durable"
   }
   if (method !== "POST") {
-    return new Response("ok", { status: 200, headers: responseHeaders })
+    return new Response("ok", { status: 200, headers: { ...responseHeaders, "content-type": "text/plain; charset=utf-8" } })
   }
 
   const body = typeof req?.text === "function" ? await req.text() : ""

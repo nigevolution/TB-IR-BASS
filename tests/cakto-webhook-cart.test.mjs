@@ -118,6 +118,36 @@ test('processCaktoWebhookEvent impõe 401 sem assinatura, respeita idempotência
   let savedLicense = null;
   let claimedFirst = true;
 
+  const makeDurableJob = (rec) => ({
+    orderId: rec.orderId,
+    rawOrderId: rec.rawOrderId,
+    customerEmail: rec.customerEmail,
+    caktoProductId: rec.caktoProductId,
+    itemIds: rec.itemIds,
+    areasState: rec.areas.map((area) => ({
+      irId: area.irId,
+      memberAreaId: area.memberAreaId,
+      status: 'pending',
+      inviteSent: false,
+      inviteSentAt: null,
+      inviteId: null,
+      inviteExpiresAt: null,
+      postDispatchedAt: null,
+      importId: null,
+      lastError: null,
+      updatedAt: rec.nowIso
+    })),
+    prevStatus: 'processing',
+    orderVerifiedPaid: Boolean(rec.orderVerifiedPaid),
+    ga4Sent: false,
+    legacyLicenseSent: false,
+    attemptCount: 0,
+    pollCount: 0,
+    maxAttempts: 8,
+    maxPolls: 12,
+    leaseToken: crypto.randomUUID()
+  });
+
   const deps = {
     secret,
     nowSeconds: now,
@@ -139,20 +169,28 @@ test('processCaktoWebhookEvent impõe 401 sem assinatura, respeita idempotência
       fodera: 'area-fodera-v3',
       'sadowsky-metroline': 'area-sadowsky-v3'
     },
-    claimOrder: async () => {
+    claimJob: async (_sql, rec) => {
       const first = claimedFirst;
       claimedFirst = false;
-      return first;
+      return first ? { action: 'fresh', job: makeDurableJob(rec) } : { action: 'duplicate', status: 'enrolled_v3' };
     },
-    markOrderResult: async () => {},
-    enrollInArea: async (_tok, areaId, email) => {
+    checkpointAreas: async () => ({ saved: true }),
+    markVerifiedPaid: async () => ({ saved: true }),
+    markSideEffects: async () => ({ saved: true }),
+    saveOutcome: async () => ({ saved: true, fencedOut: false }),
+    mirrorLegacy: async () => {},
+    checkEnrollment: async () => ({ found: false }),
+    checkInvitation: async () => ({ found: false }),
+    importEmail: async (_tok, areaId, email) => {
       enrollments.push({ areaId, email });
+      return { status: 'completed', summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 } };
     },
     saveLegacyLicense: async (rec) => {
       savedLicense = rec;
     },
     sendGa4: async (order) => {
       ga4Orders.push(order);
+      return { ok: true };
     }
   };
 
@@ -226,9 +264,37 @@ test('processCaktoWebhookEvent resolve kit por offerId ou checkoutUrl em produto
       'bass-mods': 'area-bass-mods',
       mtd: 'area-mtd'
     },
-    claimOrder: async () => true,
-    markOrderResult: async () => {},
-    enrollInArea: async (_tok, areaId, email) => enrollments.push({ areaId, email }),
+    claimJob: async (_sql, rec) => ({
+      action: 'fresh',
+      job: {
+        orderId: rec.orderId,
+        rawOrderId: rec.rawOrderId,
+        customerEmail: rec.customerEmail,
+        caktoProductId: rec.caktoProductId,
+        itemIds: rec.itemIds,
+        areasState: rec.areas.map((a) => ({ irId: a.irId, memberAreaId: a.memberAreaId, status: 'pending', inviteSent: false, postDispatchedAt: null, updatedAt: rec.nowIso })),
+        prevStatus: 'processing',
+        orderVerifiedPaid: Boolean(rec.orderVerifiedPaid),
+        ga4Sent: false,
+        legacyLicenseSent: false,
+        attemptCount: 0,
+        pollCount: 0,
+        maxAttempts: 8,
+        maxPolls: 12,
+        leaseToken: crypto.randomUUID()
+      }
+    }),
+    checkpointAreas: async () => ({ saved: true }),
+    markVerifiedPaid: async () => ({ saved: true }),
+    markSideEffects: async () => ({ saved: true }),
+    saveOutcome: async () => ({ saved: true, fencedOut: false }),
+    mirrorLegacy: async () => {},
+    checkEnrollment: async () => ({ found: false }),
+    checkInvitation: async () => ({ found: false }),
+    importEmail: async (_tok, areaId, email) => {
+      enrollments.push({ areaId, email });
+      return { status: 'completed', summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 } };
+    },
     sendGa4: async () => ({ ok: true })
   });
 
@@ -283,7 +349,7 @@ test('sendGa4Purchase envia payload multi-item via fetchImpl e omite quando não
   }
 });
 
-test('processCaktoWebhookEvent sobrevive a erro do Postgres e matricula via offer.name', async () => {
+test('processCaktoWebhookEvent falha fechado (500) quando Postgres está indisponível — não matricula sem idempotência', async () => {
   const { processCaktoWebhookEvent } = await import(processorPath);
   const secret = 'whsec-prod';
   const now = 1_796_050_200;
@@ -300,7 +366,7 @@ test('processCaktoWebhookEvent sobrevive a erro do Postgres e matricula via offe
     }
   };
   const rawBody = JSON.stringify(payload);
-  const enrollments = [];
+  let enrollCalls = 0;
   let legacyRec = null;
   let ga4Calls = 0;
 
@@ -318,45 +384,20 @@ test('processCaktoWebhookEvent sobrevive a erro do Postgres e matricula via offe
       throw new Error("password authentication failed for user 'neondb_owner'");
     },
     getAccessToken: async () => 'oauth-tok',
-    fetchOrder: async () => ({
-      id: '2cac832f-1831-4447-8cdd-6535cf8465be',
-      status: 'paid',
-      amount: 130.59,
-      baseAmount: 129.6,
-      checkoutUrl: 'https://pay.cakto.com.br/zoptiju?utm_source=organic',
-      customer: { email: 'phmcz2019@gmail.com' },
-      product: { id: 'c20b2029-6be6-4449-bfb5-132290161ab8', name: 'Kit Personalizado TB-BASS IR' }
-    }),
-    enrollInArea: async (_tok, areaId, email) => enrollments.push({ areaId, email }),
+    fetchOrder: async () => ({ id: '2cac832f-1831-4447-8cdd-6535cf8465be', status: 'paid' }),
+    importEmail: async () => { enrollCalls += 1; return { status: 'completed', summary: { criados: 1 } }; },
     saveLegacyLicense: async (rec) => { legacyRec = rec; },
-    sendGa4: async () => {
-      ga4Calls += 1;
-      return { ok: true };
-    }
+    sendGa4: async () => { ga4Calls += 1; return { ok: true }; }
   });
 
-  assert.equal(res.statusCode, 200);
-  assert.equal(enrollments.length, 4);
-  assert.deepEqual(
-    enrollments.map((e) => e.areaId),
-    [
-      'ae33689f-0afd-4f37-9e85-f6e19a56127e',
-      '0c617f73-0af3-476c-97a1-7d07e2f9027d',
-      'bf071e2f-b81a-4e3f-b6f3-e812fe5df56b',
-      'fea580a0-9c08-4719-a51a-7f269fdfcb51'
-    ]
-  );
-  assert.deepEqual(enrollments.map((e) => e.email), [
-    'phmcz2019@gmail.com',
-    'phmcz2019@gmail.com',
-    'phmcz2019@gmail.com',
-    'phmcz2019@gmail.com'
-  ]);
-  assert.ok(legacyRec);
-  assert.equal(ga4Calls, 1);
+  assert.equal(res.statusCode, 500);
+  assert.equal(enrollCalls, 0);
+  assert.equal(legacyRec, null);
+  assert.equal(ga4Calls, 0);
+  assert.doesNotMatch(res.body, /neondb_owner|phmcz2019/);
 });
 
-test('processCaktoWebhookEvent retorna 502 quando todas as matrículas V3 falham', async () => {
+test('processCaktoWebhookEvent retorna 500 e agenda retry quando todas as matrículas V3 falham', async () => {
   const { processCaktoWebhookEvent } = await import(processorPath);
   const secret = 'whsec-prod';
   const now = 1_796_050_300;
@@ -374,6 +415,7 @@ test('processCaktoWebhookEvent retorna 502 quando todas as matrículas V3 falham
     }
   };
   const rawBody = JSON.stringify(payload);
+  let savedOut = null;
 
   const res = await processCaktoWebhookEvent({
     body: rawBody,
@@ -384,7 +426,37 @@ test('processCaktoWebhookEvent retorna 502 quando todas as matrículas V3 falham
   }, {
     secret,
     nowSeconds: now,
-    getSql: () => null,
+    nowMs: now * 1000,
+    getSql: () => ({}),
+    ensureSchema: async () => {},
+    findOrderItemsByOffer: async () => [],
+    claimJob: async (_sql, rec) => ({
+      action: 'fresh',
+      job: {
+        orderId: rec.orderId,
+        rawOrderId: rec.rawOrderId,
+        customerEmail: rec.customerEmail,
+        caktoProductId: rec.caktoProductId,
+        itemIds: rec.itemIds,
+        areasState: rec.areas.map((a) => ({ irId: a.irId, memberAreaId: a.memberAreaId, status: 'pending', inviteSent: false, postDispatchedAt: null, updatedAt: rec.nowIso })),
+        prevStatus: 'processing',
+        orderVerifiedPaid: false,
+        ga4Sent: false,
+        legacyLicenseSent: false,
+        attemptCount: 0,
+        pollCount: 0,
+        maxAttempts: 8,
+        maxPolls: 12,
+        leaseToken: crypto.randomUUID()
+      }
+    }),
+    checkpointAreas: async () => ({ saved: true }),
+    markVerifiedPaid: async () => ({ saved: true }),
+    markSideEffects: async () => ({ saved: true }),
+    saveOutcome: async (_sql, out) => { savedOut = out; return { saved: true, fencedOut: false }; },
+    mirrorLegacy: async () => {},
+    checkEnrollment: async () => ({ found: false }),
+    checkInvitation: async () => ({ found: false }),
     getAccessToken: async () => 'oauth-tok',
     fetchOrder: async () => ({
       id: 'order-fail-enroll',
@@ -392,14 +464,15 @@ test('processCaktoWebhookEvent retorna 502 quando todas as matrículas V3 falham
       customer: { email: 'cliente@teste.com' },
       product: { id: 'c20b2029-6be6-4449-bfb5-132290161ab8', name: 'Kit Personalizado TB-BASS IR' }
     }),
-    enrollInArea: async () => {
-      throw new Error('Cakto API 503');
+    importEmail: async () => {
+      throw Object.assign(new Error('Cakto API 503'), { status: 503 });
     },
     sendGa4: async () => ({ skipped: true })
   });
 
-  assert.equal(res.statusCode, 502);
-  assert.match(res.body, /^cakto_enrollment_failed: Cakto API 503/);
+  assert.equal(res.statusCode, 500);
+  assert.equal(savedOut?.overallStatus, 'failed');
+  assert.ok(savedOut?.nextRetryAt);
 });
 
 test('enrollEmailInMemberArea resolve access_plan Vitalício ativo e matricula direto via /enrollments/import/', async () => {
@@ -693,7 +766,7 @@ test('enrollEmailInMemberArea usa retryDelayMs = 0 por padrão sem dormir por á
   assert.ok(elapsedMs < 200, `Esperava retorno rápido sem sleep default, levou ${elapsedMs}ms`);
 });
 
-test('processCaktoWebhookEvent matricula áreas em paralelo e executa 1 retry global apenas nas áreas com convite', async () => {
+test('processCaktoWebhookEvent matricula áreas em paralelo e classifica convites como invited_pending (sem retry cego duplicado)', async () => {
   const { processCaktoWebhookEvent } = await import(processorPath);
   const secret = 'whsec-prod';
   const now = 1_796_050_500;
@@ -718,7 +791,7 @@ test('processCaktoWebhookEvent matricula áreas em paralelo e executa 1 retry gl
   const callsByArea = new Map();
   let activeInFlight = 0;
   let maxInFlight = 0;
-  let markResultPayload = null;
+  let savedOutcome = null;
 
   const res = await processCaktoWebhookEvent({
     body: rawBody,
@@ -729,7 +802,7 @@ test('processCaktoWebhookEvent matricula áreas em paralelo e executa 1 retry gl
   }, {
     secret,
     nowSeconds: now,
-    provisionRetryDelayMs: 15,
+    nowMs: now * 1000,
     getSql: () => ({}),
     ensureSchema: async () => {},
     findOrderItemsByOffer: async () => [],
@@ -742,25 +815,44 @@ test('processCaktoWebhookEvent matricula áreas em paralelo e executa 1 retry gl
       customer: { email: 'comprador@tbbassir.com.br' },
       product: { id: 'c20b2029-6be6-4449-bfb5-132290161ab8', name: 'Kit Personalizado TB-BASS IR' }
     }),
-    claimOrder: async () => true,
-    markOrderResult: async (_sql, _id, data) => {
-      markResultPayload = data;
-    },
-    enrollInArea: async (_tok, areaId) => {
+    claimJob: async (_sql, rec) => ({
+      action: 'fresh',
+      job: {
+        orderId: rec.orderId,
+        rawOrderId: rec.rawOrderId,
+        customerEmail: rec.customerEmail,
+        caktoProductId: rec.caktoProductId,
+        itemIds: rec.itemIds,
+        areasState: rec.areas.map((a) => ({ irId: a.irId, memberAreaId: a.memberAreaId, status: 'pending', inviteSent: false, postDispatchedAt: null, updatedAt: rec.nowIso })),
+        prevStatus: 'processing',
+        orderVerifiedPaid: false,
+        ga4Sent: false,
+        legacyLicenseSent: false,
+        attemptCount: 0,
+        pollCount: 0,
+        maxAttempts: 8,
+        maxPolls: 12,
+        leaseToken: crypto.randomUUID()
+      }
+    }),
+    checkpointAreas: async () => ({ saved: true }),
+    markVerifiedPaid: async () => ({ saved: true }),
+    markSideEffects: async () => ({ saved: true }),
+    saveOutcome: async (_sql, out) => { savedOutcome = out; return { saved: true, fencedOut: false }; },
+    mirrorLegacy: async () => {},
+    checkEnrollment: async () => ({ found: false }),
+    checkInvitation: async () => ({ found: false }),
+    importEmail: async (_tok, areaId) => {
       activeInFlight += 1;
       maxInFlight = Math.max(maxInFlight, activeInFlight);
-      const count = (callsByArea.get(areaId) || 0) + 1;
-      callsByArea.set(areaId, count);
+      callsByArea.set(areaId, (callsByArea.get(areaId) || 0) + 1);
       await new Promise((r) => setTimeout(r, 12));
       activeInFlight -= 1;
 
       if (areaId === areaFender) {
         return { id: 'imp-fender', status: 'completed', summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 } };
       }
-      if (count === 1) {
-        return { id: `imp-1-${areaId}`, status: 'completed', summary: { total: 1, criados: 0, convites: 1, ja_existe: 0, erros: 0 } };
-      }
-      return { id: `imp-2-${areaId}`, status: 'completed', summary: { total: 1, criados: 1, convites: 0, ja_existe: 0, erros: 0 } };
+      return { id: `imp-1-${areaId}`, status: 'completed', summary: { total: 1, criados: 0, convites: 1, ja_existe: 0, erros: 0 } };
     },
     sendGa4: async () => ({ ok: true })
   });
@@ -768,9 +860,12 @@ test('processCaktoWebhookEvent matricula áreas em paralelo e executa 1 retry gl
   assert.equal(res.statusCode, 200);
   assert.ok(maxInFlight >= 2, `Esperava chamadas concorrentes em paralelo, maxInFlight=${maxInFlight}`);
   assert.equal(callsByArea.get(areaFender), 1);
-  assert.equal(callsByArea.get(areaBassMods), 2);
-  assert.equal(callsByArea.get(areaFodera), 2);
-  assert.equal(callsByArea.get(areaTrb), 2);
-  assert.equal(markResultPayload?.enrollmentStatus?.status, 'enrolled_v3');
-  assert.equal(markResultPayload?.enrollmentStatus?.enrolledAreas?.length, 4);
+  assert.equal(callsByArea.get(areaBassMods), 1);
+  assert.equal(callsByArea.get(areaFodera), 1);
+  assert.equal(callsByArea.get(areaTrb), 1);
+  assert.equal(savedOutcome?.overallStatus, 'invited_pending');
+  assert.ok(savedOutcome?.nextRetryAt);
+  const body = JSON.parse(res.body);
+  assert.equal(body.enrolledCount, 1);
+  assert.equal(body.invitedCount, 3);
 });
