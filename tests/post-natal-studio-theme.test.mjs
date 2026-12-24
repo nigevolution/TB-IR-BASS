@@ -5,6 +5,7 @@ import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
 const FILES = [
+  ['br', path.join(root, 'public', 'index.html')],
   ['en', path.join(root, 'public', 'en', 'index.html')],
   ['es', path.join(root, 'public', 'es', 'index.html')],
   ['pt-pt', path.join(root, 'public', 'pt-pt', 'index.html')]
@@ -56,19 +57,21 @@ for (const [label, file] of FILES) {
   });
 }
 
-test('BR permanece na versão natalina anterior (10f4155) até a virada de 26/12', () => {
+test('BR: hero usa /baixo-pedaleira-hero.jpg limpo sem gorro natalino e preserva regras/textos de campanha', () => {
   const br = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8');
   const rootHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.equal(br, rootHtml, 'public/index.html e index.html devem permanecer idênticos');
-  assert.doesNotMatch(br, /<html\b[^>]*\bclass="[^"]*\btb-theme-studio\b/i, 'BR não deve ativar tb-theme-studio antes da virada');
+  assert.doesNotMatch(br, /baixo-pedaleira-natal\.jpg/i, 'prévia pós-Natal não deve usar foto natalina no hero');
+  assert.match(br, /id="heroStageImg"[^>]*src="\/baixo-pedaleira-hero\.jpg"|src="\/baixo-pedaleira-hero\.jpg"[^>]*id="heroStageImg"/i);
+  assert.match(br, /id="tbBfBar"/);
   assert.match(br, /25\/12\/2026/);
   assert.match(br, /class="tb-compat-accordion tb-compat-formats-accordion"/);
   assert.match(br, /class="tb-compat-accordion tb-compat-matrix-accordion"/);
 });
 
-test('CSS pós-Natal nas lojas internacionais preserva foco de teclado e movimento reduzido sem esconder conteúdo', () => {
-  const intl = fs.readFileSync(path.join(root, 'public', 'pt-pt', 'index.html'), 'utf8');
-  const themeCss = extractStudioThemeCss(intl);
+test('CSS pós-Natal preserva foco de teclado e movimento reduzido sem esconder conteúdo', () => {
+  const br = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8');
+  const themeCss = extractStudioThemeCss(br);
   assert.match(themeCss, /:focus-visible/);
   assert.match(themeCss, /#faq\s+summary:focus-visible/);
   assert.match(themeCss, /prefers-reduced-motion:\s*reduce/i);

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-br" class="tb-theme-studio">
 <head>
   <meta charset="UTF-8">
   <title>IR para Baixo, Tank-B e Cuvave | TB-BASS IR</title>
@@ -3589,6 +3589,807 @@
       .tb-video-dialog-stage { width: min(100%, 220px); max-height: 44dvh; }
       .tb-video-dialog-info h2 { font-size: 1.24rem; }
     }
+    /* TB-THEME-STUDIO-START */
+    html.tb-theme-studio {
+      --copper-hi: #dfb082;
+      --copper: #c48e5d;
+      --copper-mid: #8f643f;
+      --copper-dark: #4a3423;
+      --gunmetal: #23272e;
+      --gunmetal-line: rgba(190, 196, 204, 0.14);
+      --amber: #ff8a24;
+      --amber-hot: #ff6b00;
+      --amber-gold: #f5b156;
+      --accent: #ff8a24;
+      --accent-dark: #cf4f00;
+      --accent-gradient: linear-gradient(135deg, #f5b156 0%, #ff7b1c 56%, #e06512 100%);
+      --accent-soft: rgba(255, 138, 36, 0.14);
+      --cyan: #7cc4e8;
+      --cyan-soft: rgba(124, 196, 232, 0.12);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --bg: #101215;
+      --bg-card: #181b20;
+      --bg-card-hover: #1e2228;
+      --surface-elevated: #1b1e24;
+      --text: #f5f2ed;
+      --text-muted: #b8b2a8;
+      --line: rgba(196, 142, 93, 0.18);
+      --line-strong: rgba(223, 176, 130, 0.30);
+      --line-accent: rgba(255, 138, 36, 0.45);
+    }
+
+    /* Oculta ornamentos puramente sazonais de Natal sem alterar lógica ou texto */
+    html.tb-theme-studio .tb-fairy-lights,
+    html.tb-theme-studio .tb-stage-garland,
+    html.tb-theme-studio .tb-kit-garland,
+    html.tb-theme-studio .tb-xmas-tree-wrap,
+    html.tb-theme-studio .tb-xmas-tree--mini,
+    html.tb-theme-studio .tb-xmas-tree--inline,
+    html.tb-theme-studio .tb-xmas-hat,
+    html.tb-theme-studio .tb-xmas-snow {
+      display: none !important;
+    }
+
+    /* Chassis grafite fosco com trama carbono discreta e luz âmbar sutil */
+    html.tb-theme-studio,
+    html.tb-theme-studio body {
+      background-color: var(--bg);
+      color: var(--text);
+    }
+    html.tb-theme-studio :focus-visible {
+      outline: 2px solid #f5b156;
+      outline-offset: 2px;
+    }
+    html.tb-theme-studio .bg-layer {
+      background-color: #101215;
+      background-image:
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.014) 0 1px, transparent 1px 7px),
+        repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 7px),
+        radial-gradient(ellipse at 14% 12%, rgba(196, 142, 93, 0.12), transparent 44%),
+        radial-gradient(ellipse at 86% 18%, rgba(255, 138, 36, 0.09), transparent 42%),
+        radial-gradient(ellipse at 50% 82%, rgba(143, 100, 63, 0.08), transparent 48%);
+      background-size: auto, auto, 100% 100%, 100% 100%, 100% 100%;
+    }
+    html.tb-theme-studio .bg-layer::before {
+      background:
+        linear-gradient(180deg, rgba(255, 165, 78, 0.04) 0%, transparent 28%, rgba(8, 9, 11, 0.25) 100%);
+    }
+    html.tb-theme-studio .bg-layer::after {
+      background: radial-gradient(circle at 50% 34%, transparent 34%, rgba(6, 7, 9, 0.80) 94%);
+    }
+
+    /* Faixa superior (BR + Internacional) em grafite e bronze escovado */
+    html.tb-theme-studio #tbBfBar.tb-bf-bar,
+    html.tb-theme-studio .tb-top-strip-intl {
+      background: linear-gradient(90deg, #121418 0%, #241b14 38%, #1c1916 68%, #121418 100%);
+      border-bottom: 1px solid rgba(196, 142, 93, 0.42);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+      color: var(--text);
+    }
+    html.tb-theme-studio #tbBfBar.tb-bf-bar {
+      padding: 8px 16px;
+      gap: 10px;
+      font-size: 13px;
+    }
+    html.tb-theme-studio .tb-bf-badge {
+      background: rgba(196, 142, 93, 0.16);
+      color: #f5c989;
+      border: 1px solid rgba(223, 176, 130, 0.46);
+      box-shadow: inset 0 1px 0 rgba(255, 226, 185, 0.18);
+      padding: 4px 11px;
+      font-size: 11.5px;
+    }
+    html.tb-theme-studio .tb-bf-text {
+      font-size: 13px;
+      color: #efe9e0;
+    }
+    html.tb-theme-studio .tb-bf-btn {
+      background: var(--accent-gradient);
+      color: #120b05;
+      border: 1px solid rgba(255, 214, 160, 0.45);
+      padding: 5px 13px;
+      font-size: 11.5px;
+      box-shadow: 0 3px 12px rgba(255, 123, 28, 0.24), inset 0 1px 0 rgba(255, 240, 214, 0.45);
+    }
+    html.tb-theme-studio .tb-bf-btn:hover {
+      background: linear-gradient(135deg, #f8c06c 0%, #ff8b2e 56%, #e86c18 100%);
+      border-color: #f5d09b;
+    }
+    html.tb-theme-studio .tb-top-strip-intl {
+      padding: 7px 14px;
+      font-size: 12px;
+    }
+    html.tb-theme-studio .tb-top-strip-intl strong { color: #f5b156; }
+
+    /* Barra de navegação estilo painel frontal de rack */
+    html.tb-theme-studio .tb-site-nav {
+      background: rgba(16, 18, 22, 0.90);
+      border-bottom: 1px solid rgba(196, 142, 93, 0.28);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.50), inset 0 -1px 0 rgba(255, 180, 96, 0.08);
+    }
+    html.tb-theme-studio .tb-nav-inner { padding: 10px 24px; }
+    html.tb-theme-studio .tb-brand-mark {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 9px;
+      overflow: hidden;
+      background: #121418;
+      border: 1px solid rgba(223, 176, 130, 0.52);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55), 0 0 12px rgba(255, 138, 36, 0.16);
+    }
+    html.tb-theme-studio .tb-brand-mark img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+    html.tb-theme-studio .tb-site-brand { color: var(--text); }
+    html.tb-theme-studio .tb-site-brand span {
+      background: linear-gradient(135deg, #f5b156 0%, #ff8a24 65%, #c48e5d 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    html.tb-theme-studio .tb-site-links a { color: #c7c1b8; }
+    html.tb-theme-studio .tb-site-links a:hover {
+      color: var(--text);
+      background: rgba(196, 142, 93, 0.12);
+    }
+    html.tb-theme-studio .tb-site-cta {
+      background: var(--accent-gradient);
+      color: #120b05;
+      border: 1px solid rgba(255, 220, 168, 0.35);
+      box-shadow: 0 4px 16px rgba(255, 123, 28, 0.30), inset 0 1px 0 rgba(255, 240, 214, 0.45);
+    }
+    html.tb-theme-studio .tb-cart-header-btn {
+      background: #1c2026;
+      border: 1px solid rgba(196, 142, 93, 0.34);
+      color: var(--text);
+    }
+    html.tb-theme-studio .tb-cart-header-btn:hover {
+      border-color: var(--copper-hi);
+      background: #232830;
+    }
+    html.tb-theme-studio .tb-cart-badge {
+      background: var(--accent-gradient);
+      color: #120b05;
+    }
+    html.tb-theme-studio .tb-intl-lang-switch {
+      background: #181b20;
+      border-color: rgba(196, 142, 93, 0.28);
+    }
+    html.tb-theme-studio .tb-intl-lang-link.is-active {
+      background: var(--accent-gradient);
+      color: #120b05;
+    }
+    html.tb-theme-studio .tb-mobile-drawer {
+      background: rgba(16, 18, 22, 0.98);
+      border-top-color: rgba(196, 142, 93, 0.24);
+    }
+    html.tb-theme-studio .tb-mobile-drawer a {
+      background: #1b1e24;
+      border-color: rgba(196, 142, 93, 0.16);
+      color: var(--text);
+    }
+
+    /* Hero compacto — produtos e chamadas visíveis mais cedo */
+    html.tb-theme-studio .conversion-shell {
+      padding: 36px 24px 22px;
+      gap: 38px;
+    }
+    html.tb-theme-studio .conversion-kicker {
+      margin-bottom: 12px;
+      padding: 5px 13px;
+      background: rgba(196, 142, 93, 0.11);
+      border: 1px solid rgba(196, 142, 93, 0.38);
+      color: #f0c082;
+      font-size: 11px;
+    }
+    html.tb-theme-studio .conversion-shell h1 {
+      margin: 0 0 14px;
+      font-size: clamp(2.2rem, 4.3vw, 3.55rem);
+      line-height: 1.05;
+      background: linear-gradient(135deg, #f8f5f0 32%, #dfb082 78%, #f5b156 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    html.tb-theme-studio .conversion-copy {
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      font-size: clamp(0.98rem, 1.55vw, 1.08rem);
+      line-height: 1.55;
+    }
+    html.tb-theme-studio .hero-feature-list {
+      gap: 8px;
+      margin: 14px 0 18px;
+    }
+    html.tb-theme-studio .hero-feature-item {
+      padding: 9px 13px;
+      background: linear-gradient(180deg, rgba(28, 31, 37, 0.88), rgba(20, 22, 27, 0.94));
+      border: 1px solid rgba(196, 142, 93, 0.22);
+      color: #eee9e1;
+      font-size: 13.5px;
+      box-shadow: inset 0 1px 0 rgba(235, 200, 160, 0.08);
+    }
+    html.tb-theme-studio .hero-feature-item svg {
+      background: rgba(255, 138, 36, 0.14);
+      border-color: rgba(223, 176, 130, 0.36);
+      stroke: #f5b156;
+    }
+    html.tb-theme-studio .conversion-actions { margin-top: 16px; gap: 12px; }
+    html.tb-theme-studio .conversion-actions a,
+    html.tb-theme-studio .conversion-actions button { min-height: 50px; gap: 8px; }
+    html.tb-theme-studio .conversion-primary {
+      background: var(--accent-gradient);
+      color: #120b05;
+      border: 1px solid rgba(255, 220, 168, 0.38);
+      box-shadow: 0 10px 26px rgba(255, 123, 28, 0.30), inset 0 1px 0 rgba(255, 240, 214, 0.48);
+    }
+    html.tb-theme-studio .conversion-primary:hover {
+      box-shadow: 0 14px 34px rgba(255, 123, 28, 0.42);
+    }
+    html.tb-theme-studio .conversion-secondary {
+      border: 1px solid rgba(196, 142, 93, 0.48);
+      background: rgba(28, 31, 37, 0.80);
+      color: var(--text);
+    }
+    html.tb-theme-studio .conversion-secondary:hover {
+      background: #242830;
+      border-color: #f5b156;
+    }
+    html.tb-theme-studio .social-proof {
+      margin-top: 14px;
+      padding: 7px 13px;
+      background: rgba(24, 27, 32, 0.85);
+      border-color: rgba(196, 142, 93, 0.22);
+      color: var(--text-muted);
+    }
+    html.tb-theme-studio .social-proof strong { color: #f5d09b; }
+
+    /* Palco / Rack do Hero */
+    html.tb-theme-studio .stage-card {
+      background:
+        radial-gradient(circle at 50% 22%, rgba(255, 138, 36, 0.14), transparent 58%),
+        linear-gradient(160deg, #1d2026 0%, #121418 100%);
+      border: 1px solid rgba(196, 142, 93, 0.38);
+      border-radius: 24px;
+      padding: 18px 18px 16px;
+      min-height: 350px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(235, 200, 160, 0.20);
+    }
+    html.tb-theme-studio .stage-card::before {
+      height: 2px;
+      background: linear-gradient(90deg, rgba(143, 100, 63, 0.45), #f5b156, #ff8a24, #f5b156, rgba(143, 100, 63, 0.45));
+    }
+    html.tb-theme-studio .stage-rank-badge {
+      background: linear-gradient(135deg, #2b221a, #3d2c1d);
+      border: 1px solid rgba(223, 176, 130, 0.48);
+      color: #f5c989;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+    }
+    html.tb-theme-studio .gear-bass-wrap {
+      border-color: rgba(196, 142, 93, 0.24);
+      background: #0d0f12;
+      border-radius: 15px;
+    }
+    html.tb-theme-studio .gear-pedal-badge {
+      background: #0c0e11;
+      border: 1px solid rgba(196, 142, 93, 0.28);
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 12px;
+    }
+    html.tb-theme-studio .stage-dot.active {
+      background: var(--amber);
+      box-shadow: 0 0 10px rgba(255, 138, 36, 0.65);
+    }
+
+    /* Faixa de confiança */
+    html.tb-theme-studio .conversion-trust {
+      margin: 4px auto 16px;
+      gap: 10px;
+    }
+    html.tb-theme-studio .conversion-trust span {
+      padding: 11px 14px;
+      border: 1px solid rgba(196, 142, 93, 0.22);
+      border-top: 2px solid rgba(223, 176, 130, 0.50);
+      background: linear-gradient(180deg, rgba(28, 31, 37, 0.90), rgba(18, 20, 24, 0.96));
+      color: #efeae2;
+      font-size: 12.5px;
+      border-radius: 12px;
+    }
+
+    /* Compatibilidade recolhível em grafite e cobre */
+    html.tb-theme-studio .devices-strip {
+      margin: 12px auto 22px;
+      padding: 14px 16px;
+      border: 1px solid rgba(196, 142, 93, 0.30);
+      background: linear-gradient(180deg, rgba(24, 27, 32, 0.92), rgba(16, 18, 22, 0.96));
+      border-radius: 20px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(235, 200, 160, 0.10);
+    }
+    html.tb-theme-studio .tb-compat-accordion {
+      border-color: rgba(196, 142, 93, 0.26);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    html.tb-theme-studio .tb-compat-accordion[open] {
+      border-color: rgba(245, 177, 86, 0.48);
+      background: rgba(196, 142, 93, 0.05);
+    }
+    html.tb-theme-studio .tb-compat-summary:hover {
+      background: rgba(196, 142, 93, 0.09);
+    }
+    html.tb-theme-studio .tb-compat-summary:focus-visible {
+      outline: 2px solid #f5b156;
+      outline-offset: 2px;
+    }
+    html.tb-theme-studio .tb-compat-formats-accordion .tb-compat-summary-title {
+      color: #dfb082;
+    }
+    html.tb-theme-studio .tb-compat-matrix-kicker { color: #e2b27c; }
+    html.tb-theme-studio .tb-compat-chevron {
+      color: #f5b156;
+      background: rgba(196, 142, 93, 0.14);
+      border-color: rgba(223, 176, 130, 0.42);
+    }
+    html.tb-theme-studio .tb-compat-accordion[open] > .tb-compat-summary .tb-compat-chevron {
+      color: #120b05;
+      background: var(--accent-gradient);
+      border-color: rgba(255, 220, 168, 0.55);
+    }
+    html.tb-theme-studio .tb-compat-card {
+      background: linear-gradient(160deg, #1b1e24, #13161b);
+      border-color: rgba(190, 196, 204, 0.14);
+    }
+    html.tb-theme-studio .tb-compat-card.is-wav { border-color: rgba(52, 211, 153, 0.36); }
+    html.tb-theme-studio .tb-compat-card.is-am4 { border-color: rgba(245, 177, 86, 0.40); }
+    html.tb-theme-studio .tb-compat-card.is-nam { border-color: rgba(124, 196, 232, 0.36); }
+    html.tb-theme-studio .tb-compat-card .device-pill {
+      background: #14171c;
+      border-color: rgba(196, 142, 93, 0.18);
+      color: #e2dcd3;
+    }
+    html.tb-theme-studio .tb-compat-matrix thead th {
+      background: rgba(196, 142, 93, 0.08);
+      border-bottom-color: rgba(196, 142, 93, 0.24);
+      color: #d6c8b6;
+    }
+    html.tb-theme-studio .tb-compat-matrix tbody tr {
+      border-bottom-color: rgba(190, 196, 204, 0.09);
+    }
+    html.tb-theme-studio .tb-m-brand { color: #e2a463; }
+
+    /* Feedbacks e vídeo demo — chassi escuro sem brilho vermelho/verde */
+    html.tb-theme-studio .tb-feedbacks {
+      margin: 22px auto 18px;
+      padding: 28px 22px 26px;
+      border-radius: 24px;
+      border: 1px solid rgba(196, 142, 93, 0.26);
+      border-top: 2px solid rgba(223, 176, 130, 0.56);
+      background:
+        radial-gradient(circle at 50% 0%, rgba(196, 142, 93, 0.10), transparent 50%),
+        linear-gradient(180deg, rgba(24, 27, 32, 0.94), rgba(15, 17, 21, 0.98));
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(235, 200, 160, 0.12);
+    }
+    html.tb-theme-studio .tb-feedbacks-kicker {
+      background: rgba(196, 142, 93, 0.14);
+      border-color: rgba(223, 176, 130, 0.36);
+      color: #f0c082;
+    }
+    html.tb-theme-studio .tb-sales-video {
+      margin: 18px auto 0;
+      padding: 28px 24px 24px;
+      border-radius: 24px;
+      border: 1px solid rgba(196, 142, 93, 0.32);
+      border-top: 2px solid rgba(255, 138, 36, 0.62);
+      background:
+        radial-gradient(circle at 18% 10%, rgba(255, 138, 36, 0.10), transparent 46%),
+        linear-gradient(180deg, rgba(25, 27, 33, 0.95) 0%, rgba(14, 16, 20, 0.98) 100%);
+      box-shadow: 0 22px 56px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(235, 200, 160, 0.12);
+    }
+    html.tb-theme-studio .tb-sales-video-kicker {
+      background: rgba(255, 138, 36, 0.14);
+      border-color: rgba(223, 176, 130, 0.38);
+      color: #f5b156;
+    }
+    html.tb-theme-studio .tb-sales-video-panel {
+      background: #14171c;
+      border-color: rgba(196, 142, 93, 0.24);
+    }
+    html.tb-theme-studio .tb-demo-compare-strip {
+      border-color: rgba(196, 142, 93, 0.34);
+      background: rgba(196, 142, 93, 0.08);
+    }
+    html.tb-theme-studio .tb-demo-compare-label { color: #f5c989; }
+    html.tb-theme-studio .tb-demo-all-btn {
+      background: var(--accent-gradient);
+      color: #120b05;
+      border: 1px solid rgba(255, 220, 168, 0.38);
+    }
+    html.tb-theme-studio .tb-video-cta-primary {
+      background: var(--accent-gradient);
+      color: #120b05;
+    }
+    html.tb-theme-studio .tb-media-controls {
+      background: rgba(18, 20, 24, 0.94);
+      border-color: rgba(196, 142, 93, 0.26);
+    }
+    html.tb-theme-studio .tb-media-pill[aria-pressed="true"] {
+      background: var(--accent-gradient);
+      border-color: var(--copper-hi);
+      color: #120b05;
+    }
+
+    /* Buscador e filtros (console de áudio) */
+    html.tb-theme-studio #toneNavigator {
+      margin: 22px auto 12px;
+    }
+    html.tb-theme-studio .tb-catalog-panel {
+      padding: 22px 22px 18px;
+      border-radius: 22px;
+      border: 1px solid rgba(196, 142, 93, 0.28);
+      border-top: 2px solid rgba(223, 176, 130, 0.56);
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 138, 36, 0.08), transparent 52%),
+        linear-gradient(175deg, rgba(26, 29, 35, 0.95), rgba(16, 18, 22, 0.98));
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(235, 200, 160, 0.12);
+    }
+    html.tb-theme-studio #toneNavigator h2 { margin-bottom: 14px; font-size: clamp(1.45rem, 2.8vw, 2.15rem); }
+    html.tb-theme-studio .tone-navigator-kicker {
+      background: rgba(196, 142, 93, 0.14);
+      border-color: rgba(223, 176, 130, 0.36);
+      color: #f5b156;
+    }
+    html.tb-theme-studio .tb-search-input {
+      background: #0d0f12;
+      border-color: rgba(196, 142, 93, 0.26);
+      color: var(--text);
+    }
+    html.tb-theme-studio .tb-search-input:focus {
+      border-color: #f5b156;
+      box-shadow: 0 0 0 3px rgba(255, 138, 36, 0.18);
+    }
+    html.tb-theme-studio .tone-filter-row button {
+      background: #1b1e24;
+      border-color: rgba(196, 142, 93, 0.24);
+      color: #d8d2c8;
+    }
+    html.tb-theme-studio .tone-filter-row button[aria-pressed="true"] {
+      background: var(--accent-gradient);
+      border-color: rgba(255, 220, 168, 0.5);
+      color: #120b05;
+    }
+
+    /* Vitrine Monte seu Kit — pós-Natal em cobre/grafite */
+    html.tb-theme-studio .tb-kit-section {
+      margin: 18px auto 18px;
+      padding: 26px 22px 22px;
+      border-radius: 24px;
+      border: 1px solid rgba(196, 142, 93, 0.36);
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 138, 36, 0.11), transparent 48%),
+        linear-gradient(180deg, rgba(26, 28, 34, 0.96) 0%, rgba(15, 17, 21, 0.98) 100%);
+      box-shadow: 0 22px 58px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(235, 200, 160, 0.14);
+    }
+    html.tb-theme-studio .tb-kit-section::before {
+      height: 2px;
+      background: linear-gradient(90deg, rgba(143, 100, 63, 0.5), #f5b156, #ff8a24, #f5b156, rgba(143, 100, 63, 0.5));
+    }
+    html.tb-theme-studio .kit-header { padding: 0 20px; margin-bottom: 18px; }
+    html.tb-theme-studio .kit-tag {
+      background: rgba(196, 142, 93, 0.16);
+      border: 1px solid rgba(223, 176, 130, 0.44);
+      color: #f5c989;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 224, 178, 0.16);
+    }
+    html.tb-theme-studio .kit-tier-card {
+      background: linear-gradient(165deg, #1b1e24, #121418);
+      border-color: rgba(196, 142, 93, 0.24);
+    }
+    html.tb-theme-studio .kit-tier-card[hidden] {
+      display: none !important;
+    }
+    html.tb-theme-studio[data-promo-phase="normal"] #tbKitTierGrid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    html.tb-theme-studio .kit-tier-card.is-hero {
+      border-color: rgba(245, 177, 86, 0.56);
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 138, 36, 0.14), transparent 60%),
+        linear-gradient(165deg, #241d18, #14161a);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.52), 0 0 26px rgba(255, 138, 36, 0.14), inset 0 1px 0 rgba(255, 224, 178, 0.18);
+    }
+    html.tb-theme-studio .kit-tier-card.is-hero .kit-tier-count {
+      background: var(--accent-gradient);
+      color: #120b05;
+      border: 1px solid rgba(255, 224, 178, 0.45);
+      box-shadow: 0 2px 10px rgba(255, 123, 28, 0.24);
+    }
+    html.tb-theme-studio progress.tb-kit-progress {
+      background: #1a1d22;
+      border: 1px solid rgba(196, 142, 93, 0.22);
+    }
+    html.tb-theme-studio progress.tb-kit-progress::-webkit-progress-bar {
+      background: #1a1d22;
+    }
+    html.tb-theme-studio progress.tb-kit-progress::-webkit-progress-value {
+      background: linear-gradient(90deg, #8f643f 0%, #c48e5d 36%, #ff8a24 76%, #f5b156 100%);
+    }
+    html.tb-theme-studio progress.tb-kit-progress::-moz-progress-bar {
+      background: linear-gradient(90deg, #8f643f 0%, #c48e5d 36%, #ff8a24 76%, #f5b156 100%);
+    }
+    html.tb-theme-studio .kit-tier-pct { color: #f5b156; }
+    html.tb-theme-studio .kit-meter-panel {
+      background: #121418;
+      border-color: rgba(196, 142, 93, 0.26);
+    }
+    html.tb-theme-studio .tb-kit-cta-primary {
+      background: var(--accent-gradient);
+      color: #120b05;
+      border: 1px solid rgba(255, 220, 168, 0.42);
+    }
+    html.tb-theme-studio .tb-kit-cta-secondary {
+      background: #1c2026;
+      border-color: rgba(196, 142, 93, 0.42);
+      color: #f5d09b;
+    }
+    html.tb-theme-studio .tb-intl-price-note {
+      border-color: rgba(196, 142, 93, 0.34);
+      background: rgba(196, 142, 93, 0.08);
+      color: #eae3d9;
+      margin: 0 auto 14px;
+    }
+
+    /* Grid e cards de produtos estilo hardware de áudio */
+    html.tb-theme-studio #produtos.grid {
+      gap: 20px;
+      padding: 14px 20px 44px;
+    }
+    html.tb-theme-studio .card.tb-product-card,
+    html.tb-theme-studio .card.tb-product-card.tb-xmas-card {
+      background: linear-gradient(168deg, #1b1e24 0%, #14161b 58%, #0f1115 100%) !important;
+      border: 1px solid rgba(196, 142, 93, 0.26) !important;
+      border-top: 2px solid rgba(223, 176, 130, 0.42) !important;
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 20px 46px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(235, 200, 160, 0.12) !important;
+    }
+    html.tb-theme-studio .card.tb-product-card:hover,
+    html.tb-theme-studio .card.tb-product-card.tb-xmas-card:hover {
+      border-color: rgba(245, 177, 86, 0.62) !important;
+      border-top-color: #ff8a24 !important;
+      box-shadow: 0 26px 60px rgba(0, 0, 0, 0.72), 0 0 28px rgba(255, 138, 36, 0.16), inset 0 1px 0 rgba(255, 224, 178, 0.2) !important;
+    }
+    html.tb-theme-studio .tb-instrument-photo,
+    html.tb-theme-studio .tb-card-media {
+      border: 1px solid rgba(196, 142, 93, 0.22) !important;
+      background-color: #0c0e11 !important;
+      border-radius: 14px !important;
+      margin-bottom: 14px !important;
+    }
+    html.tb-theme-studio .badge-bestseller,
+    html.tb-theme-studio .tb-card-top-row .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.45px;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, #2d2218, #422e1d);
+      border: 1px solid rgba(245, 177, 86, 0.48);
+      color: #f7cd8e;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+    html.tb-theme-studio .card.tb-product-card h3,
+    html.tb-theme-studio .card.tb-product-card h3 a {
+      color: var(--text);
+    }
+    html.tb-theme-studio .card.tb-product-card h3 a:hover {
+      color: #f5b156;
+    }
+    html.tb-theme-studio .card.tb-product-card p.tb-card-desc {
+      color: var(--text-muted);
+    }
+    html.tb-theme-studio .tb-spec-chip,
+    html.tb-theme-studio .tb-card-specs span {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #1e2228;
+      border: 1px solid rgba(196, 142, 93, 0.22);
+      color: #ddd6cc;
+    }
+    html.tb-theme-studio .tb-card-footer {
+      border-top-color: rgba(196, 142, 93, 0.16);
+      padding-top: 12px;
+      gap: 9px;
+    }
+    html.tb-theme-studio .price-wrap {
+      background: #0b0d10;
+      border: 1px solid rgba(196, 142, 93, 0.26);
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.60);
+    }
+    html.tb-theme-studio .price-new,
+    html.tb-theme-studio .tb-price-current {
+      color: #f8f4ee;
+    }
+    html.tb-theme-studio .tb-card-video-btn {
+      background: #1c1f25;
+      border: 1px solid rgba(196, 142, 93, 0.44);
+      color: #f5c989;
+      box-shadow: inset 0 1px 0 rgba(235, 200, 160, 0.10);
+    }
+    html.tb-theme-studio .tb-card-video-btn:hover {
+      background: #252220;
+      border-color: #f5b156;
+      color: #fff;
+    }
+    html.tb-theme-studio .buy-btn,
+    html.tb-theme-studio .tb-intl-buy-btn {
+      background: var(--accent-gradient);
+      color: #120b05;
+      border: 1px solid rgba(255, 224, 178, 0.42);
+      font-weight: 800;
+      box-shadow: 0 8px 22px rgba(255, 123, 28, 0.26), inset 0 1px 0 rgba(255, 244, 224, 0.48);
+    }
+    html.tb-theme-studio .buy-btn:hover,
+    html.tb-theme-studio .tb-intl-buy-btn:hover {
+      background: linear-gradient(135deg, #f8c06c 0%, #ff8b2e 56%, #e86c18 100%);
+      box-shadow: 0 12px 28px rgba(255, 123, 28, 0.38);
+    }
+    html.tb-theme-studio .add-to-cart-btn {
+      background: #161b19;
+      border: 1px solid rgba(52, 211, 153, 0.38);
+      color: #9af0c8;
+    }
+    html.tb-theme-studio .add-to-cart-btn:hover,
+    html.tb-theme-studio .add-to-cart-btn.is-added {
+      background: rgba(52, 211, 153, 0.16);
+      border-color: #34d399;
+      color: #e6fff2;
+    }
+
+    /* FAQ, Suporte, Footer e Carrinho */
+    html.tb-theme-studio #faq {
+      margin: 34px auto 26px;
+      padding: 30px 24px;
+      border: 1px solid rgba(196, 142, 93, 0.26);
+      border-top: 2px solid rgba(223, 176, 130, 0.56);
+      background:
+        radial-gradient(circle at 50% 0%, rgba(196, 142, 93, 0.08), transparent 48%),
+        linear-gradient(180deg, rgba(24, 27, 32, 0.94), rgba(14, 16, 20, 0.98));
+    }
+    html.tb-theme-studio #faq details {
+      background: #16191e;
+      border-color: rgba(196, 142, 93, 0.18);
+    }
+    html.tb-theme-studio #faq details[open] {
+      background: rgba(196, 142, 93, 0.08);
+      border-color: rgba(245, 177, 86, 0.44);
+    }
+    html.tb-theme-studio #faq summary:focus-visible {
+      outline: 2px solid #f5b156;
+      outline-offset: 2px;
+      border-radius: 8px;
+    }
+    html.tb-theme-studio .tb-support-section {
+      margin-bottom: 34px;
+      border-color: rgba(52, 211, 153, 0.30);
+      background: linear-gradient(180deg, rgba(19, 25, 23, 0.95), rgba(14, 16, 20, 0.98));
+    }
+    html.tb-theme-studio footer {
+      margin-top: 32px;
+      border-top: 2px solid rgba(196, 142, 93, 0.34);
+      background:
+        radial-gradient(circle at 50% 0%, rgba(196, 142, 93, 0.08), transparent 46%),
+        linear-gradient(180deg, #121418 0%, #090a0c 100%);
+      color: var(--text-muted);
+    }
+    html.tb-theme-studio dialog.tb-video-dialog {
+      background: linear-gradient(170deg, #1b1e24 0%, #111317 100%);
+      border: 1px solid rgba(196, 142, 93, 0.38);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(235, 200, 160, 0.14);
+      color: var(--text);
+    }
+    html.tb-theme-studio dialog.tb-video-dialog::before {
+      background: linear-gradient(90deg, rgba(143, 100, 63, 0.65), #f5b156, #ff8a24, #f5b156, rgba(143, 100, 63, 0.65));
+    }
+    html.tb-theme-studio .tb-video-dialog-buy {
+      background: var(--accent-gradient);
+      color: #120b05;
+      border: 1px solid rgba(255, 224, 178, 0.44);
+      font-weight: 800;
+      box-shadow: 0 10px 24px rgba(255, 123, 28, 0.28), inset 0 1px 0 rgba(255, 244, 224, 0.48);
+    }
+    html.tb-theme-studio .tb-video-dialog-buy:hover {
+      background: linear-gradient(135deg, #f8c06c 0%, #ff8b2e 56%, #e86c18 100%);
+      box-shadow: 0 14px 30px rgba(255, 123, 28, 0.38);
+    }
+    html.tb-theme-studio dialog.tb-wa-test-dialog {
+      background: linear-gradient(170deg, #1b1e24 0%, #111317 100%);
+      border: 1px solid rgba(196, 142, 93, 0.34);
+      color: var(--text);
+    }
+    html.tb-theme-studio .tb-cart-drawer {
+      background: #14171c;
+      border-left: 1px solid rgba(196, 142, 93, 0.32);
+      color: var(--text);
+    }
+    html.tb-theme-studio .tb-cart-head,
+    html.tb-theme-studio .tb-cart-foot {
+      background: #12151a;
+      border-color: rgba(196, 142, 93, 0.20);
+    }
+    html.tb-theme-studio .tb-cart-item {
+      background: #1a1d23;
+      border-color: rgba(196, 142, 93, 0.18);
+    }
+    html.tb-theme-studio .tb-cart-checkout-btn,
+    html.tb-theme-studio .tb-cart-sticky-go {
+      background: var(--accent-gradient);
+      color: #120b05;
+    }
+    html.tb-theme-studio .tb-cart-sticky-bar {
+      background: rgba(16, 18, 22, 0.96);
+      border-top: 1px solid rgba(196, 142, 93, 0.36);
+    }
+
+    /* Ajustes mobile — chamada principal acima da dobra */
+    @media (max-width: 768px) {
+      html.tb-theme-studio #tbBfBar.tb-bf-bar { padding: 7px 10px; gap: 5px; }
+      html.tb-theme-studio .tb-bf-badge { font-size: 10px; padding: 3px 8px; }
+      html.tb-theme-studio .tb-bf-text { font-size: 11.2px; line-height: 1.25; }
+      html.tb-theme-studio .tb-bf-btn { font-size: 10.5px; padding: 4px 10px; }
+      html.tb-theme-studio .tb-nav-inner { padding: 8px 12px; }
+      html.tb-theme-studio .tb-brand-mark { width: 28px; height: 28px; }
+      html.tb-theme-studio .conversion-shell { padding: 18px 16px 14px; gap: 20px; }
+      html.tb-theme-studio .conversion-kicker { margin-bottom: 10px; padding: 4px 10px; font-size: 10px; }
+      html.tb-theme-studio .conversion-shell h1 { font-size: clamp(1.75rem, 7.6vw, 2.45rem); margin-bottom: 10px; }
+      html.tb-theme-studio .conversion-copy { font-size: 0.92rem; line-height: 1.46; margin-bottom: 12px; }
+      html.tb-theme-studio .hero-feature-list { gap: 6px; margin: 10px 0 14px; }
+      html.tb-theme-studio .hero-feature-item { padding: 7px 10px; font-size: 12px; gap: 9px; line-height: 1.35; }
+      html.tb-theme-studio .hero-feature-item svg { width: 22px; height: 22px; padding: 3px; }
+      html.tb-theme-studio .conversion-actions { margin-top: 12px; gap: 8px; }
+      html.tb-theme-studio .conversion-actions a,
+      html.tb-theme-studio .conversion-actions button { min-height: 46px; padding: 0 18px; font-size: 13.5px; }
+      html.tb-theme-studio .stage-card { min-height: 0; padding: 14px 14px 12px; }
+      html.tb-theme-studio .tb-feedbacks { margin: 18px 14px 16px; padding: 22px 14px 20px; }
+      html.tb-theme-studio .tb-sales-video { margin: 16px 14px 0; padding: 22px 14px 18px !important; }
+      html.tb-theme-studio #toneNavigator { margin-top: 18px; padding: 0 14px; }
+      html.tb-theme-studio .tb-catalog-panel { padding: 18px 14px 16px; }
+      html.tb-theme-studio .tb-kit-section { margin: 16px 14px 18px; padding: 22px 14px 18px; }
+      html.tb-theme-studio .kit-header { padding: 0 6px; }
+      html.tb-theme-studio .kit-tag { border-radius: 14px; padding: 6px 12px; line-height: 1.35; }
+      html.tb-theme-studio[data-promo-phase="normal"] #tbKitTierGrid { grid-template-columns: 1fr; }
+      html.tb-theme-studio #produtos.grid { padding: 12px 14px 36px; gap: 16px; }
+      html.tb-theme-studio #faq { margin: 24px 14px 20px; padding: 22px 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html.tb-theme-studio .card.tb-product-card,
+      html.tb-theme-studio .buy-btn,
+      html.tb-theme-studio .tb-video-dialog-buy,
+      html.tb-theme-studio .tb-card-video-btn,
+      html.tb-theme-studio .add-to-cart-btn,
+      html.tb-theme-studio .conversion-primary,
+      html.tb-theme-studio .conversion-secondary,
+      html.tb-theme-studio .tb-bf-btn,
+      html.tb-theme-studio .tb-site-cta,
+      html.tb-theme-studio .tb-site-links a,
+      html.tb-theme-studio .tb-cart-header-btn,
+      html.tb-theme-studio .tone-filter-row button,
+      html.tb-theme-studio #faq details {
+        transition: none !important;
+      }
+    }
+    /* TB-THEME-STUDIO-END */
   </style>
 </head>
 
@@ -3612,7 +4413,7 @@
     <span class="tb-fairy-bulb is-red"></span><span class="tb-fairy-bulb is-green"></span>
   </div>
   <div class="tb-nav-inner">
-    <a class="tb-site-brand" href="#conversionHero" aria-label="TB-BASS IR"><em class="tb-brand-mark" aria-hidden="true" style="font-style:normal;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="10" x2="4" y2="14"/><line x1="9" y1="6" x2="9" y2="18"/><line x1="14" y1="3" x2="14" y2="21"/><line x1="19" y1="8" x2="19" y2="16"/></svg></em>TB-BASS <span>IR</span></a>
+    <a class="tb-site-brand" href="#conversionHero" aria-label="TB-BASS IR"><em class="tb-brand-mark" aria-hidden="true" style="font-style:normal;"><img src="/assets/brand/tb-bass-emblem-256.jpg" alt="" width="34" height="34" decoding="async"></em>TB-BASS <span>IR</span></a>
     <nav class="tb-site-links" aria-label="Seções">
       <a href="#conversionHero">Início</a>
       <a href="#feedbacks-reais">Depoimentos</a>
@@ -3702,7 +4503,7 @@
       <img class="tb-stage-garland is-right" src="/assets/natal-garland-corner.png" alt="" width="560" height="543" aria-hidden="true">
       <div class="stage-rank-badge" id="heroStageRank">⚡ SINAL STUDIO → PEDALEIRA</div>
       <div class="gear-bass-wrap">
-        <img src="/baixo-pedaleira-natal.jpg" alt="Contrabaixo 5 cordas com gorro natalino conectado à pedaleira com onda sonora TB-BASS IR" class="gear-bass" id="heroStageImg" width="1344" height="756" fetchpriority="high">
+        <img src="/baixo-pedaleira-hero.jpg" alt="Contrabaixo 5 cordas conectado à pedaleira com onda sonora TB-BASS IR" class="gear-bass" id="heroStageImg" width="1344" height="756" fetchpriority="high">
         <img id="heroXmasHat" class="tb-xmas-hat tb-xmas-hat--hero" src="/assets/natal-hat-real.png" alt="" width="512" height="440" style="display:none;" aria-hidden="true">
         <span class="tb-xmas-snow" aria-hidden="true"></span>
       </div>
@@ -4344,7 +5145,7 @@
   <div class="tb-footer-inner">
     <div class="tb-footer-grid">
       <div>
-        <a class="tb-site-brand" href="#conversionHero" aria-label="Voltar ao início TB-BASS IR"><em class="tb-brand-mark" aria-hidden="true" style="font-style:normal;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="10" x2="4" y2="14"/><line x1="9" y1="6" x2="9" y2="18"/><line x1="14" y1="3" x2="14" y2="21"/><line x1="19" y1="8" x2="19" y2="16"/></svg></em>TB-BASS <span>IR</span></a>
+        <a class="tb-site-brand" href="#conversionHero" aria-label="Voltar ao início TB-BASS IR"><em class="tb-brand-mark" aria-hidden="true" style="font-style:normal;"><img src="/assets/brand/tb-bass-emblem-256.jpg" alt="" width="34" height="34" decoding="async"></em>TB-BASS <span>IR</span></a>
         <p class="tb-footer-brand-desc">Impulse Responses (WAV 24-bit / 48 kHz mono) com entrega imediata no e-mail; arquivos AM4Data (M-VAVE AM4) e modelos neurais NAM (v0.7.0 / 48 kHz) liberados após 7 dias na Área de Membros Cakto.</p>
         <p class="tb-footer-promo-note">Oferta de Natal até <strong>25/12/2026</strong>: 2 IRs = 10% OFF · 3 IRs = 20% OFF · A partir de 4 IRs, ganhe 40% de desconto no total.</p>
       </div>
@@ -4487,9 +5288,9 @@ function trackTBBassWhatsappClick(contact){
 
 <!-- STORE SCRIPTS (ORDEM MANDATÓRIA) -->
 <script src="js/browser-ir-demo.js?v=all20-browser-demo-20260907"></script>
-<script src="js/cart-core.js?v=20261223-promo40"></script>
+<script src="js/cart-core.js?v=20261223-virada"></script>
 <script src="js/store.js?v=20261223-am4data-chip"></script>
-<script src="js/cart-ui.js?v=20261223-kitstatus"></script>
+<script src="js/cart-ui.js?v=20261223-virada"></script>
 
 <!-- HERO TOP 3 STAGE AUTO-SWITCHER -->
 <script>
@@ -4497,8 +5298,8 @@ const topBasses = [
   {
     name: "BAIXO + PEDALEIRA",
     rank: "⚡ SINAL STUDIO → PEDALEIRA",
-    img: "/baixo-pedaleira-natal.jpg",
-    alt: "Contrabaixo 5 cordas com gorro natalino conectado à pedaleira com onda sonora TB-BASS IR"
+    img: "/baixo-pedaleira-hero.jpg",
+    alt: "Contrabaixo 5 cordas conectado à pedaleira com onda sonora TB-BASS IR"
   },
   {
     name: "FENDER ULTRA II",

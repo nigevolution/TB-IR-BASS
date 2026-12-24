@@ -13,7 +13,7 @@ const cartCorePath = path.join(root, 'public', 'js', 'cart-core.js');
 const PROMO_EXACT_PHRASE = 'A partir de 4 IRs, ganhe 40% de desconto no total';
 const OFFICIAL_WHATSAPP = 'https://wa.me/message/3QND546Y75L3M1';
 const BEFORE_DEADLINE = Date.parse('2026-12-25T23:59:59.999-03:00');
-const AFTER_DEADLINE = Date.parse('2026-12-26T00:00:00.000-03:00');
+const AFTER_DEADLINE = Date.parse('2027-01-01T13:00:00.000-03:00');
 
 const publicHtml = fs.readFileSync(publicHtmlPath, 'utf8');
 const rootHtml = fs.readFileSync(rootHtmlPath, 'utf8');
@@ -452,7 +452,7 @@ test('cart-ui.js exibe texto exato no #tbKitMeterStatus vazio antes de 25/12/202
   assert.doesNotMatch(active.status, /dobrar|pre[cç]o de 3/i);
   assert.equal(active.progressMax, 4);
 
-  const expired = runCartUiAt('2026-12-26T00:00:00-03:00');
+  const expired = runCartUiAt('2027-01-01T13:00:00-03:00');
   assert.doesNotMatch(expired.status, /40%/);
   assert.match(expired.status, /20%/);
   assert.equal(expired.progressMax, 3);

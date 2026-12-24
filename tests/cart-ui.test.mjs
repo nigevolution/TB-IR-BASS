@@ -68,12 +68,15 @@ test('carrinho inclui aviso PIX/juros, miniaturas studio-v2, barra fixa, live re
   const hubPage = fs.readFileSync(path.join(root, 'public', 'ir-para-baixo', 'index.html'), 'utf8');
   assert.match(seoPage, /id="tbCartDialog"/);
   assert.match(seoPage, /id="tbCartProgress"/);
-  assert.match(seoPage, /40% OFF/);
+  assert.match(seoPage, /id="tbCartHint"[^>]*>[^<]*desconto progressivo automático no carrinho/i);
+  assert.doesNotMatch(seoPage, /Oferta de Natal|25\/12\/2026|40% OFF|20261214-natal/i);
   assert.match(seoPage, /data-cart-ir-id="fender-ultra-2"/);
-  assert.match(seoPage, /\/js\/cart-ui\.js/);
+  assert.match(seoPage, /\/js\/cart-core\.js\?v=20261223-virada/);
+  assert.match(seoPage, /\/js\/cart-ui\.js\?v=20261223-virada/);
   assert.match(hubPage, /id="tbCartDialog"/);
   assert.match(hubPage, /id="tbCartProgress"/);
   assert.match(hubPage, /data-cart-ir-id="fender-ultra-2"/);
+  assert.doesNotMatch(hubPage, /Oferta de Natal|25\/12\/2026|40% OFF|20261214-natal/i);
 });
 
 test('runtime: submitCheckout só dispara gtag após checkoutUrl válida e toggleItem não abre dialog ao adicionar', async () => {
@@ -238,8 +241,8 @@ test('runtime: submitCheckout só dispara gtag após checkoutUrl válida e toggl
   assert.equal(gtagCalls.length, 2, 'deve disparar begin_checkout + conversion apenas após resposta ok');
   assert.equal(ctx.window.location.href, 'https://pay.cakto.com.br/ok99');
 
-  // Após expiração (26/12/2026 00:00-03:00), UI cai para 20% máximo e oculta promessa de 40%
-  fakeNowMs = Date.parse('2026-12-26T00:00:00.000-03:00');
+  // Após expiração (01/01/2027 12h Manaus / 13h BRT), UI cai para 20% máximo e oculta promessa de 40%
+  fakeNowMs = Date.parse('2027-01-01T13:00:00.000-03:00');
   const ctxExpired = { ...ctx, Date: FakeDate, window: { ...ctx.window } };
   vm.runInNewContext(core, ctxExpired);
   ctxExpired.window.TBBassCartCore = ctxExpired.TBBassCartCore;
