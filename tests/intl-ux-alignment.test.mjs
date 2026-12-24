@@ -342,3 +342,90 @@ test('regras e preços USD em cart-core-usd.js permanecem intactos', () => {
   assert.equal(cartCoreUsd.resolveDiscountPercent(4), 30);
   assert.equal(cartCoreUsd.calculateUsdCartPricing(['fender-ultra-2', 'sadowsky-metroline', 'trb-jp2', 'sadowsky-m5']).finalTotal, 45.22);
 });
+
+function findMatchingTagEnd(html, openTagEnd, tagName) {
+  const tagRe = new RegExp(`<(\\/?)${tagName}\\b[^>]*>`, 'gi');
+  tagRe.lastIndex = openTagEnd;
+  let depth = 1;
+  let m;
+  while ((m = tagRe.exec(html)) !== null) {
+    if (m[0].endsWith('/>')) continue;
+    depth += m[1] === '/' ? -1 : 1;
+    if (depth === 0) return m.index + m[0].length;
+  }
+  return -1;
+}
+
+function extractStrip(html) {
+  const openRe = /<div\b[^>]*class="devices-strip"[^>]*>/i;
+  const m = openRe.exec(html);
+  if (!m) return '';
+  const end = findMatchingTagEnd(html, m.index + m[0].length, 'div');
+  return end >= 0 ? html.slice(m.index, end) : '';
+}
+
+function extractTopLevelDetailsIntl(containerHtml) {
+  const results = [];
+  const openRe = /<details\b([^>]*)>/gi;
+  let m;
+  while ((m = openRe.exec(containerHtml)) !== null) {
+    const end = findMatchingTagEnd(containerHtml, m.index + m[0].length, 'details');
+    if (end < 0) continue;
+    results.push({ attrs: m[1], html: containerHtml.slice(m.index, end) });
+    openRe.lastIndex = end;
+  }
+  return results;
+}
+
+const EXPECTED_ACCORDION_TITLES = {
+  en: {
+    formats: 'COMPATIBILITY BY FORMAT, HARDWARE MODEL, AND RELEASE TIMING',
+    matrix: 'Compatibility by hardware model (WAV IR · AM4Data · NAM)'
+  },
+  es: {
+    formats: 'COMPATIBILIDAD POR FORMATO, MODELO Y PLAZO DE LIBERACIÓN',
+    matrix: 'Compatibilidad por equipo (WAV IR · AM4Data · NAM)'
+  },
+  'pt-pt': {
+    formats: 'COMPATIBILIDADE POR FORMATO, MODELO E PRAZO DE LIBERTAÇÃO',
+    matrix: 'Compatibilidade por equipamento (WAV IR · AM4Data · NAM)'
+  }
+};
+
+for (const [localeKey, cfg] of Object.entries(LOCALES)) {
+  test(`${localeKey}: duas seções de compatibilidade são <details> irmãos, recolhidos por padrão, com seta e foco`, () => {
+    const html = fs.readFileSync(cfg.file, 'utf8');
+    const strip = extractStrip(html);
+    assert.ok(strip, `${localeKey} deve possuir .devices-strip`);
+
+    const accordions = extractTopLevelDetailsIntl(strip);
+    assert.equal(accordions.length, 2, `${localeKey} deve ter exatamente 2 <details> irmãos dentro de .devices-strip`);
+
+    const [formatsAcc, matrixAcc] = accordions;
+    for (const [label, acc] of [['formatos', formatsAcc], ['matriz', matrixAcc]]) {
+      assert.match(acc.attrs, /\btb-compat-accordion\b/, `${localeKey} ${label} deve ter classe tb-compat-accordion`);
+      assert.doesNotMatch(acc.attrs, /(?:^|\s)open(?:\s|=|$)/i, `${localeKey} ${label} deve iniciar recolhido`);
+      assert.equal((acc.html.match(/<details\b/gi) || []).length, 1, `${localeKey} ${label} não pode ser aninhado`);
+      const sum = acc.html.match(/^<details\b[^>]*>\s*<summary\b[^>]*>([\s\S]*?)<\/summary>/i)?.[1] || '';
+      assert.ok(sum, `${localeKey} ${label} deve ter <summary> como primeiro filho`);
+      assert.match(sum, /class="[^"]*\btb-compat-chevron\b[^"]*"[^>]*aria-hidden="true"/i);
+      assert.match(sum, /<svg\b/i);
+    }
+
+    const expected = EXPECTED_ACCORDION_TITLES[localeKey];
+    const fmtSumText = (formatsAcc.html.match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/i)?.[1] || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const matSumText = (matrixAcc.html.match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/i)?.[1] || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    assert.ok(fmtSumText.includes(expected.formats), `${localeKey} título de formatos preservado no <summary>`);
+    assert.ok(matSumText.includes(expected.matrix), `${localeKey} título da matriz preservado no <summary>`);
+
+    assert.equal((formatsAcc.html.match(/<article\b[^>]*class="tb-compat-card\b/gi) || []).length, 3);
+    assert.match(matrixAcc.html, /class="tb-matrix-legend"/);
+    assert.match(matrixAcc.html, /class="tb-compat-matrix"/);
+    assert.match(matrixAcc.html, /class="tb-matrix-footnote"/);
+    assert.equal((matrixAcc.html.match(/<tbody[\s\S]*?<\/tbody>/i)?.[0].match(/<tr\b/gi) || []).length, 22);
+
+    const styleBlock = html.match(/<style>([\s\S]*?)<\/style>/i)?.[1] || '';
+    assert.match(styleBlock, /\.tb-compat-summary:focus-visible/);
+    assert.match(styleBlock, /\.tb-compat-accordion\[open\]\s*>\s*\.tb-compat-summary\s+\.tb-compat-chevron/);
+  });
+}

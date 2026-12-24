@@ -669,7 +669,7 @@
     .devices-strip {
       max-width: 1200px;
       margin: 18px auto 44px;
-      padding: 26px 22px;
+      padding: 16px 18px;
       border: 1px solid rgba(56, 189, 248, 0.22);
       border-radius: 22px;
       background: linear-gradient(180deg, rgba(17, 19, 27, 0.88), rgba(11, 13, 19, 0.94));
@@ -685,6 +685,106 @@
       text-transform: uppercase;
       color: #8ee0ff;
       margin-bottom: 16px;
+    }
+    .tb-compat-accordion {
+      text-align: left;
+      border-radius: 16px;
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      background: rgba(255, 255, 255, 0.025);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .tb-compat-accordion + .tb-compat-accordion {
+      margin-top: 12px;
+    }
+    .tb-compat-accordion[open] {
+      border-color: rgba(56, 189, 248, 0.44);
+      background: rgba(56, 189, 248, 0.04);
+    }
+    .tb-compat-summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 48px;
+      padding: 14px 16px;
+      border-radius: 15px;
+      user-select: none;
+      transition: background 0.18s ease;
+    }
+    .tb-compat-summary::-webkit-details-marker { display: none; }
+    .tb-compat-summary::marker { content: ""; }
+    .tb-compat-summary:hover {
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .tb-compat-summary:focus-visible {
+      outline: 2px solid #7dd3fc;
+      outline-offset: 2px;
+    }
+    .tb-compat-formats-accordion .tb-compat-summary-title {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #8ee0ff;
+      line-height: 1.45;
+      text-align: left;
+    }
+    .tb-compat-matrix-heading {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      text-align: left;
+    }
+    .tb-compat-matrix-heading .tb-compat-matrix-kicker {
+      margin-bottom: 0;
+    }
+    .tb-compat-matrix-title {
+      font-family: var(--font-display);
+      font-size: clamp(1rem, 2.1vw, 1.24rem);
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -0.02em;
+      line-height: 1.28;
+    }
+    .tb-compat-chevron {
+      flex: 0 0 32px;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #8ee0ff;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      transition: transform 0.22s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+    .tb-compat-accordion[open] > .tb-compat-summary .tb-compat-chevron {
+      transform: rotate(180deg);
+      color: #fff;
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.56);
+    }
+    .tb-compat-accordion-body {
+      padding: 12px 14px 14px;
+    }
+    .tb-compat-matrix-accordion .tb-compat-matrix-block {
+      margin-top: 0;
+      padding: 12px 14px 14px;
+      border: 0;
+      border-radius: 0 0 15px 15px;
+      background: transparent;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tb-compat-accordion,
+      .tb-compat-summary,
+      .tb-compat-chevron {
+        transition: none;
+      }
     }
     .tb-compat-grid {
       display: grid;
@@ -965,7 +1065,10 @@
       .tb-compat-matrix tbody th::before { content: none; }
     }
     @media (max-width: 720px) {
-      .devices-strip { margin: 16px 14px 30px; padding: 20px 14px; }
+      .devices-strip { margin: 16px 14px 28px; padding: 14px 12px; }
+      .tb-compat-summary { padding: 12px 12px; gap: 10px; }
+      .tb-compat-accordion-body { padding: 10px 10px 12px; }
+      .tb-compat-matrix-accordion .tb-compat-matrix-block { padding: 10px 10px 12px; }
       .conversion-trust { padding: 0 14px; }
     }
 
@@ -3736,8 +3839,13 @@
 </div>
 
 <div class="devices-strip" aria-labelledby="tbCompatTitle">
-  <span id="tbCompatTitle">COMPATIBILIDAD POR FORMATO, MODELO Y PLAZO DE LIBERACIÓN</span>
-  <div class="tb-compat-grid">
+  <details class="tb-compat-accordion tb-compat-formats-accordion">
+    <summary class="tb-compat-summary">
+      <span id="tbCompatTitle" class="tb-compat-summary-title">COMPATIBILIDAD POR FORMATO, MODELO Y PLAZO DE LIBERACIÓN</span>
+      <span class="tb-compat-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+    </summary>
+    <div class="tb-compat-accordion-body">
+      <div class="tb-compat-grid">
     <article class="tb-compat-card is-wav">
       <div class="tb-compat-head">
         <h3>WAV IR (.wav 24-bit / 48 kHz)</h3>
@@ -3787,11 +3895,19 @@
       </div>
       <p class="tb-compat-note">En hardware, el soporte de <code>SlimmableContainer v0.7.0</code> depende de firmware y variante (no probado físicamente en cada equipo). Consulta la matriz inferior.</p>
     </article>
-  </div>
-  <div class="tb-compat-matrix-block">
+      </div>
+    </div>
+  </details>
+  <details class="tb-compat-accordion tb-compat-matrix-accordion">
+    <summary class="tb-compat-summary">
+      <h3 class="tb-compat-matrix-heading">
+        <span class="tb-compat-matrix-kicker">Matriz objetiva por marca y modelo</span>
+        <span class="tb-compat-matrix-title">Compatibilidad por equipo (WAV IR · AM4Data · NAM)</span>
+      </h3>
+      <span class="tb-compat-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+    </summary>
+    <div class="tb-compat-matrix-block">
     <div class="tb-compat-matrix-head">
-      <span class="tb-compat-matrix-kicker">Matriz objetiva por marca y modelo</span>
-      <h3>Compatibilidad por equipo (WAV IR · AM4Data · NAM)</h3>
       <div class="tb-matrix-legend"><span class="tb-matrix-pill is-yes">Soporte confirmado</span><span class="tb-matrix-pill is-fw">Depende de firmware / variante</span><span class="tb-matrix-pill is-conv">Requiere conversión en editor</span><span class="tb-matrix-pill is-no">No soportado / no listado</span></div>
     </div>
     <div class="tb-compat-matrix-wrap">
@@ -3964,7 +4080,8 @@
       </table>
     </div>
     <p class="tb-matrix-footnote">Archivos realmente entregados en este paquete: WAV IR (.wav mono, 24-bit, 48 kHz — PCM/Extensible), AM4Data (.am4Data, cabecera AM4\0, 7.868 bytes — formato propietario M-VAVE) y NAM (.nam v0.7.0, 48 kHz, SlimmableContainer / WaveNet; Linear en Synth Bass). Matriz basada en documentación oficial y notas de firmware consultadas el 23/12/2026; no se realizaron pruebas físicas en cada equipo o firmware. Confirma tu versión de firmware antes de importar.</p>
-  </div>
+    </div>
+  </details>
 </div>
 
 <section id="feedbacks-reais" class="tb-feedbacks" aria-labelledby="tbFeedbacksTitle">

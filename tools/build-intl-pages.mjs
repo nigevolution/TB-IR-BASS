@@ -1073,8 +1073,13 @@ function renderPage(localeKey) {
 </div>
 
 <div class="devices-strip" aria-labelledby="tbCompatTitle">
-  <span id="tbCompatTitle">${t.devicesTitle}</span>
-  <div class="tb-compat-grid">
+  <details class="tb-compat-accordion tb-compat-formats-accordion">
+    <summary class="tb-compat-summary">
+      <span id="tbCompatTitle" class="tb-compat-summary-title">${t.devicesTitle}</span>
+      <span class="tb-compat-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+    </summary>
+    <div class="tb-compat-accordion-body">
+      <div class="tb-compat-grid">
     ${t.compatCards.map((c) => `<article class="tb-compat-card ${c.cls}">
       <div class="tb-compat-head">
         <h3>${c.title}</h3>
@@ -1086,7 +1091,9 @@ function renderPage(localeKey) {
       </div>
       <p class="tb-compat-note">${c.note}</p>
     </article>`).join("\n    ")}
-  </div>
+      </div>
+    </div>
+  </details>
   ${renderCompatMatrixHtml(localeKey)}
 </div>
 

@@ -490,3 +490,65 @@ test('public/index.html atualiza cache-bust de store.js para recarregar "Escute 
   assert.ok(scriptMatch, 'public/index.html deve carregar js/store.js com query string ?v=');
   assert.notEqual(scriptMatch[1], '20261218-video-btn', 'cache-bust ?v= de store.js deve ser atualizado');
 });
+
+// 8. Accordions recolhíveis nas duas seções de compatibilidade (BR)
+function extractTopLevelDetails(containerHtml) {
+  const results = [];
+  const openRe = /<details\b([^>]*)>/gi;
+  let m;
+  while ((m = openRe.exec(containerHtml)) !== null) {
+    const end = findMatchingEnd(containerHtml, m.index + m[0].length, 'details');
+    if (end < 0) continue;
+    results.push({ attrs: m[1], html: containerHtml.slice(m.index, end), start: m.index, end });
+    openRe.lastIndex = end;
+  }
+  return results;
+}
+
+test('BR: duas seções de compatibilidade são <details> irmãos, recolhidos por padrão, com seta e acessibilidade', () => {
+  const devicesStrip = extractBalancedByClass(publicHtml, 'devices-strip');
+  assert.ok(devicesStrip, '.devices-strip deve existir em public/index.html');
+
+  const accordions = extractTopLevelDetails(devicesStrip);
+  assert.equal(accordions.length, 2, '.devices-strip deve conter exatamente 2 <details> independentes (não aninhados)');
+
+  const [formatsAcc, matrixAcc] = accordions;
+  for (const [label, acc] of [['formatos', formatsAcc], ['matriz', matrixAcc]]) {
+    assert.match(acc.attrs, /\btb-compat-accordion\b/, `${label} deve usar classe tb-compat-accordion`);
+    assert.doesNotMatch(acc.attrs, /(?:^|\s)open(?:\s|=|$)/i, `${label} deve iniciar recolhido (sem atributo open)`);
+    assert.equal((acc.html.match(/<details\b/gi) || []).length, 1, `${label} não deve aninhar outro <details>`);
+
+    const summaryMatch = acc.html.match(/^<details\b[^>]*>\s*<summary\b([^>]*)>([\s\S]*?)<\/summary>/i);
+    assert.ok(summaryMatch, `${label} deve ter <summary> como primeiro filho clicável e acessível por teclado`);
+    assert.match(summaryMatch[2], /class="[^"]*\btb-compat-chevron\b[^"]*"[^>]*aria-hidden="true"/i, `${label} deve exibir seta indicativa aria-hidden="true"`);
+    assert.match(summaryMatch[2], /<svg\b/i, `${label} deve renderizar ícone SVG na seta indicativa`);
+  }
+
+  const formatsSummary = formatsAcc.html.match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/i)?.[1] || '';
+  assert.ok(
+    stripTags(formatsSummary).includes('COMPATIBILIDADE SEPARADA POR FORMATO E PRAZO DE LIBERAÇÃO'),
+    'título do accordion de formatos deve ser preservado integralmente no <summary>'
+  );
+  assert.match(formatsAcc.html, /id="tbCompatTitle"/, 'accordion de formatos deve preservar #tbCompatTitle');
+  assert.equal((formatsAcc.html.match(/<article\b[^>]*class="tb-compat-card\b/gi) || []).length, 3, 'accordion de formatos deve conter os 3 cards (WAV, AM4, NAM)');
+
+  const matrixSummary = matrixAcc.html.match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/i)?.[1] || '';
+  assert.ok(
+    stripTags(matrixSummary).includes('Compatibilidade por equipamento (WAV IR · AM4Data · NAM)'),
+    'título do accordion da matriz deve ser preservado integralmente no <summary>'
+  );
+  assert.match(matrixAcc.html, /class="tb-matrix-legend"/, 'legenda da matriz deve permanecer dentro do bloco recolhível');
+  assert.match(matrixAcc.html, /class="tb-compat-matrix"/, 'tabela da matriz deve permanecer dentro do bloco recolhível');
+  assert.match(matrixAcc.html, /class="tb-matrix-footnote"/, 'nota de rodapé da matriz deve permanecer dentro do bloco recolhível');
+  assert.equal(
+    (matrixAcc.html.match(/<tbody[\s\S]*?<\/tbody>/i)?.[0].match(/<tr\b/gi) || []).length,
+    22,
+    'matriz recolhível BR deve preservar todas as 22 linhas'
+  );
+
+  // CSS rules for focus-visible, marker hiding, and open chevron rotation
+  const styleBlock = publicHtml.match(/<style>([\s\S]*?)<\/style>/i)?.[1] || '';
+  assert.match(styleBlock, /\.tb-compat-summary:focus-visible/, 'deve estilizar foco de teclado :focus-visible no <summary>');
+  assert.match(styleBlock, /\.tb-compat-accordion\[open\]\s*>\s*\.tb-compat-summary\s+\.tb-compat-chevron/, 'deve girar a seta quando o accordion estiver aberto');
+  assert.match(styleBlock, /\.tb-compat-summary::-webkit-details-marker/, 'deve ocultar marcador nativo duplicado no WebKit');
+});

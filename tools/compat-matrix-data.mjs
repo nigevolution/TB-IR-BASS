@@ -277,10 +277,16 @@ export function renderCompatMatrixHtml(locale = "pt-br") {
     .map((it) => `<span class="tb-matrix-pill ${it.cls}">${esc(it.text)}</span>`)
     .join("");
 
-  return `<div class="tb-compat-matrix-block">
+  return `<details class="tb-compat-accordion tb-compat-matrix-accordion">
+    <summary class="tb-compat-summary">
+      <h3 class="tb-compat-matrix-heading">
+        <span class="tb-compat-matrix-kicker">${esc(L.kicker)}</span>
+        <span class="tb-compat-matrix-title">${esc(L.title)}</span>
+      </h3>
+      <span class="tb-compat-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+    </summary>
+    <div class="tb-compat-matrix-block">
     <div class="tb-compat-matrix-head">
-      <span class="tb-compat-matrix-kicker">${esc(L.kicker)}</span>
-      <h3>${esc(L.title)}</h3>
       <div class="tb-matrix-legend">${legendHtml}</div>
     </div>
     <div class="tb-compat-matrix-wrap">
@@ -300,5 +306,6 @@ ${rowsHtml}
       </table>
     </div>
     <p class="tb-matrix-footnote">${esc(L.footnote)}</p>
-  </div>`;
+    </div>
+  </details>`;
 }
