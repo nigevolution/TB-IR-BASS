@@ -918,7 +918,7 @@ function renderPage(localeKey) {
   ]);
 
   return `<!DOCTYPE html>
-<html lang="${t.htmlLang}">
+<html lang="${t.htmlLang}" class="tb-theme-studio">
 <head>
   <meta charset="UTF-8">
   <title>${t.title}</title>
@@ -978,7 +978,7 @@ function renderPage(localeKey) {
 
 <header class="tb-site-nav" aria-label="${t.navAria}">
   <div class="tb-nav-inner">
-    <a class="tb-site-brand" href="#conversionHero" aria-label="TB-BASS IR"><em class="tb-brand-mark" aria-hidden="true" style="font-style:normal;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="10" x2="4" y2="14"/><line x1="9" y1="6" x2="9" y2="18"/><line x1="14" y1="3" x2="14" y2="21"/><line x1="19" y1="8" x2="19" y2="16"/></svg></em>TB-BASS <span>IR</span></a>
+    <a class="tb-site-brand" href="#conversionHero" aria-label="TB-BASS IR"><em class="tb-brand-mark" aria-hidden="true" style="font-style:normal;"><img src="/assets/brand/tb-bass-emblem-256.jpg" alt="" width="34" height="34" decoding="async"></em>TB-BASS <span>IR</span></a>
     <nav class="tb-site-links" aria-label="${t.navAria}">
       <a href="#conversionHero">${t.navHome}</a>
       <a href="#feedbacks-reais">${t.navReviews}</a>
@@ -1378,7 +1378,7 @@ function renderPage(localeKey) {
   <div class="tb-footer-inner">
     <div class="tb-footer-grid">
       <div>
-        <a class="tb-site-brand" href="#conversionHero" aria-label="TB-BASS IR"><em class="tb-brand-mark" aria-hidden="true" style="font-style:normal;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="10" x2="4" y2="14"/><line x1="9" y1="6" x2="9" y2="18"/><line x1="14" y1="3" x2="14" y2="21"/><line x1="19" y1="8" x2="19" y2="16"/></svg></em>TB-BASS <span>IR</span></a>
+        <a class="tb-site-brand" href="#conversionHero" aria-label="TB-BASS IR"><em class="tb-brand-mark" aria-hidden="true" style="font-style:normal;"><img src="/assets/brand/tb-bass-emblem-256.jpg" alt="" width="34" height="34" decoding="async"></em>TB-BASS <span>IR</span></a>
         <p class="tb-footer-brand-desc">${t.footerDesc}</p>
         <p class="tb-footer-promo-note">${t.footerPromoNote}</p>
       </div>
