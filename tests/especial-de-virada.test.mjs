@@ -318,3 +318,106 @@ test('cart-ui: ?tb_preview_now funciona apenas em 127.0.0.1/localhost e é ignor
   });
   assert.equal(localAllowed.phase, 'virada', '127.0.0.1 deve permitir simular Especial de Virada');
 });
+
+test('21 páginas SEO e generate-seo-pages.mjs usam fallback neutro e cache-bust ?v=20261223-virada', () => {
+  const core = loadCartCore();
+  const homeHtml = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8');
+  const coreVer = homeHtml.match(/js\/cart-core\.js\?v=([^"']+)/)?.[1];
+  const uiVer = homeHtml.match(/js\/cart-ui\.js\?v=([^"']+)/)?.[1];
+  assert.equal(coreVer, '20261223-virada');
+  assert.equal(uiVer, '20261223-virada');
+
+  const seoTargets = [
+    path.join(root, 'tools', 'generate-seo-pages.mjs'),
+    path.join(root, 'public', 'ir-para-baixo', 'index.html'),
+    ...core.IR_CATALOG_ITEMS.map((item) => path.join(root, 'public', 'ir', item.irId, 'index.html'))
+  ];
+  assert.equal(seoTargets.length, 22);
+
+  for (const filePath of seoTargets) {
+    const label = path.relative(root, filePath);
+    const content = fs.readFileSync(filePath, 'utf8');
+    assert.match(content, /id="tbCartHint" class="tb-cart-hint">Adicione 2 ou mais IRs para desconto progressivo automático no carrinho\.<\/div>/, `${label} deve ter fallback neutro`);
+    assert.match(content, new RegExp(`/js/cart-core\\.js\\?v=${coreVer}`), `${label} deve usar cart-core.js?v=${coreVer}`);
+    assert.match(content, new RegExp(`/js/cart-ui\\.js\\?v=${uiVer}`), `${label} deve usar cart-ui.js?v=${uiVer}`);
+    assert.doesNotMatch(content, /Oferta de Natal|25\/12\/2026|40% OFF|Especial de Virada|01\/01\/2027|20261214-natal|🎄/i, `${label} não deve conter copy sazonal expirável nem cache-bust antigo`);
+  }
+});
+
+test('cart-ui em DOM reduzido de página SEO aplica corretamente natal, virada e normal sem quebrar', () => {
+  const coreSrc = fs.readFileSync(cartCorePath, 'utf8');
+  const uiSrc = fs.readFileSync(cartUiPath, 'utf8');
+
+  function runSeoDomAt(nowIso) {
+    const els = new Map();
+    const makeEl = (tag = 'div', id = '') => {
+      const el = {
+        tagName: tag.toUpperCase(), id, className: '', textContent: '', value: 0, max: 4,
+        hidden: false, disabled: false, open: false, returnValue: '', dataset: {}, children: [],
+        classList: { toggle: () => false, add: () => {}, remove: () => {}, contains: () => false },
+        addEventListener: () => {}, dispatchEvent: () => {}, setAttribute: () => {}, getAttribute: () => null,
+        appendChild: (c) => (el.children.push(c), c), replaceChildren: (...cs) => { el.children = cs; },
+        showModal: () => { el.open = true; }, close: () => { el.open = false; },
+        insertAdjacentElement: () => {}, querySelector: () => null
+      };
+      if (id) els.set(id, el);
+      return el;
+    };
+    for (const id of [
+      'tbCartHeaderBtn', 'tbCartDialog', 'tbCartCount', 'tbCartItems', 'tbCartHint',
+      'tbCartProgress', 'tbCartSubtotal', 'tbCartDiscountLabel', 'tbCartDiscount', 'tbCartTotal',
+      'tbCartError', 'tbCartCheckoutBtn', 'tbCartClearBtn', 'tbCartCloseBtn',
+      'tbCartStickyBar', 'tbCartStickySummary', 'tbCartStickyTotal', 'tbCartStickyViewBtn',
+      'tbCartStickyCheckoutBtn', 'tbCartLiveRegion'
+    ]) makeEl('div', id);
+
+    const htmlEl = makeEl('html');
+    const fakeNow = Date.parse(nowIso);
+    const FakeDate = class extends Date { static now() { return fakeNow; } static parse(s) { return Date.parse(s); } };
+    const ctx = {
+      Date: FakeDate, URL, URLSearchParams, AbortController, setTimeout, clearTimeout,
+      HTMLDialogElement: function () {},
+      localStorage: { getItem: () => null, setItem: () => {} },
+      sessionStorage: { getItem: () => null },
+      document: {
+        readyState: 'complete', documentElement: htmlEl,
+        getElementById: (id) => els.get(id) || null,
+        querySelector: () => null, querySelectorAll: () => [],
+        createElement: (t) => makeEl(t), addEventListener: () => {}
+      }
+    };
+    ctx.HTMLDialogElement.prototype = { closedBy: 'any' };
+    ctx.window = {
+      location: { hostname: 'tbbassir.com.br', search: '', href: 'https://tbbassir.com.br/ir/fender-ultra-2/', pathname: '/ir/fender-ultra-2/' },
+      localStorage: ctx.localStorage, sessionStorage: ctx.sessionStorage, addEventListener: () => {}
+    };
+    ctx.globalThis = ctx;
+    vm.runInNewContext(coreSrc, ctx);
+    ctx.window.TBBassCartCore = ctx.TBBassCartCore;
+    vm.runInNewContext(uiSrc, ctx);
+    return {
+      phase: htmlEl.dataset.promoPhase,
+      hint: els.get('tbCartHint').textContent,
+      empty: els.get('tbCartItems').children[0]?.textContent || '',
+      progressMax: els.get('tbCartProgress').max
+    };
+  }
+
+  const natal = runSeoDomAt('2026-12-24T12:00:00-03:00');
+  assert.equal(natal.phase, 'natal');
+  assert.equal(natal.progressMax, 4);
+  assert.match(natal.hint, /Oferta de Natal/i);
+  assert.match(natal.hint, /40% OFF/);
+
+  const virada = runSeoDomAt('2026-12-26T12:00:00-03:00');
+  assert.equal(virada.phase, 'virada');
+  assert.equal(virada.progressMax, 4);
+  assert.match(virada.hint, /Especial de Virada TB Bass IR/i);
+  assert.match(virada.hint, /40% OFF/);
+  assert.doesNotMatch(`${virada.hint} ${virada.empty}`, /natal|25\/12|🎄/i);
+
+  const normal = runSeoDomAt('2027-01-01T12:00:00-04:00');
+  assert.equal(normal.phase, 'normal');
+  assert.equal(normal.progressMax, 3);
+  assert.doesNotMatch(`${normal.hint} ${normal.empty}`, /40%|natal|virada|25\/12|01\/01|🎄/i);
+});

@@ -68,12 +68,15 @@ test('carrinho inclui aviso PIX/juros, miniaturas studio-v2, barra fixa, live re
   const hubPage = fs.readFileSync(path.join(root, 'public', 'ir-para-baixo', 'index.html'), 'utf8');
   assert.match(seoPage, /id="tbCartDialog"/);
   assert.match(seoPage, /id="tbCartProgress"/);
-  assert.match(seoPage, /40% OFF/);
+  assert.match(seoPage, /id="tbCartHint"[^>]*>[^<]*desconto progressivo automático no carrinho/i);
+  assert.doesNotMatch(seoPage, /Oferta de Natal|25\/12\/2026|40% OFF|20261214-natal/i);
   assert.match(seoPage, /data-cart-ir-id="fender-ultra-2"/);
-  assert.match(seoPage, /\/js\/cart-ui\.js/);
+  assert.match(seoPage, /\/js\/cart-core\.js\?v=20261223-virada/);
+  assert.match(seoPage, /\/js\/cart-ui\.js\?v=20261223-virada/);
   assert.match(hubPage, /id="tbCartDialog"/);
   assert.match(hubPage, /id="tbCartProgress"/);
   assert.match(hubPage, /data-cart-ir-id="fender-ultra-2"/);
+  assert.doesNotMatch(hubPage, /Oferta de Natal|25\/12\/2026|40% OFF|20261214-natal/i);
 });
 
 test('runtime: submitCheckout só dispara gtag após checkoutUrl válida e toggleItem não abre dialog ao adicionar', async () => {
