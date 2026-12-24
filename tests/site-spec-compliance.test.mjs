@@ -112,7 +112,8 @@ test('P0-5: Aviso Legal usa singular para vídeo e destaca WAV 24-bit, AM4Data e
   assert.match(aviso, /AM4Data/i);
   assert.match(aviso, /NAM/i);
 
-  assert.match(store, /tb-spec-chip">AM4Data \(Tank-B\)/);
+  assert.match(store, /tb-spec-chip">AM4Data<\/span>/);
+  assert.doesNotMatch(store, /AM4Data\s*\(Tank-B\)/i);
   assert.match(store, /tb-spec-chip">NAM<\/span>/);
 
   const faq = home.match(/<section id="faq"[\s\S]*?<\/section>/)?.[0] || '';

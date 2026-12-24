@@ -1987,7 +1987,7 @@ if(grid){
         <p class="tb-card-desc">${p.desc}</p>
         ${p.irId ? `<div class="tb-card-specs">
           <span class="tb-spec-chip">WAV 24-bit</span>
-          <span class="tb-spec-chip">AM4Data (Tank-B)</span>
+          <span class="tb-spec-chip">AM4Data</span>
           <span class="tb-spec-chip">NAM</span>
           <span class="tb-spec-chip">IR WAV imediato</span>
         </div>` : ""}

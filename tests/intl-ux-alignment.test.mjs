@@ -440,3 +440,22 @@ for (const [localeKey, cfg] of Object.entries(LOCALES)) {
     assert.match(styleBlock, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\.tb-compat-chevron/i);
   });
 }
+
+const EXPECTED_INTL_SPECS = {
+  en: ['WAV 24-bit', 'AM4Data', 'NAM', 'Immediate IR'],
+  es: ['WAV 24-bit', 'AM4Data', 'NAM', 'IR Inmediato'],
+  'pt-pt': ['WAV 24-bit', 'AM4Data', 'NAM', 'IR Imediato']
+};
+
+for (const [localeKey, expectedChips] of Object.entries(EXPECTED_INTL_SPECS)) {
+  test(`${localeKey}: 20 cards exibem selo exato "AM4Data" (sem "(Tank-B)") preservando WAV 24-bit, NAM e prazo`, () => {
+    const res = runStoreIntlForLocale(localeKey);
+    assert.equal(res.cards.length, 20);
+    for (const card of res.cards) {
+      const specsBlock = card.innerHTML.match(/<div class="tb-card-specs">([\s\S]*?)<\/div>/)?.[1] || '';
+      const chips = [...specsBlock.matchAll(/<span\b[^>]*>([^<]+)<\/span>/g)].map((m) => m[1]);
+      assert.deepEqual(chips, expectedChips, `${localeKey} card ${card.dataset.itemId} deve preservar selos exatos`);
+      assert.doesNotMatch(card.innerHTML, /AM4Data\s*\(Tank-B\)/i);
+    }
+  });
+}

@@ -560,3 +560,23 @@ test('BR: duas seções de compatibilidade são <details> irmãos, recolhidos po
   assert.match(styleBlock, /\.tb-compat-matrix-heading\s*\{[\s\S]*?min-width:\s*0/i, 'título do accordion da matriz deve permitir quebra segura (min-width: 0)');
   assert.match(styleBlock, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\.tb-compat-chevron/i, 'deve respeitar prefers-reduced-motion: reduce');
 });
+
+// 9. Selo AM4Data nos 20 cards BR (sem "(Tank-B)")
+test('store.js exibe selo exato "AM4Data" (sem "(Tank-B)") preservando WAV 24-bit, NAM e IR WAV imediato', () => {
+  const storeSrc = fs.readFileSync(path.join(root, 'public', 'js', 'store.js'), 'utf8');
+  const catalogMatch = storeSrc.match(/const produtos = \[([\s\S]*?)\n\];\n\nconst grid/);
+  assert.ok(catalogMatch, 'catálogo produtos deve existir em store.js');
+  assert.equal((catalogMatch[1].match(/irId\s*:\s*["'][^"']+["']/g) || []).length, 20, 'catálogo BR deve ter 20 IRs');
+
+  const specsMatch = storeSrc.match(/<div class="tb-card-specs">([\s\S]*?)<\/div>/);
+  assert.ok(specsMatch, 'store.js deve renderizar .tb-card-specs nos cards IR');
+  const chips = [...specsMatch[1].matchAll(/<span class="tb-spec-chip">([^<]+)<\/span>/g)].map((m) => m[1]);
+  assert.deepEqual(chips, ['WAV 24-bit', 'AM4Data', 'NAM', 'IR WAV imediato']);
+  assert.doesNotMatch(storeSrc, /AM4Data\s*\(Tank-B\)/i);
+});
+
+test('public/index.html atualiza cache-bust de store.js para recarregar selo AM4Data', () => {
+  const scriptMatch = publicHtml.match(/<script\s+src="js\/store\.js\?v=([^"]+)"/i);
+  assert.ok(scriptMatch, 'public/index.html deve carregar js/store.js com ?v=');
+  assert.notEqual(scriptMatch[1], '20261223-escute-btn', 'cache-bust ?v= de store.js deve ser atualizado');
+});
