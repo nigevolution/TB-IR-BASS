@@ -78,33 +78,12 @@ test('create-cart-checkout devolve oferta direta para 1 IR preservando tracking 
   assert.equal(activeBody.discountPercent, 40);
   assert.equal(activeBody.total, 165.6);
 
-  const resVirada = await createCartCheckoutHandler(new Request('https://tbbassir.com.br/.netlify/functions/create-cart-checkout', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ irIds: ['trb-jp2', 'sadowsky-m5', 'lakland-ss44-75', 'sadowsky-nyc'] })
-  }), {
-    now: Date.parse('2026-12-26T00:00:00-03:00'),
-    getSql: () => ({}),
-    ensureSchema: async () => {},
-    findCached: async (_sql, _k, cents) => {
-      seenPriceCents.push(cents);
-      return null;
-    },
-    getAccessToken: async () => 'tok-123',
-    createOffer: async (_tok, meta) => ({ productId: meta.parentProductId, offerId: 'off40virada', checkoutUrl: 'https://pay.cakto.com.br/off40virada' }),
-    syncWebhook: async () => {},
-    saveCached: async (_sql, rec) => rec
-  });
-  const viradaBody = await resVirada.json();
-  assert.equal(viradaBody.discountPercent, 40);
-  assert.equal(viradaBody.total, 165.6);
-
   const resExpired = await createCartCheckoutHandler(new Request('https://tbbassir.com.br/.netlify/functions/create-cart-checkout', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ irIds: ['trb-jp2', 'sadowsky-m5', 'lakland-ss44-75', 'sadowsky-nyc'] })
   }), {
-    now: Date.parse('2027-01-01T13:00:00-03:00'),
+    now: Date.parse('2026-12-26T00:00:00-03:00'),
     getSql: () => ({}),
     ensureSchema: async () => {},
     findCached: async (_sql, _k, cents) => {
@@ -119,7 +98,7 @@ test('create-cart-checkout devolve oferta direta para 1 IR preservando tracking 
   const expiredBody = await resExpired.json();
   assert.equal(expiredBody.discountPercent, 20);
   assert.equal(expiredBody.total, 220.8);
-  assert.deepEqual(seenPriceCents, [16560, 16560, 22080]);
+  assert.deepEqual(seenPriceCents, [16560, 22080]);
 });
 
 test('create-cart-checkout reutiliza cache existente sem criar produto duplicado na Cakto', async () => {

@@ -45,7 +45,7 @@ test('cart-catalog mantém paridade 1:1 com front-end, preços corretos e mapeia
   assert.equal(quoteQuadActive.priceCents, 16560);
 
   const quoteQuadExpired = catalog.resolveServerCartQuote(['trb-jp2', 'sadowsky-m5', 'lakland-ss44-75', 'sadowsky-nyc'], {
-    now: Date.parse('2027-01-01T13:00:00-03:00')
+    now: Date.parse('2026-12-26T00:00:00-03:00')
   });
   assert.equal(quoteQuadExpired.mode, 'dynamic');
   assert.equal(quoteQuadExpired.discountPercent, 20);

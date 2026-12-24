@@ -38,12 +38,8 @@
 
   const NATAL_40_END_ISO = '2026-12-25T23:59:59.999-03:00';
   const NATAL_40_END_MS = Date.parse(NATAL_40_END_ISO);
-  const VIRADA_40_END_ISO = '2027-01-01T13:00:00.000-03:00';
-  const VIRADA_40_END_MANAUS_ISO = '2027-01-01T12:00:00.000-04:00';
-  const VIRADA_40_END_MS = Date.parse(VIRADA_40_END_ISO);
   const BLACK_FRIDAY_40_END_ISO = NATAL_40_END_ISO;
   const BLACK_FRIDAY_40_END_MS = NATAL_40_END_MS;
-  const VIRADA_DEADLINE_LABEL = '01/01/2027 às 12h de Manaus (13h de Brasília)';
 
   function resolveNowMs(now) {
     if (now === undefined || now === null) return Date.now();
@@ -54,34 +50,12 @@
   }
 
   /**
-   * Resolves the active Brazilian promotional phase: 'natal' | 'virada' | 'normal'.
-   * Invalid timestamps safely fail closed to 'normal'.
+   * Returns true while the 40% Black Friday tier is active (through Dec 13, 2026 BRT).
    */
-  function getPromoPhase(now) {
+  function isBlackFriday40Active(now) {
     const ts = resolveNowMs(now);
-    if (!Number.isFinite(ts)) return 'normal';
-    if (ts <= NATAL_40_END_MS) return 'natal';
-    if (ts < VIRADA_40_END_MS) return 'virada';
-    return 'normal';
+    return Number.isFinite(ts) && ts <= BLACK_FRIDAY_40_END_MS;
   }
-
-  function isNatal40Active(now) {
-    return getPromoPhase(now) === 'natal';
-  }
-
-  function isVirada40Active(now) {
-    return getPromoPhase(now) === 'virada';
-  }
-
-  /**
-   * Returns true while the 40% progressive tier is active (Natal through 25/12/2026 BRT,
-   * followed by Especial de Virada until 01/01/2027 12h Manaus / 13h BRT).
-   */
-  function isPromo40Active(now) {
-    return getPromoPhase(now) !== 'normal';
-  }
-
-  const isBlackFriday40Active = isPromo40Active;
 
   function roundCurrency(value) {
     return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
@@ -108,9 +82,7 @@
     return 0;
   }
 
-  function buildUpsellMeta(count, promoPhase) {
-    const promo40Active = promoPhase !== 'normal';
-    const isVirada = promoPhase === 'virada';
+  function buildUpsellMeta(count, promo40Active) {
     const maxDiscountPercent = promo40Active ? 40 : 20;
     const maxCount = promo40Active ? 4 : 3;
     const itemsMissingForMax = Math.max(0, maxCount - count);
@@ -121,11 +93,9 @@
         nextTierCount: 2,
         nextTierPercent: 10,
         itemsMissingForMax,
-        upsellHint: isVirada
-          ? `Adicione 2 IRs para 10% OFF, 3 para 20% ou 4+ IRs para 40% OFF no Especial de Virada TB Bass IR (até ${VIRADA_DEADLINE_LABEL}).`
-          : (promo40Active
-            ? 'Adicione 2 IRs para 10% OFF, 3 para 20% ou 4+ IRs para 40% OFF na Oferta de Natal (até 25/12/2026).'
-            : 'Adicione 2 IRs para liberar 10% OFF ou 3+ IRs para 20% OFF.')
+        upsellHint: promo40Active
+          ? 'Adicione 2 IRs para 10% OFF, 3 para 20% ou 4+ IRs para 40% OFF na Oferta de Natal (até 25/12/2026).'
+          : 'Adicione 2 IRs para liberar 10% OFF ou 3+ IRs para 20% OFF.'
       };
     }
     if (count === 1) {
@@ -134,11 +104,9 @@
         nextTierCount: 2,
         nextTierPercent: 10,
         itemsMissingForMax,
-        upsellHint: isVirada
-          ? `Adicione +1 IR para 10% OFF, ou monte 4+ IRs para liberar 40% OFF no Especial de Virada TB Bass IR até ${VIRADA_DEADLINE_LABEL}.`
-          : (promo40Active
-            ? 'Adicione +1 IR para 10% OFF, ou monte 4+ IRs para liberar 40% OFF na Oferta de Natal até 25/12/2026.'
-            : 'Adicione +1 IR para ganhar 10% OFF automático (ou +2 IRs para 20% OFF).')
+        upsellHint: promo40Active
+          ? 'Adicione +1 IR para 10% OFF, ou monte 4+ IRs para liberar 40% OFF na Oferta de Natal até 25/12/2026.'
+          : 'Adicione +1 IR para ganhar 10% OFF automático (ou +2 IRs para 20% OFF).'
       };
     }
     if (count === 2) {
@@ -147,11 +115,9 @@
         nextTierCount: 3,
         nextTierPercent: 20,
         itemsMissingForMax,
-        upsellHint: isVirada
-          ? `10% OFF ativo! Com +1 IR sobe para 20% OFF — com +2 IRs vai para 40% OFF no Especial de Virada TB Bass IR (até ${VIRADA_DEADLINE_LABEL}).`
-          : (promo40Active
-            ? '10% OFF ativo! Com +1 IR sobe para 20% OFF — com +2 IRs dobra para 40% OFF.'
-            : 'Adicione +1 IR e suba seu desconto de 10% para 20% OFF!')
+        upsellHint: promo40Active
+          ? '10% OFF ativo! Com +1 IR sobe para 20% OFF — com +2 IRs dobra para 40% OFF.'
+          : 'Adicione +1 IR e suba seu desconto de 10% para 20% OFF!'
       };
     }
     if (count === 3) {
@@ -160,11 +126,9 @@
         nextTierCount: promo40Active ? 4 : null,
         nextTierPercent: promo40Active ? 40 : null,
         itemsMissingForMax,
-        upsellHint: isVirada
-          ? `20% OFF ativo! A partir de 4 IRs, ganhe 40% de desconto no total no Especial de Virada TB Bass IR (até ${VIRADA_DEADLINE_LABEL})!`
-          : (promo40Active
-            ? '20% OFF ativo! A partir de 4 IRs, ganhe 40% de desconto no total (até 25/12/2026)!'
-            : 'Desconto máximo progressivo de 20% OFF aplicado!')
+        upsellHint: promo40Active
+          ? '20% OFF ativo! A partir de 4 IRs, ganhe 40% de desconto no total (até 25/12/2026)!'
+          : 'Desconto máximo progressivo de 20% OFF aplicado!'
       };
     }
     return {
@@ -172,26 +136,23 @@
       nextTierCount: null,
       nextTierPercent: null,
       itemsMissingForMax: 0,
-      upsellHint: isVirada
-        ? 'Desconto máximo do Especial de Virada TB Bass IR: 40% OFF ativado (válido até 01/01/2027 às 12h de Manaus / 13h de Brasília)!'
-        : (promo40Active
-          ? '🎄 Desconto máximo Oferta de Natal de 40% OFF ativado (válido até 25/12/2026)!'
-          : 'Desconto máximo progressivo de 20% OFF aplicado!')
+      upsellHint: promo40Active
+        ? '🎄 Desconto máximo Oferta de Natal de 40% OFF ativado (válido até 25/12/2026)!'
+        : 'Desconto máximo progressivo de 20% OFF aplicado!'
     };
   }
 
   /**
-   * Computes progressive cart pricing, checkout mode, and temporal 40% phase (natal/virada/normal).
+   * Computes progressive cart pricing, checkout mode, and Black Friday temporal 40% window.
    */
   function calculateCartPricing(rawIds, options = {}) {
-    const promoPhase = getPromoPhase(options?.now);
-    const promo40Active = promoPhase !== 'normal';
+    const promo40Active = isBlackFriday40Active(options?.now);
     const itemIds = sanitizeCartIds(rawIds);
     const items = itemIds.map((id) => IR_BY_ID.get(id));
     const cartKey = itemIds.join('+');
     const count = items.length;
     const originalTotal = roundCurrency(items.reduce((sum, item) => sum + item.preco, 0));
-    const meta = buildUpsellMeta(count, promoPhase);
+    const meta = buildUpsellMeta(count, promo40Active);
 
     if (count === 0) {
       return {
@@ -206,7 +167,6 @@
         matchedCombo: null,
         mode: 'empty',
         directCheckoutUrl: null,
-        promoPhase,
         promo40Active,
         ...meta
       };
@@ -225,7 +185,6 @@
         matchedCombo: null,
         mode: 'single',
         directCheckoutUrl: items[0].link,
-        promoPhase,
         promo40Active,
         ...meta
       };
@@ -247,7 +206,6 @@
       matchedCombo: null,
       mode: 'dynamic',
       directCheckoutUrl: null,
-      promoPhase,
       promo40Active,
       ...meta
     };
@@ -290,13 +248,7 @@
     STORAGE_KEY,
     NATAL_40_END_ISO,
     NATAL_40_END_MS,
-    VIRADA_40_END_ISO,
-    VIRADA_40_END_MANAUS_ISO,
-    VIRADA_40_END_MS,
-    getPromoPhase,
-    isNatal40Active,
-    isVirada40Active,
-    isPromo40Active,
+    isNatal40Active: isBlackFriday40Active,
     BLACK_FRIDAY_40_END_ISO,
     BLACK_FRIDAY_40_END_MS,
     isBlackFriday40Active,

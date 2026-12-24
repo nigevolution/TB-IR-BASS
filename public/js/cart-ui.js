@@ -18,28 +18,6 @@
     'sck'
   ];
 
-  const VIRADA_DEADLINE_LABEL = '01/01/2027 às 12h de Manaus (13h de Brasília)';
-
-  function resolvePreviewNow() {
-    if (typeof window === 'undefined' || !window.location) return undefined;
-    const host = String(window.location.hostname || '').toLowerCase();
-    if (host !== 'localhost' && host !== '127.0.0.1') return undefined;
-    const raw = new URLSearchParams(window.location.search || '').get('tb_preview_now');
-    if (!raw) return undefined;
-    const parsed = Date.parse(raw);
-    return Number.isFinite(parsed) ? parsed : undefined;
-  }
-
-  function safeQuery(selector) {
-    return typeof document.querySelector === 'function' ? document.querySelector(selector) : null;
-  }
-
-  function safeQueryAll(selector) {
-    return typeof document.querySelectorAll === 'function'
-      ? Array.from(document.querySelectorAll(selector) || [])
-      : [];
-  }
-
   function isTrackPilotCampaignPage() {
     if (typeof window === 'undefined') return false;
     const params = new URLSearchParams(window.location.search);
@@ -234,16 +212,11 @@
 
   function formatStickySummary(pricing) {
     const noun = pricing.count === 1 ? 'IR' : 'IRs';
-    const isVirada = pricing.promoPhase === 'virada';
     if (pricing.discountPercent >= 40) {
-      return isVirada
-        ? `${pricing.count} ${noun} no kit • 40% OFF Especial de Virada`
-        : `${pricing.count} ${noun} no kit • 🔥 40% OFF MÁXIMO`;
+      return `${pricing.count} ${noun} no kit • 🔥 40% OFF MÁXIMO`;
     }
     if (pricing.count === 3 && pricing.promo40Active) {
-      return isVirada
-        ? '3 IRs no kit • 20% OFF (+1 p/ 40% no Especial de Virada!)'
-        : '3 IRs no kit • 20% OFF (+1 dobra p/ 40%!)';
+      return '3 IRs no kit • 20% OFF (+1 dobra p/ 40%!)';
     }
     if (pricing.discountPercent > 0) {
       return pricing.count === 2 && pricing.promo40Active
@@ -262,70 +235,21 @@
     progressEl.value = Math.min(count, maxVal);
   }
 
-  function applyPhaseCopy(refs, copy) {
-    if (refs.bfBadge) refs.bfBadge.textContent = copy.bfBadge;
-    if (refs.bfText) refs.bfText.textContent = copy.bfText;
-    if (refs.bfCta) refs.bfCta.textContent = copy.bfCta;
-    (refs.navKitLinks || []).forEach((link) => { link.textContent = copy.navKitLabel; });
-    if (refs.kitPromoTag) refs.kitPromoTag.textContent = copy.kitPromoTag;
-    if (refs.kitHeadline) refs.kitHeadline.textContent = copy.kitHeadline;
-    if (refs.kitSubcopy) refs.kitSubcopy.textContent = copy.kitSubcopy;
-    if (copy.tier4Count !== undefined && refs.tier4Count) refs.tier4Count.textContent = copy.tier4Count;
-    if (copy.tier4State !== undefined && refs.tier4State) refs.tier4State.textContent = copy.tier4State;
-    if (copy.tier4Desc !== undefined && refs.tier4Desc) refs.tier4Desc.textContent = copy.tier4Desc;
-    if (refs.kitPayNote) refs.kitPayNote.textContent = copy.kitPayNote;
-    if (refs.footerPromo) refs.footerPromo.textContent = copy.footerPromo;
-    if (refs.footerKitLink) refs.footerKitLink.textContent = copy.footerKitLink;
-  }
-
   function syncTemporalPromoUi(pricing, refs) {
-    const phase = pricing.promoPhase || (pricing.promo40Active ? 'natal' : 'normal');
-    if (document.documentElement && document.documentElement.dataset) {
-      document.documentElement.dataset.promoPhase = phase;
+    if (pricing.promo40Active) return;
+    if (refs.bfBadge) refs.bfBadge.textContent = '⚡ DESCONTO PROGRESSIVO';
+    if (refs.bfText) refs.bfText.textContent = 'Monte seu kit livre: 2 IRs com 10% OFF ou 3+ IRs com 20% OFF';
+    if (refs.kitPromoTag) refs.kitPromoTag.textContent = 'DESCONTO PROGRESSIVO • ESCOLHA LIVRE';
+    if (refs.kitHeadline) refs.kitHeadline.textContent = 'Monte seu kit sem combo fechado — até 20% OFF';
+    if (refs.kitSubcopy) {
+      refs.kitSubcopy.textContent = 'Misture quaisquer modelos do catálogo: 2 IRs ganham 10% OFF e 3 ou mais IRs liberam 20% OFF automático.';
     }
-    if (phase === 'natal') return;
-
-    if (phase === 'virada') {
-      applyPhaseCopy(refs, {
-        bfBadge: 'ESPECIAL DE VIRADA TB BASS IR • POR TEMPO LIMITADO',
-        bfText: `Até ${VIRADA_DEADLINE_LABEL}: 2 IRs = 10% · 3 IRs = 20% · A partir de 4 IRs, ganhe 40% de desconto no total`,
-        bfCta: 'MONTAR MEU KIT',
-        navKitLabel: 'Desconto 40%',
-        kitPromoTag: 'ESPECIAL DE VIRADA TB BASS IR • ATÉ 01/01/2027 (12H MANAUS / 13H BRASÍLIA)',
-        kitHeadline: 'Especial de Virada TB Bass IR: 4 ou mais IRs com 40% OFF',
-        kitSubcopy: `Sem combo fechado: escolha 2 IRs (10% OFF), 3 IRs (20% OFF) ou 4+ IRs. A partir de 4 IRs, ganhe 40% de desconto no total até ${VIRADA_DEADLINE_LABEL}.`,
-        tier4Count: '4+ IRs',
-        tier4State: 'Virada até 01/01',
-        tier4Desc: 'A partir de 4 IRs, ganhe 40% de desconto no total (válido até 01/01/2027 às 12h de Manaus / 13h de Brasília).',
-        kitPayNote: `Valor à vista no PIX ou parcele em até 12x no Cartão de Crédito (com acréscimo de juros da operadora no checkout). Envio imediato do IR (.WAV 24-bit); AM4Data e NAM liberados em 7 dias na Cakto. Regra de 40% OFF válida no Especial de Virada TB Bass IR até ${VIRADA_DEADLINE_LABEL}.`,
-        footerPromo: `Especial de Virada TB Bass IR até ${VIRADA_DEADLINE_LABEL}: 2 IRs = 10% OFF · 3 IRs = 20% OFF · A partir de 4 IRs, ganhe 40% de desconto no total.`,
-        footerKitLink: 'Monte Seu Kit (4+ IRs = 40% OFF)'
-      });
-      return;
-    }
-
-    applyPhaseCopy(refs, {
-      bfBadge: 'DESCONTO PROGRESSIVO',
-      bfText: 'Monte seu kit livre: 2 IRs com 10% OFF ou 3+ IRs com 20% OFF',
-      bfCta: 'MONTAR MEU KIT',
-      navKitLabel: 'Desconto até 20%',
-      kitPromoTag: 'DESCONTO PROGRESSIVO • ESCOLHA LIVRE',
-      kitHeadline: 'Monte seu kit sem combo fechado — até 20% OFF',
-      kitSubcopy: 'Misture quaisquer modelos do catálogo: 2 IRs ganham 10% OFF e 3 ou mais IRs liberam 20% OFF automático.',
-      tier4Count: '',
-      tier4State: '',
-      tier4Desc: '',
-      kitPayNote: 'Valor à vista no PIX ou parcele em até 12x no Cartão de Crédito (com acréscimo de juros da operadora no checkout). Envio imediato do IR (.WAV 24-bit); AM4Data e NAM liberados em 7 dias na Cakto.',
-      footerPromo: 'Desconto progressivo permanente: 2 IRs = 10% OFF · 3 ou mais IRs = 20% OFF no total.',
-      footerKitLink: 'Monte Seu Kit (3+ IRs = 20% OFF)'
-    });
   }
 
   function renderKitShowcase(pricing, refs) {
     syncTemporalPromoUi(pricing, refs);
     syncProgressBar(refs.kitProgress, pricing.count, pricing.promo40Active);
 
-    const isVirada = pricing.promoPhase === 'virada';
     const activeTier = pricing.count >= 4 && pricing.promo40Active
       ? 4
       : (pricing.count >= 3 ? 3 : (pricing.count === 2 ? 2 : 0));
@@ -341,15 +265,11 @@
 
     if (refs.kitMeterStatus) {
       if (pricing.count === 0) {
-        refs.kitMeterStatus.textContent = isVirada
-          ? `Seu kit: 0 de 4 IRs • Especial de Virada TB Bass IR: escolha 2 IRs (10%), 3 IRs (20%) ou 4+ IRs (40% de desconto no total) até ${VIRADA_DEADLINE_LABEL}.`
-          : (pricing.promo40Active
-            ? 'Seu kit: 0 de 4 IRs • Escolha 2 IRs e ganhe 10%, 3 IRs e ganhe 20%, ou 4 ou mais e ganhe 40% de desconto no total.'
-            : 'Seu kit: 0 de 3 IRs • Adicione 2 IRs para 10% ou 3+ para 20% OFF');
+        refs.kitMeterStatus.textContent = pricing.promo40Active
+          ? 'Seu kit: 0 de 4 IRs • Escolha 2 IRs e ganhe 10%, 3 IRs e ganhe 20%, ou 4 ou mais e ganhe 40% de desconto no total.'
+          : 'Seu kit: 0 de 3 IRs • Adicione 2 IRs para 10% ou 3+ para 20% OFF';
       } else if (pricing.discountPercent >= 40) {
-        refs.kitMeterStatus.textContent = isVirada
-          ? `40% OFF Especial de Virada ativado com ${pricing.count} IRs no kit`
-          : `🔥 40% OFF máximo ativado com ${pricing.count} IRs no kit`;
+        refs.kitMeterStatus.textContent = `🔥 40% OFF máximo ativado com ${pricing.count} IRs no kit`;
       } else {
         const noun = pricing.count === 1 ? 'IR' : 'IRs';
         refs.kitMeterStatus.textContent = `${pricing.count} ${noun} no kit • ${pricing.upsellHint}`;
@@ -366,11 +286,9 @@
       if (pricing.count > 0) {
         refs.kitQuickFillBtn.textContent = `Ver meu kit no carrinho (${pricing.count})`;
       } else {
-        refs.kitQuickFillBtn.textContent = isVirada
-          ? 'Testar 4 mais vendidos (ver 40% OFF)'
-          : (pricing.promo40Active
-            ? '⚡ Testar 4 mais vendidos (ver 40% OFF)'
-            : '⚡ Preencher 3 mais vendidos no carrinho');
+        refs.kitQuickFillBtn.textContent = pricing.promo40Active
+          ? '⚡ Testar 4 mais vendidos (ver 40% OFF)'
+          : '⚡ Preencher 3 mais vendidos no carrinho';
       }
     }
   }
@@ -396,8 +314,8 @@
     }
   }
 
-  function renderDialogContent(calcPricing, state, refs) {
-    const pricing = calcPricing(state.ids);
+  function renderDialogContent(cartCore, state, refs) {
+    const pricing = cartCore.calculateCartPricing(state.ids);
     refs.countBadge.textContent = String(pricing.count);
     refs.headerBtn.setAttribute('aria-label', `Abrir carrinho (${pricing.count} itens)`);
     refs.list.replaceChildren();
@@ -405,11 +323,9 @@
     if (pricing.count === 0) {
       const empty = document.createElement('p');
       empty.className = 'tb-cart-empty';
-      empty.textContent = pricing.promoPhase === 'virada'
-        ? `Seu carrinho está vazio. Adicione 2 IRs para 10% OFF, 3 para 20% ou 4+ para 40% OFF no Especial de Virada TB Bass IR (até ${VIRADA_DEADLINE_LABEL}).`
-        : (pricing.promo40Active
-          ? 'Seu carrinho está vazio. Adicione 2 IRs para 10% OFF, 3 para 20% ou 4+ para 40% OFF na Oferta de Natal (até 25/12/2026).'
-          : 'Seu carrinho está vazio. Adicione 2 ou mais IRs para liberar desconto progressivo.');
+      empty.textContent = pricing.promo40Active
+        ? 'Seu carrinho está vazio. Adicione 2 IRs para 10% OFF, 3 para 20% ou 4+ para 40% OFF na Oferta de Natal (até 25/12/2026).'
+        : 'Seu carrinho está vazio. Adicione 2 ou mais IRs para liberar desconto progressivo.';
       refs.list.appendChild(empty);
     } else {
       for (const item of pricing.items) {
@@ -474,8 +390,8 @@
     }
   }
 
-  async function submitCheckout(calcPricing, state, refs) {
-    const pricing = calcPricing(state.ids);
+  async function submitCheckout(cartCore, state, refs) {
+    const pricing = cartCore.calculateCartPricing(state.ids);
     if (pricing.count === 0 || state.isSubmitting) return;
 
     refs.error.textContent = '';
@@ -539,8 +455,6 @@
       return;
     }
 
-    const tierCards = safeQueryAll('#tbKitTierGrid [data-tier]');
-    const tier4Card = tierCards.find((el) => Number(el.dataset?.tier || 0) === 4) || null;
     const refs = {
       headerBtn,
       dialog,
@@ -564,29 +478,15 @@
       liveRegion: document.getElementById('tbCartLiveRegion'),
       bfBadge: document.getElementById('tbBfBadge'),
       bfText: document.getElementById('tbBfText'),
-      bfCta: document.getElementById('tbBfCta'),
-      navKitLinks: safeQueryAll('.tb-site-links a[href="#kit-vitrine"], #tbMobileDrawer a[href="#kit-vitrine"]'),
       kitPromoTag: document.getElementById('kitPromoTag'),
       kitHeadline: document.getElementById('kitHeadline'),
       kitSubcopy: document.getElementById('kitSubcopy'),
-      kitPayNote: safeQuery('#kit-vitrine .kit-payment-note'),
       kitProgress: document.getElementById('tbKitProgress'),
       kitMeterStatus: document.getElementById('tbKitMeterStatus'),
       kitMeterSaving: document.getElementById('tbKitMeterSaving'),
       kitQuickFillBtn: document.getElementById('tbKitQuickFillBtn'),
-      footerPromo: safeQuery('footer .tb-footer-promo-note'),
-      footerKitLink: safeQuery('footer a[href="#kit-vitrine"]'),
-      tierCards,
-      tier4Count: tier4Card && typeof tier4Card.querySelector === 'function' ? tier4Card.querySelector('.kit-tier-count') : null,
-      tier4State: tier4Card && typeof tier4Card.querySelector === 'function' ? tier4Card.querySelector('.kit-tier-state') : null,
-      tier4Desc: tier4Card && typeof tier4Card.querySelector === 'function' ? tier4Card.querySelector('p') : null
+      tierCards: Array.from(document.querySelectorAll('#tbKitTierGrid [data-tier]') || [])
     };
-
-    const previewNow = resolvePreviewNow();
-    const calcPricing = (ids) => cartCore.calculateCartPricing(
-      ids,
-      previewNow === undefined ? undefined : { now: previewNow }
-    );
 
     const state = {
       ids: cartCore.readCartFromStorage(window.localStorage),
@@ -599,7 +499,7 @@
         }
         state.ids = cartCore.writeCartToStorage(window.localStorage, cartCore.addItemToCart(state.ids, irId));
         sync();
-        const pricing = calcPricing(state.ids);
+        const pricing = cartCore.calculateCartPricing(state.ids);
         const addedItem = cartCore.IR_CATALOG_ITEMS.find((item) => item.irId === irId);
         announceCartChange(refs, pricing, addedItem);
       },
@@ -611,13 +511,13 @@
 
     function sync() {
       attachCardButtons(cartCore, state);
-      renderDialogContent(calcPricing, state, refs);
+      renderDialogContent(cartCore, state, refs);
     }
 
     setupSafariLightDismiss(dialog);
     dialog.addEventListener('close', () => {
       dialog.returnValue = '';
-      updateStickyBar(calcPricing(state.ids), state, refs);
+      updateStickyBar(cartCore.calculateCartPricing(state.ids), state, refs);
     });
     headerBtn.addEventListener('click', () => openCartDialog(refs));
     refs.closeBtn.addEventListener('click', () => dialog.close());
@@ -625,21 +525,21 @@
       state.ids = cartCore.writeCartToStorage(window.localStorage, []);
       sync();
     });
-    refs.checkoutBtn.addEventListener('click', () => submitCheckout(calcPricing, state, refs));
+    refs.checkoutBtn.addEventListener('click', () => submitCheckout(cartCore, state, refs));
     if (refs.stickyViewBtn) {
       refs.stickyViewBtn.addEventListener('click', () => openCartDialog(refs));
     }
     if (refs.stickyCheckoutBtn) {
-      refs.stickyCheckoutBtn.addEventListener('click', () => submitCheckout(calcPricing, state, refs));
+      refs.stickyCheckoutBtn.addEventListener('click', () => submitCheckout(cartCore, state, refs));
     }
     if (refs.kitQuickFillBtn) {
       refs.kitQuickFillBtn.addEventListener('click', () => {
         if (state.ids.length === 0) {
-          const pricingNow = calcPricing([]);
+          const pricingNow = cartCore.calculateCartPricing([]);
           const seed = pricingNow.promo40Active ? QUICK_FILL_ACTIVE_IDS : QUICK_FILL_FALLBACK_IDS;
           state.ids = cartCore.writeCartToStorage(window.localStorage, seed);
           sync();
-          const updated = calcPricing(state.ids);
+          const updated = cartCore.calculateCartPricing(state.ids);
           if (refs.liveRegion) {
             refs.liveRegion.textContent = `${updated.count} IRs adicionados ao carrinho. ${updated.upsellHint}`;
           }
