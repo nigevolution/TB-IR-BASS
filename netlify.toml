@@ -8,6 +8,10 @@
   function = "geo-redirect"
   path = "/*"
 
+[[edge_functions]]
+  function = "geo-context"
+  path = "/api/geo"
+
 [[redirects]]
   from = "/L/*"
   to = "/.netlify/functions/vault?token=:splat"

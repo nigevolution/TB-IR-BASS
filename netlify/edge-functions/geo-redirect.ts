@@ -23,6 +23,7 @@ const BYPASS_PREFIXES = [
   "/termos-de-uso/",
   "/avaliar/",
   "/vault/",
+  "/api/",
   "/.netlify/",
   "/assets/",
   "/audio/",

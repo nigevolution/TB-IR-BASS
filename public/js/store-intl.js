@@ -240,6 +240,22 @@
     };
   }
 
+  const fx = window.TBBassCurrencyEstimateUSD || null;
+  let activeCurrency = null;
+
+  function estCompact(usdAmount) {
+    return fx && activeCurrency ? fx.formatEstimate(usdAmount, activeCurrency, LOCALE) : "";
+  }
+
+  function estLabel(usdAmount) {
+    return fx && activeCurrency ? fx.formatEstimateLabel(usdAmount, activeCurrency, LOCALE) : "";
+  }
+
+  function estSuffix(usdAmount) {
+    const text = estCompact(usdAmount);
+    return text ? ` (${text})` : "";
+  }
+
   function photoSrcFor(irId) {
     return irId === "sadowsky-nyc"
       ? `/assets/instruments/studio-v2/${irId}.jpg?v=20261130-full`
@@ -282,6 +298,7 @@
         <div class="tb-card-footer">
           <div class="tb-price-stack">
             <span class="tb-price-current">${core.formatUSD(p.preco)}</span>
+            <span class="tb-price-est"${activeCurrency ? "" : " hidden"}>${escapeAttr(estLabel(p.preco))}</span>
           </div>
           <div class="tb-card-actions">
             <button type="button" class="tb-card-video-btn" data-video-ir="${escapeAttr(p.irId)}" aria-label="${escapeAttr(I18N.watchVideoAria(p.nome))}">
@@ -366,7 +383,7 @@
     const meterSaving = document.getElementById("tbKitMeterSaving");
     const meterProgress = document.getElementById("tbKitProgress");
     if (meterStatus) meterStatus.textContent = I18N.meterStatus(quote.count, quote.discountPercent, missing);
-    if (meterSaving) meterSaving.textContent = I18N.meterSaving(quote.discountAmount);
+    if (meterSaving) meterSaving.textContent = `${I18N.meterSaving(quote.discountAmount)}${quote.discountAmount > 0 ? estSuffix(quote.discountAmount) : ""}`;
     if (meterProgress) meterProgress.value = Math.min(4, quote.count);
 
     document.querySelectorAll("#tbKitTierGrid .kit-tier-card").forEach((card) => {
@@ -384,7 +401,7 @@
           <li class="tb-cart-item">
             <div>
               <strong>${escapeAttr(item.nome)}</strong>
-              <span>${core.formatUSD(item.preco)}</span>
+              <span>${core.formatUSD(item.preco)}${escapeAttr(estSuffix(item.preco))}</span>
             </div>
             <button type="button" class="tb-cart-remove-btn" data-cart-remove="${escapeAttr(item.irId)}" aria-label="${escapeAttr(I18N.removeAria(item.nome))}">×</button>
           </li>
@@ -405,10 +422,10 @@
     const clearBtn = document.getElementById("tbCartClearBtn");
     const errEl = document.getElementById("tbCartError");
 
-    if (subEl) subEl.textContent = core.formatUSD(quote.subtotal);
+    if (subEl) subEl.textContent = `${core.formatUSD(quote.subtotal)}${estSuffix(quote.subtotal)}`;
     if (discLabelEl) discLabelEl.textContent = I18N.cartDiscountLabel(quote.discountPercent);
-    if (discEl) discEl.textContent = `-${core.formatUSD(quote.discountAmount)}`;
-    if (totalEl) totalEl.textContent = core.formatUSD(quote.finalTotal);
+    if (discEl) discEl.textContent = `-${core.formatUSD(quote.discountAmount)}${quote.discountAmount > 0 ? estSuffix(quote.discountAmount) : ""}`;
+    if (totalEl) totalEl.textContent = `${core.formatUSD(quote.finalTotal)}${estSuffix(quote.finalTotal)}`;
     if (checkoutBtn) {
       checkoutBtn.disabled = quote.count === 0;
       checkoutBtn.textContent = I18N.checkoutBtn;
@@ -422,7 +439,32 @@
     document.documentElement.classList.toggle("tb-has-cart-bar", quote.count > 0);
     if (sticky) sticky.hidden = quote.count === 0;
     if (stickySum) stickySum.textContent = I18N.stickySummary(quote.count, quote.discountPercent);
-    if (stickyTotal) stickyTotal.textContent = core.formatUSD(quote.finalTotal);
+    if (stickyTotal) stickyTotal.textContent = `${core.formatUSD(quote.finalTotal)}${estSuffix(quote.finalTotal)}`;
+  }
+
+  function syncCurrencyEstimatesUI() {
+    document.querySelectorAll("#produtos .card[data-price]").forEach((card) => {
+      const estEl = card.querySelector(".tb-price-est");
+      if (!estEl) return;
+      const usdPrice = Number(card.dataset.price);
+      const label = estLabel(usdPrice);
+      estEl.textContent = label;
+      estEl.hidden = !label;
+    });
+
+    const priceNote = document.querySelector(".tb-intl-price-note");
+    if (priceNote && fx && activeCurrency) {
+      const noteHtml = fx.getBannerNote(activeCurrency, LOCALE);
+      if (noteHtml) priceNote.innerHTML = noteHtml;
+    }
+
+    const modalPrice = document.getElementById("tbVideoModalPrice");
+    if (modalPrice && activeVideoIrId) {
+      const current = PRODUCTS_USD.find((item) => item.irId === activeVideoIrId);
+      if (current) modalPrice.textContent = `${core.formatUSD(current.preco)}${estSuffix(current.preco)}`;
+    }
+
+    syncCartUI();
   }
 
   function collectTracking() {
@@ -583,7 +625,7 @@
     dlg.querySelector("#tbVideoModalTone").className = `tb-tone-tag tb-tone-${toneKey}`;
     dlg.querySelector("#tbVideoModalTitle").textContent = product.nome;
     dlg.querySelector("#tbVideoModalDesc").textContent = I18N.descriptions[product.irId] || "";
-    dlg.querySelector("#tbVideoModalPrice").textContent = core.formatUSD(product.preco);
+    dlg.querySelector("#tbVideoModalPrice").textContent = `${core.formatUSD(product.preco)}${estSuffix(product.preco)}`;
     dlg.querySelector("#tbVideoModalCounter").textContent = `${idx + 1} / ${PRODUCTS_USD.length}`;
     dlg.querySelector("#tbCardVideoSelect").value = product.irId;
     const buyLink = dlg.querySelector("#tbVideoModalBuyBtn");
@@ -692,4 +734,13 @@
   applyCatalogFilters();
   bindEvents();
   syncCartUI();
+
+  if (fx && typeof fx.fetchCountryCode === "function") {
+    fx.fetchCountryCode().then((countryCode) => {
+      const info = fx.getCurrencyForCountry(countryCode);
+      if (!info) return;
+      activeCurrency = info;
+      syncCurrencyEstimatesUI();
+    }).catch(() => {});
+  }
 })();
