@@ -3749,6 +3749,7 @@
     html.tb-theme-studio .tb-site-brand span {
       background: linear-gradient(135deg, #f5b156 0%, #ff8a24 65%, #c48e5d 100%);
       -webkit-background-clip: text;
+      background-clip: text;
       -webkit-text-fill-color: transparent;
     }
     html.tb-theme-studio .tb-site-links a { color: #c7c1b8; }
@@ -3812,6 +3813,7 @@
       line-height: 1.05;
       background: linear-gradient(135deg, #f8f5f0 32%, #dfb082 78%, #f5b156 100%);
       -webkit-background-clip: text;
+      background-clip: text;
       -webkit-text-fill-color: transparent;
     }
     html.tb-theme-studio .conversion-copy {
@@ -4101,16 +4103,43 @@
       background: rgba(196, 142, 93, 0.16);
       border: 1px solid rgba(223, 176, 130, 0.44);
       color: #f5c989;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 224, 178, 0.16);
     }
     html.tb-theme-studio .kit-tier-card {
       background: linear-gradient(165deg, #1b1e24, #121418);
       border-color: rgba(196, 142, 93, 0.24);
+    }
+    html.tb-theme-studio .kit-tier-card[hidden] {
+      display: none !important;
+    }
+    html.tb-theme-studio[data-promo-phase="normal"] #tbKitTierGrid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     html.tb-theme-studio .kit-tier-card.is-hero {
       border-color: rgba(245, 177, 86, 0.56);
       background:
         radial-gradient(circle at 50% 0%, rgba(255, 138, 36, 0.14), transparent 60%),
         linear-gradient(165deg, #241d18, #14161a);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.52), 0 0 26px rgba(255, 138, 36, 0.14), inset 0 1px 0 rgba(255, 224, 178, 0.18);
+    }
+    html.tb-theme-studio .kit-tier-card.is-hero .kit-tier-count {
+      background: var(--accent-gradient);
+      color: #120b05;
+      border: 1px solid rgba(255, 224, 178, 0.45);
+      box-shadow: 0 2px 10px rgba(255, 123, 28, 0.24);
+    }
+    html.tb-theme-studio progress.tb-kit-progress {
+      background: #1a1d22;
+      border: 1px solid rgba(196, 142, 93, 0.22);
+    }
+    html.tb-theme-studio progress.tb-kit-progress::-webkit-progress-bar {
+      background: #1a1d22;
+    }
+    html.tb-theme-studio progress.tb-kit-progress::-webkit-progress-value {
+      background: linear-gradient(90deg, #8f643f 0%, #c48e5d 36%, #ff8a24 76%, #f5b156 100%);
+    }
+    html.tb-theme-studio progress.tb-kit-progress::-moz-progress-bar {
+      background: linear-gradient(90deg, #8f643f 0%, #c48e5d 36%, #ff8a24 76%, #f5b156 100%);
     }
     html.tb-theme-studio .kit-tier-pct { color: #f5b156; }
     html.tb-theme-studio .kit-meter-panel {
@@ -4266,6 +4295,11 @@
       background: rgba(196, 142, 93, 0.08);
       border-color: rgba(245, 177, 86, 0.44);
     }
+    html.tb-theme-studio #faq summary:focus-visible {
+      outline: 2px solid #f5b156;
+      outline-offset: 2px;
+      border-radius: 8px;
+    }
     html.tb-theme-studio .tb-support-section {
       margin-bottom: 34px;
       border-color: rgba(52, 211, 153, 0.30);
@@ -4279,10 +4313,44 @@
         linear-gradient(180deg, #121418 0%, #090a0c 100%);
       color: var(--text-muted);
     }
+    html.tb-theme-studio dialog.tb-video-dialog {
+      background: linear-gradient(170deg, #1b1e24 0%, #111317 100%);
+      border: 1px solid rgba(196, 142, 93, 0.38);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(235, 200, 160, 0.14);
+      color: var(--text);
+    }
+    html.tb-theme-studio dialog.tb-video-dialog::before {
+      background: linear-gradient(90deg, rgba(143, 100, 63, 0.65), #f5b156, #ff8a24, #f5b156, rgba(143, 100, 63, 0.65));
+    }
+    html.tb-theme-studio .tb-video-dialog-buy {
+      background: var(--accent-gradient);
+      color: #120b05;
+      border: 1px solid rgba(255, 224, 178, 0.44);
+      font-weight: 800;
+      box-shadow: 0 10px 24px rgba(255, 123, 28, 0.28), inset 0 1px 0 rgba(255, 244, 224, 0.48);
+    }
+    html.tb-theme-studio .tb-video-dialog-buy:hover {
+      background: linear-gradient(135deg, #f8c06c 0%, #ff8b2e 56%, #e86c18 100%);
+      box-shadow: 0 14px 30px rgba(255, 123, 28, 0.38);
+    }
+    html.tb-theme-studio dialog.tb-wa-test-dialog {
+      background: linear-gradient(170deg, #1b1e24 0%, #111317 100%);
+      border: 1px solid rgba(196, 142, 93, 0.34);
+      color: var(--text);
+    }
     html.tb-theme-studio .tb-cart-drawer {
       background: #14171c;
       border-left: 1px solid rgba(196, 142, 93, 0.32);
       color: var(--text);
+    }
+    html.tb-theme-studio .tb-cart-head,
+    html.tb-theme-studio .tb-cart-foot {
+      background: #12151a;
+      border-color: rgba(196, 142, 93, 0.20);
+    }
+    html.tb-theme-studio .tb-cart-item {
+      background: #1a1d23;
+      border-color: rgba(196, 142, 93, 0.18);
     }
     html.tb-theme-studio .tb-cart-checkout-btn,
     html.tb-theme-studio .tb-cart-sticky-go {
@@ -4319,16 +4387,25 @@
       html.tb-theme-studio .tb-catalog-panel { padding: 18px 14px 16px; }
       html.tb-theme-studio .tb-kit-section { margin: 16px 14px 18px; padding: 22px 14px 18px; }
       html.tb-theme-studio .kit-header { padding: 0 6px; }
+      html.tb-theme-studio .kit-tag { border-radius: 14px; padding: 6px 12px; line-height: 1.35; }
+      html.tb-theme-studio[data-promo-phase="normal"] #tbKitTierGrid { grid-template-columns: 1fr; }
       html.tb-theme-studio #produtos.grid { padding: 12px 14px 36px; gap: 16px; }
       html.tb-theme-studio #faq { margin: 24px 14px 20px; padding: 22px 14px; }
     }
     @media (prefers-reduced-motion: reduce) {
       html.tb-theme-studio .card.tb-product-card,
       html.tb-theme-studio .buy-btn,
+      html.tb-theme-studio .tb-video-dialog-buy,
       html.tb-theme-studio .tb-card-video-btn,
       html.tb-theme-studio .add-to-cart-btn,
       html.tb-theme-studio .conversion-primary,
-      html.tb-theme-studio .conversion-secondary {
+      html.tb-theme-studio .conversion-secondary,
+      html.tb-theme-studio .tb-bf-btn,
+      html.tb-theme-studio .tb-site-cta,
+      html.tb-theme-studio .tb-site-links a,
+      html.tb-theme-studio .tb-cart-header-btn,
+      html.tb-theme-studio .tone-filter-row button,
+      html.tb-theme-studio #faq details {
         transition: none !important;
       }
     }
@@ -5231,9 +5308,9 @@ function trackTBBassWhatsappClick(contact){
 
 <!-- STORE SCRIPTS (ORDEM MANDATÓRIA) -->
 <script src="js/browser-ir-demo.js?v=all20-browser-demo-20260907"></script>
-<script src="js/cart-core.js?v=20261223-promo40"></script>
+<script src="js/cart-core.js?v=20261223-virada"></script>
 <script src="js/store.js?v=20261223-am4data-chip"></script>
-<script src="js/cart-ui.js?v=20261223-kitstatus"></script>
+<script src="js/cart-ui.js?v=20261223-virada"></script>
 
 <!-- HERO TOP 3 STAGE AUTO-SWITCHER -->
 <script>

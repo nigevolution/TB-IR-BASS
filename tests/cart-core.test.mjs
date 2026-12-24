@@ -8,7 +8,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const cartCorePath = path.join(root, 'public', 'js', 'cart-core.js');
 
 const BEFORE_DEADLINE = Date.parse('2026-12-25T23:59:59.999-03:00');
-const AFTER_DEADLINE = Date.parse('2026-12-26T00:00:00.000-03:00');
+const AFTER_DEADLINE = Date.parse('2027-01-01T13:00:00.000-03:00');
 
 function loadCartCore() {
   delete require.cache[require.resolve(cartCorePath)];
@@ -32,11 +32,14 @@ test('sanitiza e deduplica irIds ignorando inválidos, TrackPilot e combos', () 
   assert.deepEqual(clean, ['fender-ultra-2', 'sadowsky-metroline']);
 });
 
-test('isBlackFriday40Active respeita 2026-12-25 23:59:59-03:00 inclusive e expira após meia-noite BRT', () => {
-  const { isBlackFriday40Active, BLACK_FRIDAY_40_END_ISO } = loadCartCore();
+test('isBlackFriday40Active cobre Natal (25/12) e Especial de Virada até 01/01/2027 12h Manaus (13h BRT)', () => {
+  const { isBlackFriday40Active, BLACK_FRIDAY_40_END_ISO, VIRADA_40_END_ISO } = loadCartCore();
   assert.equal(BLACK_FRIDAY_40_END_ISO, '2026-12-25T23:59:59.999-03:00');
+  assert.equal(VIRADA_40_END_ISO, '2027-01-01T13:00:00.000-03:00');
   assert.equal(isBlackFriday40Active(Date.parse('2026-12-07T12:00:00-03:00')), true);
   assert.equal(isBlackFriday40Active(BEFORE_DEADLINE), true);
+  assert.equal(isBlackFriday40Active(Date.parse('2026-12-26T00:00:00.000-03:00')), true);
+  assert.equal(isBlackFriday40Active(Date.parse('2027-01-01T11:59:59.999-04:00')), true);
   assert.equal(isBlackFriday40Active(AFTER_DEADLINE), false);
   assert.equal(isBlackFriday40Active('data-invalida'), false);
 });
@@ -100,7 +103,7 @@ test('aplica 10% (2 IRs), 20% (3 IRs) e 40% OFF (4+ IRs) antes do prazo com efei
   assert.equal(fiveItems.finalTotal, 171);
 });
 
-test('após 25/12/2026 23:59:59-03:00 regra de 40% expira automaticamente e limita 3+ e 4+ IRs em 20% OFF', () => {
+test('após 01/01/2027 12h Manaus (13h BRT) regra de 40% expira automaticamente e limita 3+ e 4+ IRs em 20% OFF', () => {
   const { calculateCartPricing } = loadCartCore();
 
   const emptyExpired = calculateCartPricing([], { now: AFTER_DEADLINE });
