@@ -505,9 +505,15 @@ function extractTopLevelDetails(containerHtml) {
   return results;
 }
 
-test('BR: duas seções de compatibilidade são <details> irmãos, recolhidos por padrão, com seta e acessibilidade', () => {
+test('BR: duas seções de compatibilidade são <details> irmãos, recolhidos por padrão, com seta e acessibilidade', async () => {
+  const { renderCompatMatrixHtml } = await import('../tools/compat-matrix-data.mjs');
   const devicesStrip = extractBalancedByClass(publicHtml, 'devices-strip');
   assert.ok(devicesStrip, '.devices-strip deve existir em public/index.html');
+  assert.doesNotMatch(
+    devicesStrip.match(/^<div\b[^>]*>/i)?.[0] || '',
+    /\baria-labelledby=/i,
+    '<div> genérico .devices-strip não deve carregar aria-labelledby apontando só para o primeiro accordion'
+  );
 
   const accordions = extractTopLevelDetails(devicesStrip);
   assert.equal(accordions.length, 2, '.devices-strip deve conter exatamente 2 <details> independentes (não aninhados)');
@@ -520,7 +526,9 @@ test('BR: duas seções de compatibilidade são <details> irmãos, recolhidos po
 
     const summaryMatch = acc.html.match(/^<details\b[^>]*>\s*<summary\b([^>]*)>([\s\S]*?)<\/summary>/i);
     assert.ok(summaryMatch, `${label} deve ter <summary> como primeiro filho clicável e acessível por teclado`);
-    assert.match(summaryMatch[2], /class="[^"]*\btb-compat-chevron\b[^"]*"[^>]*aria-hidden="true"/i, `${label} deve exibir seta indicativa aria-hidden="true"`);
+    assert.doesNotMatch(summaryMatch[2], /<h[1-6]\b/i, `${label} <summary> não deve misturar heading com irmão phrasing (HTML5 estrito / ARIA button)`);
+    const chevTag = summaryMatch[2].match(/<span\b[^>]*\btb-compat-chevron\b[^>]*>/i)?.[0] || '';
+    assert.ok(chevTag && /\baria-hidden="true"/i.test(chevTag), `${label} deve exibir seta indicativa .tb-compat-chevron com aria-hidden="true"`);
     assert.match(summaryMatch[2], /<svg\b/i, `${label} deve renderizar ícone SVG na seta indicativa`);
   }
 
@@ -540,15 +548,15 @@ test('BR: duas seções de compatibilidade são <details> irmãos, recolhidos po
   assert.match(matrixAcc.html, /class="tb-matrix-legend"/, 'legenda da matriz deve permanecer dentro do bloco recolhível');
   assert.match(matrixAcc.html, /class="tb-compat-matrix"/, 'tabela da matriz deve permanecer dentro do bloco recolhível');
   assert.match(matrixAcc.html, /class="tb-matrix-footnote"/, 'nota de rodapé da matriz deve permanecer dentro do bloco recolhível');
-  assert.equal(
-    (matrixAcc.html.match(/<tbody[\s\S]*?<\/tbody>/i)?.[0].match(/<tr\b/gi) || []).length,
-    22,
-    'matriz recolhível BR deve preservar todas as 22 linhas'
-  );
+  assert.equal(matrixAcc.html, renderCompatMatrixHtml('pt-br'), 'matriz BR deve coincidir byte a byte com renderCompatMatrixHtml("pt-br")');
 
-  // CSS rules for focus-visible, marker hiding, and open chevron rotation
   const styleBlock = publicHtml.match(/<style>([\s\S]*?)<\/style>/i)?.[1] || '';
   assert.match(styleBlock, /\.tb-compat-summary:focus-visible/, 'deve estilizar foco de teclado :focus-visible no <summary>');
   assert.match(styleBlock, /\.tb-compat-accordion\[open\]\s*>\s*\.tb-compat-summary\s+\.tb-compat-chevron/, 'deve girar a seta quando o accordion estiver aberto');
   assert.match(styleBlock, /\.tb-compat-summary::-webkit-details-marker/, 'deve ocultar marcador nativo duplicado no WebKit');
+  assert.match(styleBlock, /\.tb-compat-summary::marker/, 'deve ocultar marcador nativo duplicado no Gecko');
+  assert.match(styleBlock, /\.tb-compat-summary\s*\{[\s\S]*?list-style:\s*none[\s\S]*?min-height:\s*(?:4[4-9]|[5-9]\d)px/i, 'deve ter list-style: none e alvo de toque >= 44px');
+  assert.match(styleBlock, /\.tb-compat-formats-accordion\s+\.tb-compat-summary-title\s*\{[\s\S]*?min-width:\s*0/i, 'título do accordion de formatos deve permitir quebra segura (min-width: 0)');
+  assert.match(styleBlock, /\.tb-compat-matrix-heading\s*\{[\s\S]*?min-width:\s*0/i, 'título do accordion da matriz deve permitir quebra segura (min-width: 0)');
+  assert.match(styleBlock, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\.tb-compat-chevron/i, 'deve respeitar prefers-reduced-motion: reduce');
 });

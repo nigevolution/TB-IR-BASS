@@ -397,6 +397,11 @@ for (const [localeKey, cfg] of Object.entries(LOCALES)) {
     const html = fs.readFileSync(cfg.file, 'utf8');
     const strip = extractStrip(html);
     assert.ok(strip, `${localeKey} deve possuir .devices-strip`);
+    assert.doesNotMatch(
+      strip.match(/^<div\b[^>]*>/i)?.[0] || '',
+      /\baria-labelledby=/i,
+      `${localeKey} <div> genérico .devices-strip não deve carregar aria-labelledby`
+    );
 
     const accordions = extractTopLevelDetailsIntl(strip);
     assert.equal(accordions.length, 2, `${localeKey} deve ter exatamente 2 <details> irmãos dentro de .devices-strip`);
@@ -408,7 +413,9 @@ for (const [localeKey, cfg] of Object.entries(LOCALES)) {
       assert.equal((acc.html.match(/<details\b/gi) || []).length, 1, `${localeKey} ${label} não pode ser aninhado`);
       const sum = acc.html.match(/^<details\b[^>]*>\s*<summary\b[^>]*>([\s\S]*?)<\/summary>/i)?.[1] || '';
       assert.ok(sum, `${localeKey} ${label} deve ter <summary> como primeiro filho`);
-      assert.match(sum, /class="[^"]*\btb-compat-chevron\b[^"]*"[^>]*aria-hidden="true"/i);
+      assert.doesNotMatch(sum, /<h[1-6]\b/i, `${localeKey} ${label} <summary> não deve misturar heading com irmão phrasing`);
+      const chevTag = sum.match(/<span\b[^>]*\btb-compat-chevron\b[^>]*>/i)?.[0] || '';
+      assert.ok(chevTag && /\baria-hidden="true"/i.test(chevTag));
       assert.match(sum, /<svg\b/i);
     }
 
@@ -427,5 +434,9 @@ for (const [localeKey, cfg] of Object.entries(LOCALES)) {
     const styleBlock = html.match(/<style>([\s\S]*?)<\/style>/i)?.[1] || '';
     assert.match(styleBlock, /\.tb-compat-summary:focus-visible/);
     assert.match(styleBlock, /\.tb-compat-accordion\[open\]\s*>\s*\.tb-compat-summary\s+\.tb-compat-chevron/);
+    assert.match(styleBlock, /\.tb-compat-summary::-webkit-details-marker/);
+    assert.match(styleBlock, /\.tb-compat-summary::marker/);
+    assert.match(styleBlock, /\.tb-compat-summary\s*\{[\s\S]*?list-style:\s*none[\s\S]*?min-height:\s*(?:4[4-9]|[5-9]\d)px/i);
+    assert.match(styleBlock, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\.tb-compat-chevron/i);
   });
 }

@@ -1072,7 +1072,7 @@ function renderPage(localeKey) {
   ${t.trust.map((x) => `<span>${x}</span>`).join("")}
 </div>
 
-<div class="devices-strip" aria-labelledby="tbCompatTitle">
+<div class="devices-strip">
   <details class="tb-compat-accordion tb-compat-formats-accordion">
     <summary class="tb-compat-summary">
       <span id="tbCompatTitle" class="tb-compat-summary-title">${t.devicesTitle}</span>
