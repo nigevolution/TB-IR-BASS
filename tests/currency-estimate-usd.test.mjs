@@ -39,14 +39,14 @@ test("netlify.toml registers geo-context edge function on /api/geo", () => {
 });
 
 test("currency-estimate-usd: maps Eurozone, UK, LatAm, CA, AU, CH cleanly", () => {
-  assert.equal(fx.RATES_AS_OF, "2026-12-24");
+  assert.equal(fx.RATES_AS_OF, "2026-12-25");
 
   for (const cc of ["PT", "ES", "DE", "FR", "IT", "NL", "IE", "AT", "BE", "FI", "pt"]) {
     const info = fx.getCurrencyForCountry(cc);
     assert.ok(info, `Expected EUR for ${cc}`);
     assert.equal(info.currency, "EUR");
-    assert.equal(info.rate, 0.94);
-    assert.equal(info.asOf, "2026-12-24");
+    assert.equal(info.rate, 1.05);
+    assert.equal(info.asOf, "2026-12-25");
   }
 
   assert.equal(fx.getCurrencyForCountry("GB")?.currency, "GBP");
@@ -80,7 +80,7 @@ test("currency-estimate-usd: formatEstimate & formatEstimateLabel produce locali
   const ptOut = fx.formatEstimate(15.9, eur, "pt-pt");
   assert.match(ptOut, /^≈ /);
   assert.match(ptOut, /€/);
-  assert.match(ptOut, /14[.,]95/);
+  assert.match(ptOut, /16[.,]70/);
 
   const ptLabel = fx.formatEstimateLabel(15.9, eur, "pt-pt");
   assert.match(ptLabel, /≈ /);
@@ -99,24 +99,64 @@ test("currency-estimate-usd: formatEstimate & formatEstimateLabel produce locali
   assert.equal(fx.formatEstimate(Number.NaN, eur, "pt-pt"), "");
 });
 
-test("currency-estimate-usd: getBannerNote mentions currency, date, PayPal USD, tax, and no Cakto mention", () => {
+test("currency-estimate-usd: getBannerNote and getCountryNote stay country-specific without Eurozone extrapolation or Cakto mention", () => {
   const ptNote = fx.getBannerNote(fx.getCurrencyForCountry("PT"), "pt-pt");
   assert.match(ptNote, /USD/);
   assert.match(ptNote, /EUR/);
   assert.match(ptNote, /PayPal/);
-  assert.match(ptNote, /2026-12-24/);
-  assert.match(ptNote, /IVA/);
+  assert.match(ptNote, /2026-12-25/);
+  assert.match(ptNote, /2026-12-28/);
+  assert.match(ptNote, /1,04\s*€/);
+  assert.match(ptNote, /18,80\s*€/);
+  assert.match(ptNote, /6% de IVA/);
   assert.doesNotMatch(ptNote, /Cakto/i);
+
+  const esCountryNote = fx.getBannerNote(fx.getCurrencyForCountry("ES"), "es");
+  assert.match(esCountryNote, /2026-12-28/);
+  assert.match(esCountryNote, /1,04\s*€/);
+  assert.match(esCountryNote, /18,45\s*€/);
+  assert.match(esCountryNote, /4% de IVA/);
+  assert.doesNotMatch(esCountryNote, /Cakto/i);
+
+  const frNote = fx.getBannerNote(fx.getCurrencyForCountry("FR"), "en");
+  assert.match(frNote, /5\.5%/);
+  assert.match(frNote, /VAT/);
+  assert.doesNotMatch(frNote, /18[.,]80|18[.,]45|1[.,]04/);
+  assert.doesNotMatch(frNote, /Cakto/i);
+
+  // Other Eurozone countries MUST NOT inherit PT/ES totals or fee figures
+  const ieNote = fx.getBannerNote(fx.getCurrencyForCountry("IE"), "en");
+  assert.match(ieNote, /0% to 24%/);
+  assert.doesNotMatch(ieNote, /18[.,]80|18[.,]45|1[.,]04/);
+
+  const deNote = fx.getBannerNote(fx.getCurrencyForCountry("DE"), "en");
+  assert.doesNotMatch(deNote, /18[.,]80|18[.,]45|1[.,]04/);
+
+  const usNote = fx.getCountryNote("US", "en");
+  assert.equal(fx.getCurrencyForCountry("US"), null);
+  assert.match(usNote, /\$0\.99 USD/);
+  assert.match(usNote, /PayPal/);
+  assert.doesNotMatch(usNote, /Cakto/i);
+
+  const usPtNote = fx.getCountryNote("US", "pt-pt");
+  assert.match(usPtNote, /Preços oficiais/);
+  assert.match(usPtNote, /0,99 USD|\$0\.99 USD/);
+  assert.doesNotMatch(usPtNote, /Official prices|Cakto/i);
+
+  const usEsNote = fx.getCountryNote("US", "es");
+  assert.match(usEsNote, /Precios oficiales/);
+  assert.match(usEsNote, /0,99 USD|\$0\.99 USD/);
+  assert.doesNotMatch(usEsNote, /Official prices|Cakto/i);
 
   const esNote = fx.getBannerNote(fx.getCurrencyForCountry("MX"), "es");
   assert.match(esNote, /MXN/);
   assert.match(esNote, /PayPal/);
-  assert.match(esNote, /2026-12-24/);
+  assert.match(esNote, /2026-12-25/);
 
   const enNote = fx.getBannerNote(fx.getCurrencyForCountry("GB"), "en");
   assert.match(enNote, /GBP/);
   assert.match(enNote, /PayPal/);
-  assert.match(enNote, /2026-12-24/);
+  assert.match(enNote, /2026-12-25/);
 
   // Defense-in-depth: untrusted currency or HTML in asOf cannot inject markup
   assert.equal(fx.getBannerNote({ currency: "<img src=x>", asOf: "2026" }, "en"), "");

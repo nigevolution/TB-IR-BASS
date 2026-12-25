@@ -18,21 +18,28 @@ const STORE_INTL_JS = path.join(ROOT, "public", "js", "store-intl.js");
 test("intl HTML pages load currency-estimate-usd.js before store-intl.js with matching cache-bust and CSS", () => {
   for (const { key, file } of INTL_PAGES) {
     const html = fs.readFileSync(file, "utf8");
-    const fxIdx = html.indexOf('/js/currency-estimate-usd.js?v=20261224-geo-fx-v1');
-    const storeIdx = html.indexOf('/js/store-intl.js?v=20261225-buy-btn-v1');
-    assert.ok(fxIdx > -1, `${key} must load currency-estimate-usd.js?v=20261224-geo-fx-v1`);
-    assert.ok(storeIdx > fxIdx, `${key} must load store-intl.js?v=20261225-buy-btn-v1 after currency-estimate-usd.js`);
+    const consentIdx = html.indexOf('/js/consent-intl.js?v=20261225-intl-consent-v2');
+    const fxIdx = html.indexOf('/js/currency-estimate-usd.js?v=20261225-fx-v2');
+    const storeIdx = html.indexOf('/js/store-intl.js?v=20261225-utm-consent-v1');
+    assert.ok(consentIdx > -1, `${key} must load consent-intl.js?v=20261225-intl-consent-v2`);
+    assert.ok(fxIdx > -1, `${key} must load currency-estimate-usd.js?v=20261225-fx-v2`);
+    assert.ok(storeIdx > fxIdx, `${key} must load store-intl.js?v=20261225-utm-consent-v1 after currency-estimate-usd.js`);
     assert.match(html, /\.tb-price-est\s*\{/, `${key} must define .tb-price-est style`);
   }
 });
 
-test("intl HTML pages exclude legacy UTMify scripts and preserve primary pixels with zero CAPI secret tokens", () => {
+test("intl tracking IDs are gated behind consent-intl.js with zero UTMify, zero legacy pixel, zero static head trackers or CAPI tokens", () => {
+  const consentSrc = fs.readFileSync(path.join(ROOT, "public", "js", "consent-intl.js"), "utf8");
+
+  assert.doesNotMatch(consentSrc, /utmify\.com\.br|6a1f37d4b460776ed0169286|1147738740851849|window\.pixelId/i, "consent-intl.js must not load legacy UTMify or old pixel");
+  assert.ok(consentSrc.includes('3042810826051489'));
+  assert.ok(consentSrc.includes('G-FNRVG1V5MC'));
+  assert.ok(consentSrc.includes('AW-18480330357'));
+  assert.doesNotMatch(consentSrc, /EAA[A-Za-z0-9]{15,}/);
+
   for (const { key, file } of INTL_PAGES) {
     const html = fs.readFileSync(file, "utf8");
-    assert.doesNotMatch(html, /utmify\.com\.br|6a1f37d4b460776ed0169286|1147738740851849/i, `${key} must not load legacy UTMify or old pixel`);
-    assert.ok(html.includes("fbq('init', '3042810826051489')"), `${key} must preserve Meta Pixel ID`);
-    assert.ok(html.includes("G-FNRVG1V5MC"), `${key} must preserve GA4 ID`);
-    assert.ok(html.includes("AW-18480330357"), `${key} must preserve Google Ads ID`);
+    assert.doesNotMatch(html, /googletagmanager\.com|fbevents\.js|utmify\.com\.br|6a1f37d4b460776ed0169286|1147738740851849/i, `${key} must not load trackers statically or legacy UTMify`);
     assert.doesNotMatch(html, /EAA[A-Za-z0-9]{15,}/, `${key} must never embed a Meta CAPI token`);
   }
 });
@@ -213,16 +220,17 @@ test("store-intl.js runtime: updates cards, cart, sticky bar, meter saving, moda
 
   const firstCardEst = h.grid.children[0]._estEl;
   assert.equal(firstCardEst.hidden, false);
-  assert.match(firstCardEst.textContent, /14[.,]95.*€.*estimativa/);
-  assert.match(h.modalChildren["#tbVideoModalPrice"].textContent, /\$15\.90 USD \(≈ 14[.,]95.*€\)/);
-  assert.match(h.byId.get("tbCartItems").innerHTML, /\$15\.90 USD \(≈ 14[.,]95/);
-  assert.match(h.byId.get("tbCartSubtotal").textContent, /\$64\.60 USD \(≈ 60[.,]72/);
-  assert.match(h.byId.get("tbCartDiscount").textContent, /-\$19\.38 USD \(≈ 18[.,]22/);
-  assert.match(h.byId.get("tbCartTotal").textContent, /\$45\.22 USD \(≈ 42[.,]51/);
-  assert.match(h.byId.get("tbCartStickyTotal").textContent, /\$45\.22 USD \(≈ 42[.,]51/);
-  assert.match(h.byId.get("tbKitMeterSaving").textContent, /\$19\.38 USD \(≈ 18[.,]22/);
+  assert.match(firstCardEst.textContent, /16[.,]70.*€.*estimativa/);
+  assert.match(h.modalChildren["#tbVideoModalPrice"].textContent, /\$15\.90 USD \(≈ 16[.,]70.*€\)/);
+  assert.match(h.byId.get("tbCartItems").innerHTML, /\$15\.90 USD \(≈ 16[.,]70/);
+  assert.match(h.byId.get("tbCartSubtotal").textContent, /\$64\.60 USD \(≈ 67[.,]83/);
+  assert.match(h.byId.get("tbCartDiscount").textContent, /-\$19\.38 USD \(≈ 20[.,]35/);
+  assert.match(h.byId.get("tbCartTotal").textContent, /\$45\.22 USD \(≈ 47[.,]48/);
+  assert.match(h.byId.get("tbCartStickyTotal").textContent, /\$45\.22 USD \(≈ 47[.,]48/);
+  assert.match(h.byId.get("tbKitMeterSaving").textContent, /\$19\.38 USD \(≈ 20[.,]35/);
   assert.match(h.noteEl.innerHTML, /EUR/);
   assert.match(h.noteEl.innerHTML, /PayPal/);
+  assert.match(h.noteEl.innerHTML, /18,80\s*€/);
 
   // Clear cart: 0 discount must hide (≈ 0,00 €)
   h.byId.get("tbCartClearBtn").click();

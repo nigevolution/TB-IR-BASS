@@ -251,6 +251,7 @@
 
   const fx = window.TBBassCurrencyEstimateUSD || null;
   let activeCurrency = null;
+  let activeCountryCode = null;
 
   function estCompact(usdAmount) {
     return fx && activeCurrency ? fx.formatEstimate(usdAmount, activeCurrency, LOCALE) : "";
@@ -469,8 +470,10 @@
     });
 
     const priceNote = document.querySelector(".tb-intl-price-note");
-    if (priceNote && fx && activeCurrency) {
-      const noteHtml = fx.getBannerNote(activeCurrency, LOCALE);
+    if (priceNote && fx) {
+      const noteHtml = typeof fx.getCountryNote === "function" && activeCountryCode
+        ? fx.getCountryNote(activeCountryCode, LOCALE)
+        : (activeCurrency ? fx.getBannerNote(activeCurrency, LOCALE) : "");
       if (noteHtml) priceNote.innerHTML = noteHtml;
     }
 
@@ -483,7 +486,29 @@
     syncCartUI();
   }
 
+  function getConsent() {
+    return window.TBBassConsent || null;
+  }
+
+  function decorateCheckoutUrl(rawUrl) {
+    const consent = getConsent();
+    if (!consent || typeof consent.canTrackMarketing !== "function" || !consent.canTrackMarketing()) {
+      return rawUrl;
+    }
+    if (typeof consent.appendAllowedTracking === "function") {
+      return consent.appendAllowedTracking(rawUrl, window.location.search);
+    }
+    return rawUrl;
+  }
+
   function collectTracking() {
+    const consent = getConsent();
+    if (!consent || typeof consent.canTrackMarketing !== "function" || !consent.canTrackMarketing()) {
+      return {};
+    }
+    if (typeof consent.collectAllowedTracking === "function") {
+      return consent.collectAllowedTracking(window.location.search);
+    }
     const params = new URLSearchParams(window.location.search);
     const tracking = {};
     ["gclid", "gbraid", "wbraid", "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "fbclid", "sck"].forEach((key) => {
@@ -503,7 +528,7 @@
 
     if (quote.mode === "single" && quote.directCheckoutUrl) {
       trackEvent("begin_checkout", { currency: "USD", value: quote.finalTotal, items: quote.items.map((p) => ({ item_id: p.irId, item_name: p.nome, price: p.preco, currency: "USD" })) });
-      window.open(quote.directCheckoutUrl, "_blank", "noopener,noreferrer");
+      window.open(decorateCheckoutUrl(quote.directCheckoutUrl), "_blank", "noopener,noreferrer");
       return;
     }
 
@@ -615,9 +640,12 @@
     dlg.querySelector("#tbCardVideoSelect").addEventListener("change", (e) => {
       if (e.target.value) loadVideoProduct(e.target.value, false);
     });
-    dlg.querySelector("#tbVideoModalBuyBtn").addEventListener("click", () => {
+    dlg.querySelector("#tbVideoModalBuyBtn").addEventListener("click", (e) => {
       const current = PRODUCTS_USD.find((item) => item.irId === activeVideoIrId);
-      if (current) trackEvent("buy_click", productGA4(current));
+      if (current) {
+        e.currentTarget.href = decorateCheckoutUrl(current.link);
+        trackEvent("buy_click", productGA4(current));
+      }
     });
     dlg.querySelector("#tbVideoModalCartBtn").addEventListener("click", () => {
       if (activeVideoIrId) toggleCartItem(activeVideoIrId);
@@ -645,7 +673,7 @@
     dlg.querySelector("#tbVideoModalCounter").textContent = `${idx + 1} / ${PRODUCTS_USD.length}`;
     dlg.querySelector("#tbCardVideoSelect").value = product.irId;
     const buyLink = dlg.querySelector("#tbVideoModalBuyBtn");
-    buyLink.href = product.link;
+    buyLink.href = decorateCheckoutUrl(product.link);
     buyLink.textContent = `${I18N.modalBuy} — ${core.formatUSD(product.preco)}`;
 
     syncCartUI();
@@ -726,7 +754,10 @@
       const buyBtn = e.target.closest("[data-buy-ir]");
       if (buyBtn) {
         const product = PRODUCTS_USD.find((item) => item.irId === buyBtn.dataset.buyIr);
-        if (product) trackEvent("buy_click", productGA4(product));
+        if (product) {
+          buyBtn.href = decorateCheckoutUrl(product.link);
+          trackEvent("buy_click", productGA4(product));
+        }
       }
 
       const langLink = e.target.closest("[data-set-lang]");
@@ -751,12 +782,37 @@
   bindEvents();
   syncCartUI();
 
+  let consentBound = false;
+  function bindConsentChange() {
+    if (consentBound) return;
+    const c = getConsent();
+    if (!c || typeof c.onChange !== "function") return;
+    consentBound = true;
+    c.onChange(() => {
+      if (!c.canTrackMarketing()) {
+        document.querySelectorAll("[data-buy-ir]").forEach((link) => {
+          const prod = PRODUCTS_USD.find((item) => item.irId === link.dataset?.buyIr);
+          if (prod) link.href = prod.link;
+        });
+        const modalBuy = document.getElementById("tbCardVideoDialog")?.querySelector?.("#tbVideoModalBuyBtn");
+        if (modalBuy && activeVideoIrId) {
+          const prod = PRODUCTS_USD.find((item) => item.irId === activeVideoIrId);
+          if (prod) modalBuy.href = prod.link;
+        }
+      }
+    });
+  }
+  bindConsentChange();
+  if (!consentBound && typeof document.addEventListener === "function") {
+    document.addEventListener("DOMContentLoaded", bindConsentChange, { once: true });
+  }
+
   if (fx && typeof fx.fetchCountryCode === "function") {
     fx.fetchCountryCode().then((countryCode) => {
+      activeCountryCode = countryCode || null;
       const info = fx.getCurrencyForCountry(countryCode);
-      if (!info) return;
-      activeCurrency = info;
-      syncCurrencyEstimatesUI();
+      if (info) activeCurrency = info;
+      if (activeCountryCode || info) syncCurrencyEstimatesUI();
     }).catch(() => {});
   }
 })();

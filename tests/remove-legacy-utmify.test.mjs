@@ -13,9 +13,13 @@ test("remove-legacy-utmify: zero UTMify, 6a1f37d4b460776ed0169286 ou 11477387408
     "public/pt-pt/index.html",
     "public/es/index.html",
     "public/en/index.html",
+    "public/pt-pt/privacidade/index.html",
+    "public/es/privacidad/index.html",
+    "public/en/privacy/index.html",
     "public/video.html",
     "public/video2.html",
     "public/obrigado/index.html",
+    "public/js/consent-intl.js",
     "tools/build_official_index.js",
     "netlify.toml"
   ];
@@ -29,13 +33,22 @@ test("remove-legacy-utmify: zero UTMify, 6a1f37d4b460776ed0169286 ou 11477387408
 });
 
 test("remove-legacy-utmify: preserva pixel principal 3042810826051489 (init único), GA4, Google Ads e captura própria de UTMs", () => {
-  for (const rel of ["public/index.html", "index.html", "public/pt-pt/index.html", "public/es/index.html", "public/en/index.html", "public/obrigado/index.html"]) {
+  for (const rel of ["public/index.html", "index.html", "public/obrigado/index.html"]) {
     const src = read(rel);
     const inits = src.match(/fbq\(\s*['"]init['"]\s*,\s*['"]3042810826051489['"]\s*\)/g) || [];
     assert.equal(inits.length, 1, `${rel} deve inicializar 3042810826051489 exatamente 1 vez`);
     assert.match(src, /G-FNRVG1V5MC/, `${rel} deve preservar GA4`);
     assert.match(src, /AW-18480330357/, `${rel} deve preservar Google Ads`);
   }
+
+  for (const rel of ["public/pt-pt/index.html", "public/es/index.html", "public/en/index.html"]) {
+    const src = read(rel);
+    assert.match(src, /\/js\/consent-intl\.js\?v=20261225-intl-consent-v2/, `${rel} deve carregar consent-intl.js v2`);
+  }
+  const consentSrc = read("public/js/consent-intl.js");
+  assert.match(consentSrc, /var\s+META_PIXEL\s*=\s*"3042810826051489"/);
+  assert.match(consentSrc, /var\s+GA4\s*=\s*"G-FNRVG1V5MC"/);
+  assert.match(consentSrc, /var\s+GOOGLE_ADS\s*=\s*"AW-18480330357"/);
 
   // Atribuição/UTMs próprias intactas
   const store = read("public/js/store.js");

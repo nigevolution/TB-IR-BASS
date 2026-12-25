@@ -220,7 +220,7 @@ for (const locale of ["en", "es", "pt-pt"]) {
   });
 }
 
-test("intl HTMLs include #tbCartBonusRow before total, matching CSS, and store-intl.js?v=20261225-buy-btn-v1", () => {
+test("intl HTMLs include #tbCartBonusRow before total, matching CSS, and updated cache-busts", () => {
   for (const { key, file } of INTL_PAGES) {
     const html = fs.readFileSync(file, "utf8");
     const bonusRowMarkup = '<div id="tbCartBonusRow" class="tb-cart-summary-row is-bonus" hidden><span id="tbCartBonusLabel"></span><span id="tbCartBonusValue"></span></div>';
@@ -234,8 +234,9 @@ test("intl HTMLs include #tbCartBonusRow before total, matching CSS, and store-i
     assert.match(html, /\.tb-cart-summary-row\.is-bonus\[hidden\]\s*\{[^}]*display:\s*none\s*!important/s, `${key} must hide .tb-cart-summary-row.is-bonus[hidden]`);
 
     assert.ok(html.includes('/js/cart-core-usd.js?v=20261221-usd-cart-v2'), `${key} must leave cart-core-usd.js query unchanged`);
-    assert.ok(html.includes('/js/currency-estimate-usd.js?v=20261224-geo-fx-v1'), `${key} must leave currency-estimate-usd.js query unchanged`);
-    assert.ok(html.includes('/js/store-intl.js?v=20261225-buy-btn-v1'), `${key} must bump store-intl.js to 20261225-buy-btn-v1`);
+    assert.ok(html.includes('/js/currency-estimate-usd.js?v=20261225-fx-v2'), `${key} must bump currency-estimate-usd.js query to 20261225-fx-v2`);
+    assert.ok(html.includes('/js/store-intl.js?v=20261225-utm-consent-v1'), `${key} must bump store-intl.js to 20261225-utm-consent-v1`);
+    assert.ok(html.includes('/js/consent-intl.js?v=20261225-intl-consent-v2'), `${key} must load consent-intl.js v2`);
     assert.ok(!html.includes('/js/store-intl.js?v=20261224-mystery-v1'), `${key} must not retain old store-intl.js query`);
   }
 });
