@@ -27,7 +27,7 @@ const EXPECTED_COPY = {
     immediateSpec: "IR Inmediato"
   },
   "pt-pt": {
-    card: "🎁 + 1 IR misterioso grátis (liberado em 7 dias)",
+    card: "🎁 + 1 IR misterioso grátis (desbloqueado em 7 dias)",
     cartLabel: "IR misterioso (brinde)",
     cartValue: "Grátis • 7 dias",
     immediateSpec: "IR Imediato"

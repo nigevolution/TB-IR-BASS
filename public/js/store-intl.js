@@ -165,7 +165,7 @@
       cartAria: (n) => `Abrir carrinho (${n} artigo${n === 1 ? "" : "s"})`,
       cartEmpty: "O teu carrinho está vazio. Adiciona 2 ou mais IRs para desbloquear descontos automáticos.",
       cartDiscountLabel: (pct) => (pct > 0 ? `Desconto de pack (${pct}% OFF)` : "Desconto de pack"),
-      mysteryCard: "🎁 + 1 IR misterioso grátis (liberado em 7 dias)",
+      mysteryCard: "🎁 + 1 IR misterioso grátis (desbloqueado em 7 dias)",
       mysteryCartLabel: "IR misterioso (brinde)",
       mysteryCartValue: "Grátis • 7 dias",
       meterStatus: (n, pct, missing) => {
