@@ -12,7 +12,7 @@
   const I18N = {
     en: {
       toneLabels: { vintage: "Vintage", modern: "Modern", hifi: "Hi-Fi", punch: "Punch / Slap" },
-      buyNow: "Buy Now — USD",
+      buyNow: "Buy now",
       watchVideo: "Hear the transformation",
       watchVideoAria: (name) => `Hear the transformation for ${name}`,
       addToCart: "+ Add to Cart",
@@ -78,7 +78,7 @@
     },
     es: {
       toneLabels: { vintage: "Vintage", modern: "Moderno", hifi: "Hi-Fi", punch: "Punch / Slap" },
-      buyNow: "Comprar Ahora — USD",
+      buyNow: "Comprar ahora",
       watchVideo: "Escucha la transformación",
       watchVideoAria: (name) => `Escucha la transformación de ${name}`,
       addToCart: "+ Añadir al carrito",
@@ -144,7 +144,7 @@
     },
     "pt-pt": {
       toneLabels: { vintage: "Vintage", modern: "Moderno", hifi: "Hi-Fi", punch: "Punch / Slap" },
-      buyNow: "Comprar Agora — USD",
+      buyNow: "Comprar agora",
       watchVideo: "Ouve a transformação",
       watchVideoAria: (name) => `Ouve a transformação de ${name}`,
       addToCart: "+ Adicionar ao carrinho",

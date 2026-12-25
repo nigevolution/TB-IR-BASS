@@ -19,9 +19,9 @@ test("intl HTML pages load currency-estimate-usd.js before store-intl.js with ma
   for (const { key, file } of INTL_PAGES) {
     const html = fs.readFileSync(file, "utf8");
     const fxIdx = html.indexOf('/js/currency-estimate-usd.js?v=20261224-geo-fx-v1');
-    const storeIdx = html.indexOf('/js/store-intl.js?v=20261224-mystery-v1');
+    const storeIdx = html.indexOf('/js/store-intl.js?v=20261225-buy-btn-v1');
     assert.ok(fxIdx > -1, `${key} must load currency-estimate-usd.js?v=20261224-geo-fx-v1`);
-    assert.ok(storeIdx > fxIdx, `${key} must load store-intl.js?v=20261224-mystery-v1 after currency-estimate-usd.js`);
+    assert.ok(storeIdx > fxIdx, `${key} must load store-intl.js?v=20261225-buy-btn-v1 after currency-estimate-usd.js`);
     assert.match(html, /\.tb-price-est\s*\{/, `${key} must define .tb-price-est style`);
   }
 });
