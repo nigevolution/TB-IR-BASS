@@ -33,6 +33,9 @@
       cartAria: (n) => `Open cart (${n} item${n === 1 ? "" : "s"})`,
       cartEmpty: "Your cart is empty. Add any 2+ IRs to unlock automatic bundle savings.",
       cartDiscountLabel: (pct) => (pct > 0 ? `Bundle discount (${pct}% OFF)` : "Bundle discount"),
+      mysteryCard: "🎁 + 1 Free Mystery IR (unlocks in 7 days)",
+      mysteryCartLabel: "Mystery IR (bonus gift)",
+      mysteryCartValue: "Free • 7 days",
       meterStatus: (n, pct, missing) => {
         if (n === 0) return "Your bundle: 0 of 4 IRs • Choose 2 IRs for 10% OFF, 3 IRs for 20% OFF, or 4+ IRs for 30% OFF your total.";
         if (n === 1) return "1 IR in bundle • Add +1 IR to unlock 10% OFF";
@@ -96,6 +99,9 @@
       cartAria: (n) => `Abrir carrito (${n} artículo${n === 1 ? "" : "s"})`,
       cartEmpty: "Tu carrito está vacío. Agrega 2 o más IRs para activar descuentos progresivos.",
       cartDiscountLabel: (pct) => (pct > 0 ? `Descuento por pack (${pct}% OFF)` : "Descuento por pack"),
+      mysteryCard: "🎁 + 1 IR misterioso gratis (disponible en 7 días)",
+      mysteryCartLabel: "IR misterioso (regalo)",
+      mysteryCartValue: "Gratis • 7 días",
       meterStatus: (n, pct, missing) => {
         if (n === 0) return "Tu pack: 0 de 4 IRs • Elige 2 IRs y obtén 10%, 3 IRs y obtén 20%, o 4+ IRs y obtén 30% de descuento en el total.";
         if (n === 1) return "1 IR en tu pack • Agrega +1 IR para liberar 10% OFF";
@@ -159,6 +165,9 @@
       cartAria: (n) => `Abrir carrinho (${n} artigo${n === 1 ? "" : "s"})`,
       cartEmpty: "O teu carrinho está vazio. Adiciona 2 ou mais IRs para desbloquear descontos automáticos.",
       cartDiscountLabel: (pct) => (pct > 0 ? `Desconto de pack (${pct}% OFF)` : "Desconto de pack"),
+      mysteryCard: "🎁 + 1 IR misterioso grátis (liberado em 7 dias)",
+      mysteryCartLabel: "IR misterioso (brinde)",
+      mysteryCartValue: "Grátis • 7 dias",
       meterStatus: (n, pct, missing) => {
         if (n === 0) return "O teu pack: 0 de 4 IRs • Escolhe 2 IRs e ganha 10%, 3 IRs e ganha 20%, ou 4+ IRs e ganha 30% de desconto no total.";
         if (n === 1) return "1 IR no teu pack • Adiciona +1 IR para desbloquear 10% OFF";
@@ -300,6 +309,7 @@
             <span class="tb-price-current">${core.formatUSD(p.preco)}</span>
             <span class="tb-price-est"${activeCurrency ? "" : " hidden"}>${escapeAttr(estLabel(p.preco))}</span>
           </div>
+          <p class="tb-mystery-note">${escapeAttr(I18N.mysteryCard)}</p>
           <div class="tb-card-actions">
             <button type="button" class="tb-card-video-btn" data-video-ir="${escapeAttr(p.irId)}" aria-label="${escapeAttr(I18N.watchVideoAria(p.nome))}">
               <span class="tb-card-video-btn-icon" aria-hidden="true"></span>
@@ -417,6 +427,9 @@
     const subEl = document.getElementById("tbCartSubtotal");
     const discLabelEl = document.getElementById("tbCartDiscountLabel");
     const discEl = document.getElementById("tbCartDiscount");
+    const bonusRowEl = document.getElementById("tbCartBonusRow");
+    const bonusLabelEl = document.getElementById("tbCartBonusLabel");
+    const bonusValueEl = document.getElementById("tbCartBonusValue");
     const totalEl = document.getElementById("tbCartTotal");
     const checkoutBtn = document.getElementById("tbCartCheckoutBtn");
     const clearBtn = document.getElementById("tbCartClearBtn");
@@ -425,6 +438,9 @@
     if (subEl) subEl.textContent = `${core.formatUSD(quote.subtotal)}${estSuffix(quote.subtotal)}`;
     if (discLabelEl) discLabelEl.textContent = I18N.cartDiscountLabel(quote.discountPercent);
     if (discEl) discEl.textContent = `-${core.formatUSD(quote.discountAmount)}${quote.discountAmount > 0 ? estSuffix(quote.discountAmount) : ""}`;
+    if (bonusRowEl) bonusRowEl.hidden = quote.count === 0;
+    if (bonusLabelEl) bonusLabelEl.textContent = quote.count >= 1 ? I18N.mysteryCartLabel : "";
+    if (bonusValueEl) bonusValueEl.textContent = quote.count >= 1 ? I18N.mysteryCartValue : "";
     if (totalEl) totalEl.textContent = `${core.formatUSD(quote.finalTotal)}${estSuffix(quote.finalTotal)}`;
     if (checkoutBtn) {
       checkoutBtn.disabled = quote.count === 0;
