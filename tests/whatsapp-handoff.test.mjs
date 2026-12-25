@@ -24,8 +24,8 @@ test('botão flutuante abre o WhatsApp oficial em um toque', () => {
   assert.match(html, /<a[^>]*id="whats-float"[^>]*href="https:\/\/wa\.me\/message\/3QND546Y75L3M1"/);
 });
 
-test('UTMify ignora somente os links oficiais do WhatsApp', () => {
-  assert.match(html, /data-utmify-ignore-classes="tb-whatsapp-direct"/);
+test('links oficiais do WhatsApp permanecem intactos sem script legado da UTMify', () => {
+  assert.doesNotMatch(html, /utmify\.com\.br|data-utmify-|6a1f37d4b460776ed0169286/i);
   const directLinks = html.match(/class="[^"]*tb-whatsapp-direct[^"]*"[^>]*href="https:\/\/wa\.me\/message\/3QND546Y75L3M1"/g) || [];
   assert.equal(directLinks.length, 3);
 });

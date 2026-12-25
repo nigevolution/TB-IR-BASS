@@ -26,17 +26,10 @@ test("intl HTML pages load currency-estimate-usd.js before store-intl.js with ma
   }
 });
 
-test("intl HTML pages include BR-matching UTMify scripts and zero CAPI secret tokens", () => {
-  const brHtml = fs.readFileSync(BR_HTML, "utf8");
-  const brPixelMatch = brHtml.match(/window\.pixelId\s*=\s*"([^"]+)"/);
-  assert.ok(brPixelMatch, "BR page must define UTMify pixelId");
-  const brPixelId = brPixelMatch[1];
-
+test("intl HTML pages exclude legacy UTMify scripts and preserve primary pixels with zero CAPI secret tokens", () => {
   for (const { key, file } of INTL_PAGES) {
     const html = fs.readFileSync(file, "utf8");
-    assert.ok(html.includes('src="https://cdn.utmify.com.br/scripts/utms/latest.js"'), `${key} missing UTMify UTMs script`);
-    assert.ok(html.includes(`window.pixelId = "${brPixelId}"`), `${key} missing matching UTMify pixelId`);
-    assert.ok(html.includes('https://cdn.utmify.com.br/scripts/pixel/pixel.js'), `${key} missing UTMify pixel.js`);
+    assert.doesNotMatch(html, /utmify\.com\.br|6a1f37d4b460776ed0169286|1147738740851849/i, `${key} must not load legacy UTMify or old pixel`);
     assert.ok(html.includes("fbq('init', '3042810826051489')"), `${key} must preserve Meta Pixel ID`);
     assert.ok(html.includes("G-FNRVG1V5MC"), `${key} must preserve GA4 ID`);
     assert.ok(html.includes("AW-18480330357"), `${key} must preserve Google Ads ID`);

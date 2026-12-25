@@ -78,10 +78,10 @@ test('campanha TrackPilot não exibe o vídeo de apresentação exclusivo dos IR
   assert.match(store, /tb-sales-video/);
 });
 
-test('pixels existentes permanecem preservados', () => {
+test('pixels existentes permanecem preservados e integração legada UTMify foi removida', () => {
   assert.match(html, /3042810826051489/);
   assert.doesNotMatch(html, /1147738740851849/);
-  assert.match(html, /6a1f37d4b460776ed0169286/);
+  assert.doesNotMatch(html, /6a1f37d4b460776ed0169286|utmify\.com\.br/i);
 });
 
 test('feedbacks empilhados aparecem antes do vídeo e dos filtros', () => {
