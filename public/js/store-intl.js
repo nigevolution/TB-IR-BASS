@@ -33,9 +33,9 @@
       cartAria: (n) => `Open cart (${n} item${n === 1 ? "" : "s"})`,
       cartEmpty: "Your cart is empty. Add any 2+ IRs to unlock automatic bundle savings.",
       cartDiscountLabel: (pct) => (pct > 0 ? `Bundle discount (${pct}% OFF)` : "Bundle discount"),
-      mysteryCard: "🎁 + 1 Free Mystery IR (unlocks in 7 days)",
+      mysteryCard: "🎁 + 1 Free Mystery IR (unlocks in 14 days)",
       mysteryCartLabel: "Mystery IR (bonus gift)",
-      mysteryCartValue: "Free • 7 days",
+      mysteryCartValue: "Free • 14 days",
       meterStatus: (n, pct, missing) => {
         if (n === 0) return "Your bundle: 0 of 4 IRs • Choose 2 IRs for 10% OFF, 3 IRs for 20% OFF, or 4+ IRs for 30% OFF your total.";
         if (n === 1) return "1 IR in bundle • Add +1 IR to unlock 10% OFF";
@@ -99,9 +99,9 @@
       cartAria: (n) => `Abrir carrito (${n} artículo${n === 1 ? "" : "s"})`,
       cartEmpty: "Tu carrito está vacío. Agrega 2 o más IRs para activar descuentos progresivos.",
       cartDiscountLabel: (pct) => (pct > 0 ? `Descuento por pack (${pct}% OFF)` : "Descuento por pack"),
-      mysteryCard: "🎁 + 1 IR misterioso gratis (disponible en 7 días)",
+      mysteryCard: "🎁 + 1 IR misterioso gratis (disponible en 14 días)",
       mysteryCartLabel: "IR misterioso (regalo)",
-      mysteryCartValue: "Gratis • 7 días",
+      mysteryCartValue: "Gratis • 14 días",
       meterStatus: (n, pct, missing) => {
         if (n === 0) return "Tu pack: 0 de 4 IRs • Elige 2 IRs y obtén 10%, 3 IRs y obtén 20%, o 4+ IRs y obtén 30% de descuento en el total.";
         if (n === 1) return "1 IR en tu pack • Agrega +1 IR para liberar 10% OFF";
@@ -165,9 +165,9 @@
       cartAria: (n) => `Abrir carrinho (${n} artigo${n === 1 ? "" : "s"})`,
       cartEmpty: "O teu carrinho está vazio. Adiciona 2 ou mais IRs para desbloquear descontos automáticos.",
       cartDiscountLabel: (pct) => (pct > 0 ? `Desconto de pack (${pct}% OFF)` : "Desconto de pack"),
-      mysteryCard: "🎁 + 1 IR misterioso grátis (desbloqueado em 7 dias)",
+      mysteryCard: "🎁 + 1 IR misterioso grátis (desbloqueado em 14 dias)",
       mysteryCartLabel: "IR misterioso (brinde)",
-      mysteryCartValue: "Grátis • 7 dias",
+      mysteryCartValue: "Grátis • 14 dias",
       meterStatus: (n, pct, missing) => {
         if (n === 0) return "O teu pack: 0 de 4 IRs • Escolhe 2 IRs e ganha 10%, 3 IRs e ganha 20%, ou 4+ IRs e ganha 30% de desconto no total.";
         if (n === 1) return "1 IR no teu pack • Adiciona +1 IR para desbloquear 10% OFF";

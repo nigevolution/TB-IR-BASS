@@ -15,21 +15,21 @@ const INTL_PAGES = [
 
 const EXPECTED_COPY = {
   en: {
-    card: "🎁 + 1 Free Mystery IR (unlocks in 7 days)",
+    card: "🎁 + 1 Free Mystery IR (unlocks in 14 days)",
     cartLabel: "Mystery IR (bonus gift)",
-    cartValue: "Free • 7 days",
+    cartValue: "Free • 14 days",
     immediateSpec: "Immediate IR"
   },
   es: {
-    card: "🎁 + 1 IR misterioso gratis (disponible en 7 días)",
+    card: "🎁 + 1 IR misterioso gratis (disponible en 14 días)",
     cartLabel: "IR misterioso (regalo)",
-    cartValue: "Gratis • 7 días",
+    cartValue: "Gratis • 14 días",
     immediateSpec: "IR Inmediato"
   },
   "pt-pt": {
-    card: "🎁 + 1 IR misterioso grátis (desbloqueado em 7 dias)",
+    card: "🎁 + 1 IR misterioso grátis (desbloqueado em 14 dias)",
     cartLabel: "IR misterioso (brinde)",
-    cartValue: "Grátis • 7 dias",
+    cartValue: "Grátis • 14 dias",
     immediateSpec: "IR Imediato"
   }
 };
@@ -235,7 +235,7 @@ test("intl HTMLs include #tbCartBonusRow before total, matching CSS, and updated
 
     assert.ok(html.includes('/js/cart-core-usd.js?v=20261221-usd-cart-v2'), `${key} must leave cart-core-usd.js query unchanged`);
     assert.ok(html.includes('/js/currency-estimate-usd.js?v=20261226-fx-v3'), `${key} must bump currency-estimate-usd.js query to 20261226-fx-v3`);
-    assert.ok(html.includes('/js/store-intl.js?v=20261226-utm-consent-v2'), `${key} must bump store-intl.js to 20261226-utm-consent-v2`);
+    assert.ok(html.includes('/js/store-intl.js?v=20261226-mystery-14d-v1'), `${key} must bump store-intl.js to 20261226-mystery-14d-v1`);
     assert.ok(html.includes('/js/consent-intl.js?v=20261226-intl-consent-v3'), `${key} must load consent-intl.js v3`);
     assert.ok(!html.includes('/js/store-intl.js?v=20261224-mystery-v1'), `${key} must not retain old store-intl.js query`);
   }

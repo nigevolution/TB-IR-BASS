@@ -20,10 +20,10 @@ test("intl HTML pages load currency-estimate-usd.js before store-intl.js with ma
     const html = fs.readFileSync(file, "utf8");
     const consentIdx = html.indexOf('/js/consent-intl.js?v=20261226-intl-consent-v3');
     const fxIdx = html.indexOf('/js/currency-estimate-usd.js?v=20261226-fx-v3');
-    const storeIdx = html.indexOf('/js/store-intl.js?v=20261226-utm-consent-v2');
+    const storeIdx = html.indexOf('/js/store-intl.js?v=20261226-mystery-14d-v1');
     assert.ok(consentIdx > -1, `${key} must load consent-intl.js?v=20261226-intl-consent-v3`);
     assert.ok(fxIdx > -1, `${key} must load currency-estimate-usd.js?v=20261226-fx-v3`);
-    assert.ok(storeIdx > fxIdx, `${key} must load store-intl.js?v=20261226-utm-consent-v2 after currency-estimate-usd.js`);
+    assert.ok(storeIdx > fxIdx, `${key} must load store-intl.js?v=20261226-mystery-14d-v1 after currency-estimate-usd.js`);
     assert.match(html, /\.tb-price-est\s*\{/, `${key} must define .tb-price-est style`);
   }
 });
