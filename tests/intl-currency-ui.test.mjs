@@ -15,15 +15,15 @@ const INTL_PAGES = [
 ];
 const STORE_INTL_JS = path.join(ROOT, "public", "js", "store-intl.js");
 
-test("intl HTML pages load currency-estimate-usd.js before store-intl.js with matching cache-bust and CSS", () => {
+test("intl HTML pages use USD only and load the approved conversion refinements", () => {
   for (const { key, file } of INTL_PAGES) {
     const html = fs.readFileSync(file, "utf8");
     const consentIdx = html.indexOf('/js/consent-intl.js?v=20261226-intl-consent-v3');
     const fxIdx = html.indexOf('/js/currency-estimate-usd.js?v=20261226-fx-v3');
-    const storeIdx = html.indexOf('/js/store-intl.js?v=20261226-delivery-14d-v1');
+    const storeIdx = html.indexOf('/js/store-intl.js?v=20261226-usd-refinements-v1');
     assert.ok(consentIdx > -1, `${key} must load consent-intl.js?v=20261226-intl-consent-v3`);
-    assert.ok(fxIdx > -1, `${key} must load currency-estimate-usd.js?v=20261226-fx-v3`);
-    assert.ok(storeIdx > fxIdx, `${key} must load store-intl.js?v=20261226-delivery-14d-v1 after currency-estimate-usd.js`);
+    assert.equal(fxIdx, -1, `${key} must not load currency estimates`);
+    assert.ok(storeIdx > -1, `${key} must load the approved USD storefront`);
     assert.match(html, /\.tb-price-est\s*\{/, `${key} must define .tb-price-est style`);
   }
 });
@@ -65,7 +65,7 @@ test("pt-pt static payment notes mention PayPal USD exception consistently", () 
   assert.match(cartNote, /USD/);
 });
 
-function createRuntimeHarness({ locale = "pt-pt", countryPromise }) {
+function createRuntimeHarness({ locale = "pt-pt", countryPromise, estimates = true }) {
   const byId = new Map();
   const makeEl = (tag = "div", id = "") => {
     const el = {
@@ -137,7 +137,7 @@ function createRuntimeHarness({ locale = "pt-pt", countryPromise }) {
     "tbCartItems", "tbCartHint", "tbCartProgress", "tbCartSubtotal", "tbCartDiscountLabel",
     "tbCartDiscount", "tbCartTotal", "tbCartCheckoutBtn", "tbCartClearBtn", "tbCartError",
     "tbCartStickyBar", "tbCartStickySummary", "tbCartStickyTotal", "tbCartDialog",
-    "tbKitQuickFillBtn", "catalogCount", "catalogEmptyState"
+    "tbKitQuickFillBtn", "catalogCount", "catalogEmptyState", "tbConvStartingPrice", "tbConvExampleOld", "tbConvExampleTotal", "tbConvExampleSaving"
   ].forEach((id) => makeEl("div", id));
 
   const modalChildren = {
@@ -185,7 +185,7 @@ function createRuntimeHarness({ locale = "pt-pt", countryPromise }) {
   const win = {
     TB_INTL_LOCALE: locale,
     TBBassCartCoreUSD: cartCoreUsd,
-    TBBassCurrencyEstimateUSD: fxStub,
+    TBBassCurrencyEstimateUSD: estimates ? fxStub : undefined,
     location: { search: "", hostname: "tbbassir.com.br", href: "https://tbbassir.com.br/pt-pt/" },
     localStorage: {
       store: {},
@@ -248,4 +248,27 @@ test("store-intl.js runtime: keeps pure USD for AO and rejected /api/geo promise
   await new Promise((r) => setImmediate(r));
   assert.equal(hErr.grid.children[0]._estEl.hidden, true);
   assert.equal(hErr.noteEl.innerHTML, "INITIAL_NOTE");
+});
+
+
+test("published USD-only storefront: 20 cards and bundle totals have no local currency estimates in all languages", async () => {
+  for (const locale of ["en", "es", "pt-pt"]) {
+    const h = createRuntimeHarness({ locale, countryPromise: Promise.resolve("PT"), estimates: false });
+    await new Promise((r) => setImmediate(r));
+    assert.equal(h.grid.children.length, 20);
+    assert.equal(h.byId.get("tbConvStartingPrice").textContent, "$10.90 USD");
+    assert.equal(h.byId.get("tbConvExampleOld").textContent, "$64.60 USD");
+    assert.equal(h.byId.get("tbConvExampleTotal").textContent, "$45.22 USD");
+    assert.equal(h.byId.get("tbConvExampleSaving").textContent, "$19.38 USD");
+    for (const card of h.grid.children) {
+      assert.match(card.innerHTML, /class="tb-price-est" hidden/);
+      assert.match(card.innerHTML, /30% OFF/);
+      assert.doesNotMatch(card.innerHTML, /€/);
+    }
+    h.win.openCardVideoModal("fender-ultra-2");
+    assert.equal(h.modalChildren["#tbVideoModalPrice"].textContent, "$15.90 USD");
+    h.byId.get("tbKitQuickFillBtn").click();
+    assert.equal(h.byId.get("tbCartTotal").textContent, "$45.22 USD");
+    assert.equal(h.byId.get("tbCartDiscount").textContent, "-$19.38 USD");
+  }
 });

@@ -4525,6 +4525,7 @@
     }
   }
 </style>
+<link rel="stylesheet" href="/js/intl-conversion-refinements.css?v=20261226-usd-refinements-v1">
 </head>
 <body>
 <div class="bg-layer"></div>
@@ -4593,12 +4594,12 @@
   <div class="conversion-left">
     <span class="conversion-kicker">TB-BASS IR • WAV 24-BIT • AM4DATA • NAM</span>
     <h1>Timbres de baixo boutique direto na tua pedaleira.</h1>
-    <p class="conversion-copy">Capturas de 20 baixos de referência em WAV 24-bit / 48 kHz, AM4Data (M-VAVE AM4) e NAM (v0.7.0 / 48 kHz). Leva o som de estúdio diretamente para a tua pedaleira ou DAW.</p>
-    <div class="hero-feature-list">
+    <p class="conversion-copy">20 timbres de baixos de referência para a tua pedaleira ou DAW. Escolhe o teu som e começa a tocar.</p>
+    <div class="tb-conv-value"><div><span>IRs individuais desde</span><strong id="tbConvStartingPrice"></strong></div><a href="#kit-vitrine"><span>DESCONTO PROGRESSIVO</span><b>Até 30% OFF no teu pack →</b></a></div><div class="hero-feature-list">
       <div class="hero-feature-item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff9a3c" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg><span>WAV 24-bit / 48 kHz mono, AM4Data (M-VAVE AM4) e capturas NAM v0.7.0</span></div><div class="hero-feature-item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff9a3c" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg><span>WAV IR para pedaleiras com IR; AM4Data para M-VAVE AM4 FW; NAM para DAW / hosts compatíveis</span></div><div class="hero-feature-item"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff9a3c" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg><span>Transferência imediata de .WAV 24-bit; AM4Data e NAM desbloqueiam em 14 dias na Cakto</span></div>
     </div>
     <div class="conversion-actions">
-      <a class="conversion-primary" href="#produtos">Explorar Timbres</a>
+      <a class="conversion-primary" href="#produtos">Escolher o meu timbre</a>
       <a class="conversion-secondary" href="#video-demo"><span aria-hidden="true">▶</span> Ouvir os timbres</a>
     </div>
     <div class="social-proof">
@@ -5111,7 +5112,7 @@
     <h2 id="kitHeadline">Constrói o teu pack livre: até 30% OFF</h2>
     <p id="kitSubcopy">Sem combos fechados: escolhe 2 IRs (10% OFF), 3 IRs (20% OFF) ou 4+ IRs (30% de desconto no total) automaticamente no teu carrinho em USD.</p>
   </div>
-  <div id="tbKitTierGrid" class="kit-tier-grid">
+  <div class="tb-conv-saving"><div><span>EXEMPLO REAL • 4 MAIS VENDIDOS</span><strong><del id="tbConvExampleOld"></del><b id="tbConvExampleTotal"></b></strong></div><div class="tb-conv-save-badge">Poupa <b id="tbConvExampleSaving"></b><small>30% de desconto no total</small></div></div><div id="tbKitTierGrid" class="kit-tier-grid">
     <article class="kit-tier-card" data-tier="2"><div class="kit-tier-top"><span class="kit-tier-count">2 IRs</span><span class="kit-tier-state">Automático</span></div><div class="kit-tier-pct">10% OFF</div><h3>Duo de Palco</h3><p>Alterna entre dois baixos clássicos na mesma pedaleira.</p></article>
     <article class="kit-tier-card" data-tier="3"><div class="kit-tier-top"><span class="kit-tier-count">3 IRs</span><span class="kit-tier-state">Automático</span></div><div class="kit-tier-pct">20% OFF</div><h3>Set Versátil</h3><p>Cobre vintage, moderno e slap com poupança progressiva.</p></article>
     <article class="kit-tier-card is-hero" data-tier="4"><div class="kit-tier-top"><span class="kit-tier-count">4+ IRs</span><span class="kit-tier-state">Melhor Valor</span></div><div class="kit-tier-pct">30% OFF</div><h3>Pack Pro</h3><p>A partir de 4 IRs ganhas 30% de desconto no total e pagas a taxa fixa da plataforma uma só vez.</p></article>
@@ -5249,8 +5250,7 @@
 
 <script>window.TB_INTL_LOCALE = "pt-pt";</script>
 <script src="/js/cart-core-usd.js?v=20261221-usd-cart-v2"></script>
-<script src="/js/currency-estimate-usd.js?v=20261226-fx-v3"></script>
-<script src="/js/store-intl.js?v=20261226-delivery-14d-v1"></script>
+<script src="/js/store-intl.js?v=20261226-usd-refinements-v1"></script>
 <script>
 const topBasses = [{"name":"BAIXO + PEDALEIRA","rank":"⚡ SINAL DE ESTÚDIO → PEDALEIRA","img":"/baixo-pedaleira-hero.jpg","alt":"Baixo de 5 cordas ligado a pedaleira com onda TB-BASS IR"},{"name":"FENDER ULTRA II","rank":"🔥 #1 MAIS VENDIDO","img":"/assets/instruments/studio-v2/fender-ultra-2.jpg","alt":"Fender Ultra II Jazz Bass"},{"name":"SADOWSKY METROLINE","rank":"🔥 #2 MAIS VENDIDO","img":"/assets/instruments/studio-v2/sadowsky-metroline.jpg","alt":"Sadowsky Metroline Bass"},{"name":"YAMAHA TRB JP2","rank":"🔥 #3 MAIS VENDIDO","img":"/assets/instruments/studio-v2/trb-jp2.jpg","alt":"Yamaha TRB JP2 John Patitucci"}];
 let currentStageIndex = 0;

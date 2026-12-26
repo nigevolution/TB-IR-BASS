@@ -11,6 +11,10 @@
 
   const I18N = {
     en: {
+      individualPrice: "INDIVIDUAL PRICE",
+      bundleTier: "Bundle of 4+",
+      bundleAdd: "+ Add to bundle",
+      bundleAdded: "✓ Added to bundle",
       toneLabels: { vintage: "Vintage", modern: "Modern", hifi: "Hi-Fi", punch: "Punch / Slap" },
       buyNow: "Buy now",
       watchVideo: "Hear the transformation",
@@ -77,6 +81,10 @@
       }
     },
     es: {
+      individualPrice: "PRECIO INDIVIDUAL",
+      bundleTier: "En el pack de 4+",
+      bundleAdd: "+ Añadir al pack",
+      bundleAdded: "✓ Añadido al pack",
       toneLabels: { vintage: "Vintage", modern: "Moderno", hifi: "Hi-Fi", punch: "Punch / Slap" },
       buyNow: "Comprar ahora",
       watchVideo: "Escucha la transformación",
@@ -143,6 +151,10 @@
       }
     },
     "pt-pt": {
+      individualPrice: "PREÇO INDIVIDUAL",
+      bundleTier: "No pack de 4+",
+      bundleAdd: "+ Adicionar ao pack",
+      bundleAdded: "✓ Adicionado ao pack",
       toneLabels: { vintage: "Vintage", modern: "Moderno", hifi: "Hi-Fi", punch: "Punch / Slap" },
       buyNow: "Comprar agora",
       watchVideo: "Ouve a transformação",
@@ -306,18 +318,20 @@
           ${specsRow}
         </div>
         <div class="tb-card-footer">
-          <div class="tb-price-stack">
-            <span class="tb-price-current">${core.formatUSD(p.preco)}</span>
-            <span class="tb-price-est"${activeCurrency ? "" : " hidden"}>${escapeAttr(estLabel(p.preco))}</span>
-          </div>
-          <p class="tb-mystery-note">${escapeAttr(I18N.mysteryCard)}</p>
-          <div class="tb-card-actions">
-            <button type="button" class="tb-card-video-btn" data-video-ir="${escapeAttr(p.irId)}" aria-label="${escapeAttr(I18N.watchVideoAria(p.nome))}">
+          <button type="button" class="tb-card-video-btn" data-video-ir="${escapeAttr(p.irId)}" aria-label="${escapeAttr(I18N.watchVideoAria(p.nome))}">
               <span class="tb-card-video-btn-icon" aria-hidden="true"></span>
               <span>${escapeAttr(I18N.watchVideo)}</span>
             </button>
+          <div class="tb-price-stack">
+            <div class="tb-conv-price-main"><span class="tb-conv-price-label">${escapeAttr(I18N.individualPrice)}</span><span class="tb-price-current">${core.formatUSD(p.preco)}</span>
+            <span class="tb-price-est"${activeCurrency ? "" : " hidden"}>${escapeAttr(estLabel(p.preco))}</span></div>
+            <div class="tb-conv-price-note"><span>${escapeAttr(I18N.bundleTier)}</span><b>${core.resolveDiscountPercent(4)}% OFF</b></div>
+          </div>
+          <p class="tb-mystery-note">${escapeAttr(I18N.mysteryCard)}</p>
+          <div class="tb-card-actions">
+
+            <button type="button" class="add-to-cart-btn" data-cart-ir="${escapeAttr(p.irId)}" aria-pressed="false">${escapeAttr(I18N.bundleAdd)}</button>
             <a class="buy-btn tb-intl-buy-btn" href="${escapeAttr(p.link)}" target="_blank" rel="noopener noreferrer" data-buy-ir="${escapeAttr(p.irId)}">${escapeAttr(I18N.buyNow)}</a>
-            <button type="button" class="add-to-cart-btn" data-cart-ir="${escapeAttr(p.irId)}" aria-pressed="false">${escapeAttr(I18N.addToCart)}</button>
           </div>
         </div>
       `;
@@ -378,7 +392,7 @@
       const added = inSet.has(btn.dataset.cartIr);
       btn.classList.toggle("is-added", added);
       btn.setAttribute("aria-pressed", String(added));
-      btn.textContent = added ? I18N.inCart : I18N.addToCart;
+      btn.textContent = added ? I18N.bundleAdded : I18N.bundleAdd;
     });
 
     const modalCartBtn = document.getElementById("tbVideoModalCartBtn");
@@ -776,6 +790,21 @@
     loadVideoProduct(irId, true);
   };
 
+  function renderConversionSummary() {
+    const quote = core.calculateUsdCartPricing(BEST_SELLERS_4);
+    const values = {
+      tbConvStartingPrice: Math.min(...PRODUCTS_USD.map((p) => p.preco)),
+      tbConvExampleOld: quote.subtotal,
+      tbConvExampleTotal: quote.finalTotal,
+      tbConvExampleSaving: quote.discountAmount
+    };
+    Object.entries(values).forEach(([id, value]) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = core.formatUSD(value);
+    });
+  }
+
+  renderConversionSummary();
   renderCards();
   applyCatalogFilters();
   bindEvents();
