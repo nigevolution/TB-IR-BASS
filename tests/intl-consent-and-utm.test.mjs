@@ -383,9 +383,9 @@ test("consent-intl.js remove UTMify completamente (mantendo apenas limpeza de ch
 
 test("rodapés internacionais apontam privacidade, cookies, reembolso e termos para páginas internacionais próprias", () => {
   const specs = [
-    { key: "pt-pt", priv: "/pt-pt/privacidade/", cookies: "/pt-pt/privacidade/#cookies", refund: "/pt-pt/reembolso/", terms: "/pt-pt/termos/" },
-    { key: "es", priv: "/es/privacidad/", cookies: "/es/privacidad/#cookies", refund: "/es/reembolso/", terms: "/es/terminos/" },
-    { key: "en", priv: "/en/privacy/", cookies: "/en/privacy/#cookies", refund: "/en/refund/", terms: "/en/terms/" }
+    { key: "pt-pt", priv: "/pt-pt/legal/#privacidade", cookies: "/pt-pt/legal/#cookies", refund: "/pt-pt/legal/#reembolso", terms: "/pt-pt/legal/#termos" },
+    { key: "es", priv: "/es/legal/#privacidad", cookies: "/es/legal/#cookies", refund: "/es/legal/#reembolso", terms: "/es/legal/#terminos" },
+    { key: "en", priv: "/en/legal/#privacy", cookies: "/en/legal/#cookies", refund: "/en/legal/#refund", terms: "/en/legal/#terms" }
   ];
   for (const sp of specs) {
     const html = fs.readFileSync(path.join(ROOT, "public", sp.key, "index.html"), "utf8");
@@ -396,14 +396,14 @@ test("rodapés internacionais apontam privacidade, cookies, reembolso e termos p
     assert.ok(!html.includes('href="/politica-de-privacidade/"'), `${sp.key} não deve mais linkar para /politica-de-privacidade/ BR`);
     assert.ok(!html.includes('href="/politica-de-devolucao/"'), `${sp.key} não deve mais linkar para /politica-de-devolucao/ BR`);
     assert.ok(!html.includes('href="/termos-de-uso/"'), `${sp.key} não deve mais linkar para /termos-de-uso/ BR`);
-    assert.doesNotMatch(html, /\/legal\//, `${sp.key} não deve apontar para rascunhos /legal/`);
+    assert.ok(fs.existsSync(path.join(ROOT, "public", sp.key, "legal", "index.html")), `${sp.key} página legal consolidada publicada`);
   }
 });
 
 test("páginas informativas de privacidade/cookies têm zero rastreamento, zero dados pessoais, zero placeholders, zero alegação de conformidade legal e cookies reais", () => {
   assert.equal(fs.existsSync(path.join(ROOT, "drafts")), false, "drafts/ não deve existir");
   for (const loc of ["pt-pt", "es", "en"]) {
-    assert.equal(fs.existsSync(path.join(ROOT, "public", loc, "legal")), false, `public/${loc}/legal não deve existir`);
+    assert.equal(fs.existsSync(path.join(ROOT, "public", loc, "legal", "index.html")), true, `public/${loc}/legal deve existir`);
   }
 
   const forbiddenCommon = [
