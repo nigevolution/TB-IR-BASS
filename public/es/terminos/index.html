@@ -22,9 +22,9 @@ a{color:#ffc48f}.skip{position:absolute;left:-9999px;top:0;background:#ffe14d;co
 .brand img{border-radius:8px;display:block}
 .brand span{color:var(--accent)}
 .top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.lang-pill{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:4px 10px;border-radius:8px;border:1px solid var(--line);color:var(--muted);font-size:.82rem;font-weight:700;text-decoration:none}
+.lang-pill{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);color:var(--muted);font-size:.82rem;font-weight:700;text-decoration:none}
 .lang-pill.active{border-color:rgba(255,148,54,.65);background:rgba(255,148,54,.14);color:#ffd1aa}
-.btn-link{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 16px;border-radius:10px;border:1px solid rgba(255,148,54,.45);background:rgba(255,148,54,.12);color:#ffd1aa;font-weight:700;font-size:.92rem;text-decoration:none}
+.btn-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid rgba(255,148,54,.45);background:rgba(255,148,54,.12);color:#ffd1aa;font-weight:700;font-size:.92rem;text-decoration:none}
 .btn-wa{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 20px;border-radius:10px;background:#22c55e;color:#052e16;font-weight:800;font-size:.96rem;text-decoration:none;margin-top:8px}
 .btn-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid #7f8699;background:transparent;color:var(--text);font-weight:600;font-size:.95rem;text-decoration:none}
 h1{font-size:clamp(1.85rem,4vw,2.2rem);line-height:1.2;margin:28px 0 10px}h2{font-size:1.3rem;line-height:1.3;margin:32px 0 12px;padding-top:18px;border-top:1px solid var(--line)}
@@ -43,13 +43,28 @@ footer p{margin:0 0 8px}</style>
 <div class="wrap">
 <header class="top">
   <a class="brand" href="/es/"><img src="/assets/brand/tb-bass-emblem-256.jpg" alt="" width="34" height="34" decoding="async">TB-BASS <span>IR</span></a>
-  <div class="top-right"><a class="lang-pill" href="/pt-pt/termos/">PT-PT</a><a class="lang-pill active" href="/es/terminos/">ES</a><a class="lang-pill" href="/en/terms/">EN</a><a class="btn-link" href="/es/">Volver a la tienda</a></div>
+  <div class="top-right"><nav aria-label="Idioma" style="display:flex;align-items:center;gap:8px;"><a class="lang-pill" href="/pt-pt/termos/">PT-PT</a><a class="lang-pill active" href="/es/terminos/" aria-current="page">ES</a><a class="lang-pill" href="/en/terms/">EN</a></nav><a class="btn-link" href="/es/">Volver a la tienda</a></div>
 </header>
 <main id="conteudo">
   <h1>Términos de Uso</h1>
   <p class="muted">Estos términos regulan la compra y el uso de los archivos digitales ofrecidos en la tienda internacional <strong>TB-BASS IR</strong> (<code>/es/</code>).</p>
   <div class="note">Esta página no carga scripts ni define cookies de rastreo. Actualizada el 26 de diciembre de 2026.</div>
-  <section class="card"><h2>1. Naturaleza de los productos digitales</h2><p>TB-BASS IR comercializa exclusivamente archivos digitales: <strong>Impulse Response (.WAV mono 24-bit / 48 kHz)</strong>, <strong>AM4Data (.am4Data)</strong> y <strong>NAM (v0.7.0 / 48 kHz)</strong>. <strong>No vendemos instrumentos musicales físicos.</strong> Los nombres de marcas y modelos sirven solo como referencia tonal descriptiva.</p></section><section class="card"><h2>2. Licencia personal</h2><ul><li>Licencia individual, personal e intransferible para uso en vivo, estudio, grabaciones y producciones musicales.</li><li>Se prohíbe revender, compartir públicamente en nubes o grupos, o redistribuir los archivos en paquetes de terceros.</li><li>Soporte y actualizaciones aplican solo a compras en canales oficiales.</li></ul></section><section class="card"><h2>3. Precios en USD, descuentos y entrega</h2><p>Los precios oficiales están en <strong>USD</strong> con descuento automático en el carrito: <strong>2 IRs = 10% OFF</strong>, <strong>3 IRs = 20% OFF</strong> y <strong>4+ IRs = 30% OFF</strong>. Pagos procesados por <strong>Cakto Commerce OÜ</strong> (Merchant of Record — Estonia, Registry code <code>17429090</code>, <a href="mailto:support@cakto.com.br">support@cakto.com.br</a>) con Tarjeta, PayPal o Apple Pay. WAV inmediato; AM4Data, NAM e IR Misterioso se desbloquean automáticamente a los 14 días.</p></section><section class="card"><h2>4. Compatibilidad y reembolso</h2><p>Verifica la matriz de compatibilidad y el firmware de tu equipo antes de comprar. Para reembolsos dentro de los 14 días, consulta nuestra <a href="/es/reembolso/">Política de Reembolso (14 días)</a>.</p></section>
+  <section class="card">
+    <h2>1. Naturaleza de los productos digitales</h2>
+    <p>TB-BASS IR comercializa exclusivamente archivos digitales: <strong>Impulse Response (.WAV mono 24-bit / 48 kHz)</strong>, <strong>AM4Data (.am4Data)</strong> y <strong>NAM (v0.7.0 / 48 kHz)</strong>. <strong>No vendemos instrumentos musicales físicos.</strong> Los nombres de marcas y modelos sirven solo como referencia tonal descriptiva.</p>
+  </section>
+  <section class="card">
+    <h2>2. Licencia personal</h2>
+    <ul><li>Licencia individual, personal e intransferible para uso en vivo, estudio, grabaciones y producciones musicales.</li><li>Se prohíbe revender, compartir públicamente en nubes o grupos, o redistribuir los archivos en paquetes de terceros.</li><li>Soporte y actualizaciones aplican solo a compras en canales oficiales.</li></ul>
+  </section>
+  <section class="card">
+    <h2>3. Precios en USD, descuentos y entrega</h2>
+    <p>Los precios oficiales están en <strong>USD</strong> con descuento automático en el carrito: <strong>2 IRs = 10% OFF</strong>, <strong>3 IRs = 20% OFF</strong> y <strong>4+ IRs = 30% OFF</strong>. Pagos procesados por <strong>Cakto Commerce OÜ</strong> (Merchant of Record — Estonia, Registry code <code>17429090</code>, <a href="mailto:support@cakto.com.br">support@cakto.com.br</a>) con Tarjeta, PayPal o Apple Pay. WAV inmediato; AM4Data, NAM e IR Misterioso se desbloquean automáticamente a los 14 días.</p>
+  </section>
+  <section class="card">
+    <h2>4. Compatibilidad y reembolso</h2>
+    <p>Verifica la matriz de compatibilidad y el firmware de tu equipo antes de comprar. Para reembolsos dentro de los 14 días, consulta nuestra <a href="/es/reembolso/">Política de Reembolso (14 días)</a>.</p>
+  </section>
   <div class="contact-box"><strong>Contacto responsable TB-BASS IR:</strong> Silas Marinho de Souza · Correo comercial: <a href="mailto:tbbassir@gmail.com">tbbassir@gmail.com</a></div>
   <p style="margin-top:18px;"><a class="btn-secondary" href="/es/reembolso/">Ver Política de Reembolso (14 días)</a></p>
 </main>

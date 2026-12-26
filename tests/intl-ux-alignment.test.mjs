@@ -522,6 +522,10 @@ for (const pg of INTL_LEGAL_PAGES) {
     assert.doesNotMatch(html, /<script|<form|<fieldset|netlify-honeypot|utmify|googletagmanager|fbevents/i);
     assert.doesNotMatch(html, /politica-de-devolucao|politica-de-privacidade|termos-de-uso|loja\s+br|brazil\s+store|tienda\s+brasile/i);
     assert.doesNotMatch(html, /(garantia|garantía|guarantee|prazo|plazo|window|refund|reembolso).{0,25}(?<!\d)7-?\s*(?:days|day|días|día|dias|dia)\b/i);
+    assert.doesNotMatch(html, /revoga[cç][aã]o\s+autom[aá]tica|revocaci[oó]n\s+autom[aá]tica|revoked\s+automatically/i, `${pg.file} não deve prometer revogação automática de bundles multi-IR`);
+    assert.match(html, /aria-current="page"/, `${pg.file} deve marcar idioma ativo com aria-current`);
+    assert.match(html, /min-height:\s*44px/, `${pg.file} alvos de toque >= 44px`);
+    assert.doesNotMatch(html, /100%\s+do\s+valor\s+pago|100%\s+del\s+importe\s+pagado|100%\s+full\s+refund/i, `${pg.file} deve qualificar reembolso do valor do produto`);
     assert.doesNotMatch(html, /\bPIX\b|Art\.\s*49|\bCDC\b|cnpj|cpf|raz[aã]o\s+social|raz[oó]n\s+social|legal\s+seller|vendedor\s+jur[ií]dico|benefici[aá]rio|beneficiary|endere[cç]o|direcci[oó]n|address|\[PREENCHER|RASCUNHO|BORRADOR|elbs|nigevolution/i);
     const emails = [...new Set([...html.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)].map((m) => m[0].toLowerCase()))].sort();
     assert.deepEqual(emails, ['support@cakto.com.br', 'tbbassir@gmail.com'], `${pg.file} deve conter apenas emails oficiais esperados`);
