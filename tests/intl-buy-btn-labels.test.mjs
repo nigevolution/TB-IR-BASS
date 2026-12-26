@@ -12,7 +12,7 @@ const INTL_PAGES = [
   { key: "es", file: path.join(ROOT, "public", "es", "index.html"), expectedLabel: "Comprar ahora" },
   { key: "en", file: path.join(ROOT, "public", "en", "index.html"), expectedLabel: "Buy now" }
 ];
-const EXPECTED_CACHE_BUST = "20261225-utm-consent-v1";
+const EXPECTED_CACHE_BUST = "20261226-utm-consent-v2";
 
 function renderCardsHtml(locale) {
   const cards = [];
@@ -93,7 +93,7 @@ test(`intl HTMLs bump store-intl.js cache-bust to ?v=${EXPECTED_CACHE_BUST} with
     assert.ok(html.includes(`/js/store-intl.js?v=${EXPECTED_CACHE_BUST}`), `${key} must load store-intl.js?v=${EXPECTED_CACHE_BUST}`);
     assert.ok(!html.includes('/js/store-intl.js?v=20261224-mystery-v1'), `${key} must not retain old store-intl.js query`);
     assert.ok(html.includes('/js/cart-core-usd.js?v=20261221-usd-cart-v2'), `${key} must keep cart-core-usd.js intact`);
-    assert.ok(html.includes('/js/currency-estimate-usd.js?v=20261225-fx-v2'), `${key} must bump currency-estimate-usd.js to 20261225-fx-v2`);
-    assert.ok(html.includes('/js/consent-intl.js?v=20261225-intl-consent-v2'), `${key} must load consent-intl.js v2`);
+    assert.ok(html.includes('/js/currency-estimate-usd.js?v=20261226-fx-v3'), `${key} must bump currency-estimate-usd.js to 20261226-fx-v3`);
+    assert.ok(html.includes('/js/consent-intl.js?v=20261226-intl-consent-v3'), `${key} must load consent-intl.js v3`);
   }
 });

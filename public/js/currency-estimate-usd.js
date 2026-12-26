@@ -137,22 +137,22 @@
     const dt = escapeHtml(String(currencyInfo.asOf || RATES_AS_OF));
 
     if (locale === 'pt-pt' && country === 'PT') {
-      return `Preços oficiais em <strong>USD</strong>. Os valores em <strong>EUR</strong> (≈) usam a referência de conversão de ${dt} (inclui margem de câmbio de 6%; expira em 2026-12-28, sem taxa de serviço nem IVA). No cartão, o checkout de Portugal mostrou cerca de <strong>1,04 €</strong> de taxa de serviço e <strong>6% de IVA</strong> (ex.: 15,90 USD ≈ <strong>18,80 €</strong> no total). O <strong>PayPal</strong> cobra em USD.`;
+      return `Preços oficiais em <strong>USD</strong>. Os valores em <strong>EUR</strong> (≈) usam a referência de conversão de ${dt} (sem taxa de serviço nem IVA). No cartão, o checkout de Portugal mostrou cerca de <strong>1,04 €</strong> de taxa de serviço e <strong>6% de IVA</strong> (ex.: 15,90 USD ≈ <strong>18,80 €</strong> no total). O <strong>PayPal</strong> cobra em USD.`;
     }
     if (locale === 'es' && country === 'ES') {
-      return `Precios oficiales en <strong>USD</strong>. Los importes en <strong>EUR</strong> (≈) usan la referencia de conversión del ${dt} (incluye margen de cambio del 6%; expira el 2026-12-28, sin tarifa de servicio ni IVA). En tarjeta, el checkout de España mostró unos <strong>1,04 €</strong> de tarifa de servicio y <strong>4% de IVA</strong> (ej.: 15,90 USD ≈ <strong>18,45 €</strong> en total). <strong>PayPal</strong> cobra en USD.`;
+      return `Precios oficiales en <strong>USD</strong>. Los importes en <strong>EUR</strong> (≈) usan la referencia de conversión del ${dt} (sin tarifa de servicio ni IVA). En tarjeta, el checkout de España mostró unos <strong>1,04 €</strong> de tarifa de servicio y <strong>4% de IVA</strong> (ej.: 15,90 USD ≈ <strong>18,45 €</strong> en total). <strong>PayPal</strong> cobra en USD.`;
     }
     if (locale === 'en' && country === 'FR') {
-      return `Official prices are charged in <strong>USD</strong>. <strong>EUR</strong> amounts (≈) reflect the ${dt} checkout conversion reference (includes 6% FX spread; expires 2026-12-28) and exclude any platform service fee and French <strong>VAT</strong> (5.5% in checkout config on ${dt}). <strong>PayPal</strong> charges in USD. The final total appears before payment.`;
+      return `Official prices are charged in <strong>USD</strong>. <strong>EUR</strong> amounts (≈) reflect the ${dt} checkout conversion reference and exclude any platform service fee and French <strong>VAT</strong> (5.5% in checkout config on ${dt}). <strong>PayPal</strong> charges in USD. The final total appears before payment.`;
     }
     if (rawCur === 'EUR') {
       if (locale === 'pt-pt') {
-        return `Preços oficiais em <strong>USD</strong>. Os valores em <strong>EUR</strong> (≈) são estimativas pela referência de conversão de ${dt} (inclui margem de câmbio de 6%; expira em 2026-12-28), antes da taxa de serviço e do <strong>IVA</strong> aplicável ao teu país (varia entre 0% e 24% na zona euro). O <strong>PayPal</strong> cobra em USD e o total final aparece antes de pagar.`;
+        return `Preços oficiais em <strong>USD</strong>. Os valores em <strong>EUR</strong> (≈) são estimativas pela referência de conversão de ${dt}, antes da taxa de serviço e do <strong>IVA</strong> aplicável ao teu país (varia entre 0% e 24% na zona euro). O <strong>PayPal</strong> cobra em USD e o total final aparece antes de pagar.`;
       }
       if (locale === 'es') {
-        return `Precios oficiales en <strong>USD</strong>. Los importes en <strong>EUR</strong> (≈) son estimaciones según la referencia de conversión del ${dt} (incluye margen de cambio del 6%; expira el 2026-12-28), antes de la tarifa de servicio y del <strong>IVA</strong> aplicable a tu país (varía entre 0% y 24% en la zona euro). <strong>PayPal</strong> cobra en USD y el total final aparece antes de pagar.`;
+        return `Precios oficiales en <strong>USD</strong>. Los importes en <strong>EUR</strong> (≈) son estimaciones según la referencia de conversión del ${dt}, antes de la tarifa de servicio y del <strong>IVA</strong> aplicable a tu país (varía entre 0% y 24% en la zona euro). <strong>PayPal</strong> cobra en USD y el total final aparece antes de pagar.`;
       }
-      return `Official prices are charged in <strong>USD</strong>. <strong>EUR</strong> amounts (≈) use the ${dt} checkout conversion reference (includes 6% FX spread; expires 2026-12-28) and exclude any platform service fee and country-specific <strong>VAT</strong> (varies from 0% to 24% across the Eurozone). <strong>PayPal</strong> charges in USD and the final total appears before payment.`;
+      return `Official prices are charged in <strong>USD</strong>. <strong>EUR</strong> amounts (≈) use the ${dt} checkout conversion reference and exclude any platform service fee and country-specific <strong>VAT</strong> (varies from 0% to 24% across the Eurozone). <strong>PayPal</strong> charges in USD and the final total appears before payment.`;
     }
     if (locale === 'pt-pt') {
       return `Preços oficiais em <strong>USD</strong>. Os valores em <strong>${cur}</strong> (≈) são estimativas aproximadas pela referência de ${dt}, antes de eventual margem de câmbio, taxa de serviço e imposto/IVA aplicável ao teu país. No checkout, a conversão é automática para <strong>${cur}</strong> quando disponível (exceto <strong>PayPal</strong>, cobrado em USD) e o total final aparece antes de pagar.`;

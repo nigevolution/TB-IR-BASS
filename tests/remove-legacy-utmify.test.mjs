@@ -43,7 +43,7 @@ test("remove-legacy-utmify: preserva pixel principal 3042810826051489 (init úni
 
   for (const rel of ["public/pt-pt/index.html", "public/es/index.html", "public/en/index.html"]) {
     const src = read(rel);
-    assert.match(src, /\/js\/consent-intl\.js\?v=20261225-intl-consent-v2/, `${rel} deve carregar consent-intl.js v2`);
+    assert.match(src, /\/js\/consent-intl\.js\?v=20261226-intl-consent-v3/, `${rel} deve carregar consent-intl.js v3`);
   }
   const consentSrc = read("public/js/consent-intl.js");
   assert.match(consentSrc, /var\s+META_PIXEL\s*=\s*"3042810826051489"/);

@@ -105,14 +105,14 @@ test("currency-estimate-usd: getBannerNote and getCountryNote stay country-speci
   assert.match(ptNote, /EUR/);
   assert.match(ptNote, /PayPal/);
   assert.match(ptNote, /2026-12-25/);
-  assert.match(ptNote, /2026-12-28/);
+  assert.doesNotMatch(ptNote, /2026-12-28|margem de c[aâ]mbio|expira em/i);
   assert.match(ptNote, /1,04\s*€/);
   assert.match(ptNote, /18,80\s*€/);
   assert.match(ptNote, /6% de IVA/);
   assert.doesNotMatch(ptNote, /Cakto/i);
 
   const esCountryNote = fx.getBannerNote(fx.getCurrencyForCountry("ES"), "es");
-  assert.match(esCountryNote, /2026-12-28/);
+  assert.doesNotMatch(esCountryNote, /2026-12-28|margen de cambio|expira el/i);
   assert.match(esCountryNote, /1,04\s*€/);
   assert.match(esCountryNote, /18,45\s*€/);
   assert.match(esCountryNote, /4% de IVA/);
@@ -121,16 +121,24 @@ test("currency-estimate-usd: getBannerNote and getCountryNote stay country-speci
   const frNote = fx.getBannerNote(fx.getCurrencyForCountry("FR"), "en");
   assert.match(frNote, /5\.5%/);
   assert.match(frNote, /VAT/);
+  assert.doesNotMatch(frNote, /2026-12-28|6% FX spread|expires/i);
   assert.doesNotMatch(frNote, /18[.,]80|18[.,]45|1[.,]04/);
   assert.doesNotMatch(frNote, /Cakto/i);
 
   // Other Eurozone countries MUST NOT inherit PT/ES totals or fee figures
   const ieNote = fx.getBannerNote(fx.getCurrencyForCountry("IE"), "en");
   assert.match(ieNote, /0% to 24%/);
+  assert.doesNotMatch(ieNote, /2026-12-28|6% FX spread|expires/i);
   assert.doesNotMatch(ieNote, /18[.,]80|18[.,]45|1[.,]04/);
 
   const deNote = fx.getBannerNote(fx.getCurrencyForCountry("DE"), "en");
+  assert.doesNotMatch(deNote, /2026-12-28|6% FX spread|expires/i);
   assert.doesNotMatch(deNote, /18[.,]80|18[.,]45|1[.,]04/);
+
+  for (const [cc, loc] of [["IE", "pt-pt"], ["IE", "es"], ["DE", "pt-pt"], ["NL", "es"]]) {
+    const eurNote = fx.getBannerNote(fx.getCurrencyForCountry(cc), loc);
+    assert.doesNotMatch(eurNote, /2026-12-28|margem de c[aâ]mbio|margen de cambio|expira em|expira el|6%/i);
+  }
 
   const usNote = fx.getCountryNote("US", "en");
   assert.equal(fx.getCurrencyForCountry("US"), null);

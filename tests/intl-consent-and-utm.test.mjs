@@ -261,7 +261,7 @@ test("HTMLs internacionais removem rastreadores estáticos do head e carregam co
   for (const { key, file } of INTL_PAGES) {
     const html = fs.readFileSync(file, "utf8");
     const head = html.match(/<head>([\s\S]*?)<\/head>/i)?.[1] || "";
-    assert.ok(head.includes('/js/consent-intl.js?v=20261225-intl-consent-v2'), `${key} deve carregar consent-intl.js v2`);
+    assert.ok(head.includes('/js/consent-intl.js?v=20261226-intl-consent-v3'), `${key} deve carregar consent-intl.js v3`);
     assert.doesNotMatch(head, /googletagmanager\.com/i, `${key} não deve ter gtag estático`);
     assert.doesNotMatch(head, /connect\.facebook\.net|fbevents\.js/i, `${key} não deve ter fbevents estático`);
     assert.doesNotMatch(head, /cdn\.utmify\.com\.br/i, `${key} não deve ter UTMify estático`);
@@ -333,7 +333,14 @@ test("consent-intl.js: recusa persiste em nova carga, upgrade só-estatística�
   try {
     assert.equal(hRej.byId.get("tbc").hidden, true);
     assert.equal(hRej.headScripts.length, 0);
-    assert.equal(hRej.window.TBBassConsent.appendAllowedTracking("https://pay.cakto.com.br/xt9fy3s", "?utm_source=meta"), "https://pay.cakto.com.br/xt9fy3s");
+    assert.equal(hRej.window.TBBassConsent.appendAllowedTracking("https://pay.cakto.com.br/xt9fy3s", "?utm_source=meta&utm_campaign=c1&fbclid=x&gclid=g1"), "https://pay.cakto.com.br/xt9fy3s?utm_source=meta&utm_campaign=c1");
+    assert.deepEqual({ ...hRej.window.TBBassConsent.collectAllowedTracking("?utm_source=meta&utm_medium=paid&utm_campaign=c1&utm_term=t1&utm_content=ct1&fbclid=x&gclid=g1&gbraid=gb&wbraid=wb&sck=s1") }, {
+      utm_source: "meta",
+      utm_medium: "paid",
+      utm_campaign: "c1",
+      utm_term: "t1",
+      utm_content: "ct1"
+    });
   } finally { hRej.cleanup(); }
 
   // 2) Estatística somente -> abrir preferências -> aceitar Marketing => reload=1
@@ -456,6 +463,9 @@ test("páginas informativas de privacidade/cookies têm zero rastreamento, zero 
     const html = fs.readFileSync(file, "utf8");
     assert.ok(html.includes(`href="${canonical}"`), `${loc} deve definir canonical ${canonical}`);
     assert.ok(html.includes(`href="/${loc}/"`), `${loc} deve linkar de volta para /${loc}/`);
+    assert.match(html, /26 de dezembro de 2026|26 de diciembre de 2026|December 26, 2026/, `${loc}/${slug} deve atualizar data`);
+    assert.match(html, /utm_source[\s\S]*fbclid/, `${loc}/${slug} deve separar utm_* dos IDs de clique`);
+    assert.doesNotMatch(html, /não são anexados aos links nem aos pedidos|no se añaden a los enlaces ni a las solicitudes|are not appended to checkout links or requests/i, `${loc}/${slug} não deve dizer que utm_* é bloqueado`);
     for (const rx of forbiddenCommon) {
       assert.doesNotMatch(html, rx, `${loc}/${slug} contém conteúdo proibido: ${rx}`);
     }
@@ -529,7 +539,10 @@ test("consent-intl.js: Recusar grava escolha e não carrega rastreadores mesmo a
     const anchor = makeFakeElement("a");
     anchor.setAttribute("href", "https://pay.cakto.com.br/xt9fy3s");
     h.dispatchDocClick(anchor);
-    assert.equal(anchor.href, "https://pay.cakto.com.br/xt9fy3s", "UTMs não devem ser anexadas quando marketing foi recusado");
+    const rejectedUrl = new URL(anchor.href);
+    assert.equal(rejectedUrl.searchParams.get("utm_source"), "meta", "utm_* da URL deve ir ao checkout mesmo na recusa");
+    assert.equal(rejectedUrl.searchParams.get("fbclid"), null, "fbclid não deve ser anexado quando marketing foi recusado");
+    assert.equal(rejectedUrl.searchParams.get("gclid"), null, "gclid não deve ser anexado quando marketing foi recusado");
   } finally {
     h.cleanup();
   }
@@ -623,8 +636,13 @@ test("consent-intl.js: GPC é respeitado MESMO com preferências salvas {estatis
     assert.match(h.cookieJar, /tb_lang=en/);
     assert.doesNotMatch(h.cookieJar, /_fbp=|_gcl_au=/);
 
-    const decorated = h.window.TBBassConsent.appendAllowedTracking("https://pay.cakto.com.br/xt9fy3s", "?utm_source=meta&fbclid=blocked");
-    assert.equal(decorated, "https://pay.cakto.com.br/xt9fy3s");
+    const decorated = h.window.TBBassConsent.appendAllowedTracking("https://pay.cakto.com.br/xt9fy3s", "?utm_source=meta&utm_campaign=gpc_c&fbclid=blocked&gclid=blocked2&sck=s1");
+    const decoratedUrl = new URL(decorated);
+    assert.equal(decoratedUrl.searchParams.get("utm_source"), "meta", "utm_* em memória segue ao checkout mesmo com GPC");
+    assert.equal(decoratedUrl.searchParams.get("utm_campaign"), "gpc_c");
+    assert.equal(decoratedUrl.searchParams.get("fbclid"), null, "GPC deve bloquear fbclid");
+    assert.equal(decoratedUrl.searchParams.get("gclid"), null, "GPC deve bloquear gclid");
+    assert.equal(decoratedUrl.searchParams.get("sck"), null, "GPC deve bloquear sck");
 
     // Mesmo se abrir preferências e clicar em Aceitar com GPC ligado, marketing segue false
     h.byId.get("tbc-abrir").click();
@@ -922,22 +940,23 @@ const requireCartCore = () => reqMod("../public/js/cart-core-usd.js");
 const requireFx = () => reqMod("../public/js/currency-estimate-usd.js");
 
 function makeConsentMock(marketingAllowed) {
+  const utmOnly = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
+  const mktOnly = ["fbclid", "gclid", "gbraid", "wbraid", "sck"];
+  const allowedKeys = () => (marketingAllowed ? utmOnly.concat(mktOnly) : utmOnly);
   return {
     canTrackMarketing: () => marketingAllowed,
     collectAllowedTracking: (search) => {
-      if (!marketingAllowed) return {};
       const p = new URLSearchParams(search);
       const out = {};
-      for (const k of ["utm_source", "utm_medium", "utm_campaign", "fbclid", "gclid", "sck"]) {
+      for (const k of allowedKeys()) {
         if (p.get(k)) out[k] = p.get(k);
       }
       return out;
     },
     appendAllowedTracking: (rawUrl, search) => {
-      if (!marketingAllowed) return rawUrl;
       const u = new URL(rawUrl);
       const p = new URLSearchParams(search);
-      for (const k of ["utm_source", "utm_medium", "utm_campaign", "fbclid", "gclid", "sck"]) {
+      for (const k of allowedKeys()) {
         if (p.get(k) && !u.searchParams.has(k)) u.searchParams.set(k, p.get(k));
       }
       return u.href;
@@ -961,16 +980,20 @@ test("store-intl.js runtime: compra avulsa e pack respeitam consentimento para U
   assert.equal(singleUrlOk.searchParams.get("utm_campaign"), "pt_test");
   assert.equal(singleUrlOk.searchParams.get("fbclid"), "fb123");
 
-  // Single IR SEM consentimento marketing (recusado ou GPC)
+  // Single IR SEM consentimento marketing (recusado ou GPC) -> envia utm_* e bloqueia fbclid/gclid
   const sNo = runStoreIntlCheckoutHarness({
     locale: "pt-pt",
-    search: "?utm_source=meta&utm_campaign=pt_test&fbclid=fb123",
+    search: "?utm_source=meta&utm_campaign=pt_test&fbclid=fb123&gclid=gc123",
     country: "PT",
     cartSeed: ["fender-ultra-2"],
     consent: makeConsentMock(false)
   });
   sNo.byId.get("tbCartCheckoutBtn").click();
-  assert.equal(sNo.openedUrls[0], "https://pay.cakto.com.br/xt9fy3s");
+  const singleUrlNo = new URL(sNo.openedUrls[0]);
+  assert.equal(singleUrlNo.searchParams.get("utm_source"), "meta");
+  assert.equal(singleUrlNo.searchParams.get("utm_campaign"), "pt_test");
+  assert.equal(singleUrlNo.searchParams.get("fbclid"), null);
+  assert.equal(singleUrlNo.searchParams.get("gclid"), null);
 
   // Pack (2 IRs) COM consentimento marketing
   const pOk = runStoreIntlCheckoutHarness({
@@ -985,10 +1008,10 @@ test("store-intl.js runtime: compra avulsa e pack respeitam consentimento para U
   assert.equal(pOk.fetchCalls.length, 1);
   assert.deepEqual(pOk.fetchCalls[0].body.tracking, { utm_source: "google", gclid: "gc777" });
 
-  // Pack (2 IRs) SEM consentimento marketing
+  // Pack (2 IRs) SEM consentimento marketing -> envia apenas utm_*, bloqueia gclid/fbclid
   const pNo = runStoreIntlCheckoutHarness({
     locale: "en",
-    search: "?utm_source=google&gclid=gc777",
+    search: "?utm_source=google&utm_medium=cpc&gclid=gc777&fbclid=fb777",
     country: "US",
     cartSeed: ["fender-ultra-2", "sadowsky-metroline"],
     consent: makeConsentMock(false)
@@ -997,7 +1020,7 @@ test("store-intl.js runtime: compra avulsa e pack respeitam consentimento para U
   assert.match(pNo.noteEl.innerHTML, /\$0\.99 USD/, "US deve exibir aviso de taxa de serviço de ~$0.99");
   pNo.byId.get("tbCartCheckoutBtn").click();
   await new Promise((r) => setImmediate(r));
-  assert.deepEqual(pNo.fetchCalls[0].body.tracking, {});
+  assert.deepEqual(pNo.fetchCalls[0].body.tracking, { utm_source: "google", utm_medium: "cpc" });
 
   // Sem TBBassConsent (fail-closed) -> não envia tracking
   const pFailClosed = runStoreIntlCheckoutHarness({
@@ -1022,8 +1045,8 @@ test("store-intl.js runtime: compra avulsa e pack respeitam consentimento para U
   const consentDeferred = {
     canTrackMarketing: () => allowMkt,
     onChange: (cb) => changeListeners.push(cb),
-    collectAllowedTracking: (s) => allowMkt ? makeConsentMock(true).collectAllowedTracking(s) : {},
-    appendAllowedTracking: (u, s) => allowMkt ? makeConsentMock(true).appendAllowedTracking(u, s) : u
+    collectAllowedTracking: (s) => makeConsentMock(allowMkt).collectAllowedTracking(s),
+    appendAllowedTracking: (u, s) => makeConsentMock(allowMkt).appendAllowedTracking(u, s)
   };
   const hLinks = runStoreIntlCheckoutHarness({
     locale: "pt-pt",
@@ -1040,9 +1063,15 @@ test("store-intl.js runtime: compra avulsa e pack respeitam consentimento para U
   hLinks.win.openCardVideoModal("fender-ultra-2");
   const modalBuy = hLinks.doc.body.children[0].querySelector("#tbVideoModalBuyBtn");
   assert.match(modalBuy.href, /utm_source=meta/);
-  // Revoga sem reload -> onChange restaura link do card e do modal
+  // Revoga sem reload -> onChange remove fbclid e mantém apenas utm_* da URL atual
   allowMkt = false;
   changeListeners.forEach((cb) => cb({ marketing: false }));
-  assert.equal(modalBuy.href, "https://pay.cakto.com.br/xt9fy3s", "onChange deve limpar href do modal se marketing for revogado sem reload");
-  assert.equal(cardBuy.href, "https://pay.cakto.com.br/xt9fy3s", "onChange deve limpar href do card [data-buy-ir] se marketing for revogado sem reload");
+  const revokedModalUrl = new URL(modalBuy.href);
+  assert.equal(revokedModalUrl.searchParams.get("utm_source"), "meta");
+  assert.equal(revokedModalUrl.searchParams.get("utm_campaign"), "card_test");
+  assert.equal(revokedModalUrl.searchParams.get("fbclid"), null, "onChange deve remover fbclid do modal se marketing for revogado sem reload");
+  const revokedCardUrl = new URL(cardBuy.href);
+  assert.equal(revokedCardUrl.searchParams.get("utm_source"), "meta");
+  assert.equal(revokedCardUrl.searchParams.get("utm_campaign"), "card_test");
+  assert.equal(revokedCardUrl.searchParams.get("fbclid"), null, "onChange deve remover fbclid do card [data-buy-ir] se marketing for revogado sem reload");
 });

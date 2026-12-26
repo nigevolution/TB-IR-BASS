@@ -492,9 +492,7 @@
 
   function decorateCheckoutUrl(rawUrl) {
     const consent = getConsent();
-    if (!consent || typeof consent.canTrackMarketing !== "function" || !consent.canTrackMarketing()) {
-      return rawUrl;
-    }
+    if (!consent) return rawUrl;
     if (typeof consent.appendAllowedTracking === "function") {
       return consent.appendAllowedTracking(rawUrl, window.location.search);
     }
@@ -503,11 +501,12 @@
 
   function collectTracking() {
     const consent = getConsent();
-    if (!consent || typeof consent.canTrackMarketing !== "function" || !consent.canTrackMarketing()) {
-      return {};
-    }
+    if (!consent) return {};
     if (typeof consent.collectAllowedTracking === "function") {
       return consent.collectAllowedTracking(window.location.search);
+    }
+    if (typeof consent.canTrackMarketing !== "function" || !consent.canTrackMarketing()) {
+      return {};
     }
     const params = new URLSearchParams(window.location.search);
     const tracking = {};
@@ -792,12 +791,12 @@
       if (!c.canTrackMarketing()) {
         document.querySelectorAll("[data-buy-ir]").forEach((link) => {
           const prod = PRODUCTS_USD.find((item) => item.irId === link.dataset?.buyIr);
-          if (prod) link.href = prod.link;
+          if (prod) link.href = decorateCheckoutUrl(prod.link);
         });
         const modalBuy = document.getElementById("tbCardVideoDialog")?.querySelector?.("#tbVideoModalBuyBtn");
         if (modalBuy && activeVideoIrId) {
           const prod = PRODUCTS_USD.find((item) => item.irId === activeVideoIrId);
-          if (prod) modalBuy.href = prod.link;
+          if (prod) modalBuy.href = decorateCheckoutUrl(prod.link);
         }
       }
     });

@@ -12,8 +12,10 @@
   var META_PIXEL = "3042810826051489";
   var GA4 = "G-FNRVG1V5MC";
   var GOOGLE_ADS = "AW-18480330357";
-  var ALLOWED_TRACKING_KEYS = [
-    "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
+  var ALWAYS_ALLOWED_UTM_KEYS = [
+    "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"
+  ];
+  var MARKETING_CLICK_ID_KEYS = [
     "fbclid", "gclid", "gbraid", "wbraid", "sck"
   ];
   // Inclui nomes de chaves antigas apenas para limpeza ao recusar/revogar ou com GPC ativo.
@@ -251,12 +253,15 @@
   }
 
   function collectAllowedTracking(searchString) {
-    if (!api.canTrackMarketing()) return {};
+    var allowClickIds = api.canTrackMarketing();
+    var allowedKeys = allowClickIds
+      ? ALWAYS_ALLOWED_UTM_KEYS.concat(MARKETING_CLICK_ID_KEYS)
+      : ALWAYS_ALLOWED_UTM_KEYS;
     var out = {};
     try {
       var params = new URLSearchParams(typeof searchString === "string" ? searchString : (window.location.search || ""));
-      for (var i = 0; i < ALLOWED_TRACKING_KEYS.length; i += 1) {
-        var key = ALLOWED_TRACKING_KEYS[i];
+      for (var i = 0; i < allowedKeys.length; i += 1) {
+        var key = allowedKeys[i];
         var val = params.get(key);
         if (val) out[key] = String(val).slice(0, 200);
       }
@@ -265,7 +270,7 @@
   }
 
   function appendAllowedTracking(rawUrl, searchString) {
-    if (!rawUrl || !api.canTrackMarketing()) return rawUrl;
+    if (!rawUrl) return rawUrl;
     var tracking = collectAllowedTracking(searchString);
     var keys = Object.keys(tracking);
     if (keys.length === 0) return rawUrl;
@@ -282,7 +287,6 @@
   }
 
   function utmsNoCheckout(ev) {
-    if (!api.canTrackMarketing()) return;
     var target = ev && ev.target;
     var a = target && target.closest ? target.closest('a[href*="pay.cakto.com.br"]') : null;
     if (!a) return;

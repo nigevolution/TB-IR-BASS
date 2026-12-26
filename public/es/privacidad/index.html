@@ -42,7 +42,7 @@ footer p{margin:0 0 8px}
 </header>
 <main id="contenido">
 <h1>Privacidad y Cookies</h1>
-<p class="muted">Página informativa de la tienda internacional <strong>TB-BASS IR</strong> (<code>/es/</code>), en dólares (USD), dirigida a España y a los demás países hispanohablantes (AR, BO, CL, CO, CR, CU, DO, EC, GQ, GT, HN, MX, NI, PA, PE, PR, PY, SV, UY y VE). Actualizada el 25 de diciembre de 2026.</p>
+<p class="muted">Página informativa de la tienda internacional <strong>TB-BASS IR</strong> (<code>/es/</code>), en dólares (USD), dirigida a España y a los demás países hispanohablantes (AR, BO, CL, CO, CR, CU, DO, EC, GQ, GT, HN, MX, NI, PA, PE, PR, PY, SV, UY y VE). Actualizada el 26 de diciembre de 2026.</p>
 <div class="note">
   Esta página describe el funcionamiento técnico real de cookies, almacenamiento local, consentimiento y tratamiento de datos en la tienda <code>/es/</code>. Esta página no carga scripts ni establece cookies de seguimiento. Los términos comerciales y la política de reembolso vigentes siguen publicados en los enlaces indicados en el punto 5.
 </div>
@@ -61,14 +61,14 @@ footer p{margin:0 0 8px}
   <li><strong>Opt-in en todos los países, incluidos Estados Unidos:</strong> en la tienda <code>/es/</code>, los scripts y cookies de <strong>estadística</strong> y de <strong>marketing</strong> solo se activan tras tu aceptación explícita en el aviso de preferencias.</li>
   <li><strong>Botones equivalentes:</strong> &ldquo;Rechazar&rdquo;, &ldquo;Personalizar&rdquo; y &ldquo;Aceptar&rdquo; se muestran con el mismo peso visual. Cerrar con <code>Escape</code> no guarda aceptación.</li>
   <li><strong>Global Privacy Control (GPC):</strong> cuando tu navegador envía la señal GPC (<code>navigator.globalPrivacyControl === true</code>), el <strong>marketing permanece desactivado</strong> automáticamente, incluso si guardaste una preferencia previa o pulsas &ldquo;Aceptar&rdquo;.</li>
-  <li><strong>Sin aceptación, tras rechazo o con GPC:</strong> Google Analytics, Google Ads y Meta Pixel no se cargan en la tienda y los parámetros de atribución de la URL no se añaden a los enlaces ni a las solicitudes de checkout.</li>
+  <li><strong>Sin aceptación, tras rechazo o con GPC:</strong> Google Analytics, Google Ads y Meta Pixel no se cargan en la tienda y los identificadores de clic publicitario (<code>fbclid</code>, <code>gclid</code>, <code>gbraid</code>, <code>wbraid</code> y <code>sck</code>) no se envían al checkout. Los parámetros de campaña <code>utm_*</code> presentes en la URL actual solo se reenvían en memoria al checkout de Cakto, sin guardar cookies ni almacenamiento en el navegador.</li>
   <li><strong>Limpieza al rechazar o revocar:</strong> rechazar en la primera visita o revocar después elimina cookies y claves de estadística o marketing presentes en el navegador (incluidos restos antiguos), conservando el carrito (<code>tbbass_cart_usd_v1</code>) y el idioma (<code>tb_lang</code>).</li>
   <li><strong>Do Not Track (DNT):</strong> la tienda no utiliza la señal antigua DNT; utiliza el panel de preferencias de cookies o la señal GPC.</li>
 </ul>
 <p><a class="btn-secondary" href="/es/">Volver a la tienda para gestionar &ldquo;Preferencias de cookies&rdquo;</a></p>
 
 <h2 id="cookies">2. Cookies, almacenamiento local y parámetros de atribución</h2>
-<p>Sin consentimiento previo, solo los elementos necesarios y funcionales indicados abajo operan en la tienda <code>/es/</code>. Esta página informativa no establece cookies ni ejecuta código de terceros.</p>
+<p>Sin consentimiento previo, solo operan en la tienda <code>/es/</code> los elementos necesarios, funcionales y el reenvío en memoria de los parámetros <code>utm_*</code> presentes en la URL actual (sin cookies ni almacenamiento local). Esta página informativa no establece cookies ni ejecuta código de terceros.</p>
 <div class="table-wrap">
 <table>
 <thead><tr><th scope="col">Categoría</th><th scope="col">Proveedor / Tipo</th><th scope="col">Claves / Cookies</th><th scope="col">Duración y finalidad</th></tr></thead>
@@ -80,7 +80,8 @@ footer p{margin:0 0 8px}
 <tr><td>Estadística (opt-in)</td><td>Google Analytics 4 (<code>G-FNRVG1V5MC</code>, cookies)</td><td><code>_ga</code>, <code>_ga_*</code></td><td>Hasta 2 años (por defecto en GA4). Medición agregada de visitas y eventos de la tienda (<code>add_to_cart</code>, <code>preview_play</code>, <code>buy_click</code>, <code>begin_checkout</code>).</td></tr>
 <tr><td>Marketing (opt-in, respeta GPC)</td><td>Google Ads (<code>AW-18480330357</code>, cookies / <code>localStorage</code>)</td><td><code>_gcl_au</code>, <code>_gcl_aw</code>, <code>_gcl_dc</code>, <code>_gcl_ls</code></td><td>Normalmente hasta 90 días (según etiqueta/navegador). Atribución y medición de campañas de Google Ads.</td></tr>
 <tr><td>Marketing (opt-in, respeta GPC)</td><td>Meta Pixel (<code>3042810826051489</code>, cookies)</td><td><code>_fbp</code>, <code>_fbc</code></td><td>Normalmente hasta 90 días (según Meta/navegador). Atribución y medición de campañas de Meta (<code>PageView</code>, <code>ViewContent</code>).</td></tr>
-<tr><td>Marketing (opt-in, respeta GPC)</td><td>Parámetros de URL (no guardados en storage por la tienda)</td><td><code>utm_source</code>, <code>utm_medium</code>, <code>utm_campaign</code>, <code>utm_term</code>, <code>utm_content</code>, <code>fbclid</code>, <code>gclid</code>, <code>gbraid</code>, <code>wbraid</code>, <code>sck</code></td><td>Leídos solo de la URL actual y añadidos a enlaces/solicitudes de checkout de Cakto cuando marketing está autorizado y sin GPC.</td></tr>
+<tr><td>Atribución de campaña (sin storage)</td><td>Parámetros de URL (solo en memoria, sin cookies)</td><td><code>utm_source</code>, <code>utm_medium</code>, <code>utm_campaign</code>, <code>utm_term</code>, <code>utm_content</code></td><td>Leídos únicamente de la URL actual, sin guardarlos en el navegador, y reenviados a los enlaces/solicitudes de checkout de Cakto incluso sin aceptación de marketing o con GPC activo, para identificar la campaña de origen.</td></tr>
+<tr><td>Marketing (opt-in, respeta GPC)</td><td>Identificadores de clic (no guardados en storage por la tienda)</td><td><code>fbclid</code>, <code>gclid</code>, <code>gbraid</code>, <code>wbraid</code>, <code>sck</code></td><td>Leídos solo de la URL actual y añadidos a enlaces/solicitudes de checkout de Cakto únicamente cuando marketing está autorizado y sin GPC.</td></tr>
 </tbody>
 </table>
 </div>

@@ -42,7 +42,7 @@ footer p{margin:0 0 8px}
 </header>
 <main id="content">
 <h1>Privacy and Cookies</h1>
-<p class="muted">Factual information page for the <strong>TB-BASS IR</strong> international US dollar (USD) store (<code>/en/</code>), serving buyers outside Brazil, the Lusophone countries routed to <code>/pt-pt/</code>, and Spanish-speaking countries routed to <code>/es/</code>. Updated December 25, 2026.</p>
+<p class="muted">Factual information page for the <strong>TB-BASS IR</strong> international US dollar (USD) store (<code>/en/</code>), serving buyers outside Brazil, the Lusophone countries routed to <code>/pt-pt/</code>, and Spanish-speaking countries routed to <code>/es/</code>. Updated December 26, 2026.</p>
 <div class="note">
   This page explains the actual technical operation of cookies, browser storage, consent controls and data handling on the <code>/en/</code> store. This page loads zero scripts and sets zero tracking cookies. Existing commercial terms and refund policy remain published at the links listed in section 5.
 </div>
@@ -61,14 +61,14 @@ footer p{margin:0 0 8px}
   <li><strong>Opt-in in all countries, including the United States:</strong> on the <code>/en/</code> store, <strong>statistics</strong> and <strong>marketing</strong> scripts and cookies activate only after explicit acceptance in the preferences banner.</li>
   <li><strong>Equal buttons:</strong> &ldquo;Reject&rdquo;, &ldquo;Customize&rdquo; and &ldquo;Accept&rdquo; appear with equal visual weight. Pressing <code>Escape</code> never saves acceptance.</li>
   <li><strong>Global Privacy Control (GPC):</strong> when your browser sends the GPC signal (<code>navigator.globalPrivacyControl === true</code>), <strong>marketing stays disabled</strong> automatically, even if you previously saved preferences or click &ldquo;Accept&rdquo;.</li>
-  <li><strong>Before acceptance, after rejection or with GPC:</strong> Google Analytics, Google Ads and Meta Pixel do not load on the store, and URL attribution parameters are not appended to checkout links or requests.</li>
+  <li><strong>Before acceptance, after rejection or with GPC:</strong> Google Analytics, Google Ads and Meta Pixel do not load on the store, and ad click identifiers (<code>fbclid</code>, <code>gclid</code>, <code>gbraid</code>, <code>wbraid</code> and <code>sck</code>) are not sent to checkout. Campaign <code>utm_*</code> parameters present in the current page URL are forwarded in memory only to the Cakto checkout, without setting cookies or browser storage.</li>
   <li><strong>Cleanup on reject or withdrawal:</strong> rejecting on a first visit or revoking later clears statistics or marketing cookies and storage keys in the browser (including legacy remnants), while keeping the cart (<code>tbbass_cart_usd_v1</code>) and language (<code>tb_lang</code>).</li>
   <li><strong>Do Not Track (DNT):</strong> the store does not rely on the legacy DNT signal; use the store&rsquo;s privacy preferences control or GPC instead.</li>
 </ul>
 <p><a class="btn-secondary" href="/en/">Back to store to manage &ldquo;Your privacy choices&rdquo;</a></p>
 
 <h2 id="cookies">2. Cookies, browser storage and attribution parameters</h2>
-<p>Without prior consent, only the necessary and functional items below operate on the <code>/en/</code> store. This information page sets no cookies and runs no third-party code.</p>
+<p>Without prior consent, only the necessary and functional items below and in-memory forwarding of <code>utm_*</code> parameters from the current page URL (no cookies or local storage) operate on the <code>/en/</code> store. This information page sets no cookies and runs no third-party code.</p>
 <div class="table-wrap">
 <table>
 <thead><tr><th scope="col">Category</th><th scope="col">Provider / Type</th><th scope="col">Keys / Cookies</th><th scope="col">Duration and purpose</th></tr></thead>
@@ -80,7 +80,8 @@ footer p{margin:0 0 8px}
 <tr><td>Statistics (opt-in)</td><td>Google Analytics 4 (<code>G-FNRVG1V5MC</code>, cookies)</td><td><code>_ga</code>, <code>_ga_*</code></td><td>Up to 2 years (GA4 default). Aggregated traffic and store event measurement (<code>add_to_cart</code>, <code>preview_play</code>, <code>buy_click</code>, <code>begin_checkout</code>).</td></tr>
 <tr><td>Marketing (opt-in, honors GPC)</td><td>Google Ads (<code>AW-18480330357</code>, cookies / <code>localStorage</code>)</td><td><code>_gcl_au</code>, <code>_gcl_aw</code>, <code>_gcl_dc</code>, <code>_gcl_ls</code></td><td>Typically up to 90 days (per tag/browser). Google Ads campaign attribution and conversion measurement.</td></tr>
 <tr><td>Marketing (opt-in, honors GPC)</td><td>Meta Pixel (<code>3042810826051489</code>, cookies)</td><td><code>_fbp</code>, <code>_fbc</code></td><td>Typically up to 90 days (per Meta/browser). Meta campaign attribution and measurement (<code>PageView</code>, <code>ViewContent</code>).</td></tr>
-<tr><td>Marketing (opt-in, honors GPC)</td><td>URL parameters (not persisted in storage by the store)</td><td><code>utm_source</code>, <code>utm_medium</code>, <code>utm_campaign</code>, <code>utm_term</code>, <code>utm_content</code>, <code>fbclid</code>, <code>gclid</code>, <code>gbraid</code>, <code>wbraid</code>, <code>sck</code></td><td>Read from the current page URL only and appended to Cakto checkout links/requests when marketing is permitted without GPC.</td></tr>
+<tr><td>Campaign attribution (no storage)</td><td>URL parameters (in memory only, no cookies)</td><td><code>utm_source</code>, <code>utm_medium</code>, <code>utm_campaign</code>, <code>utm_term</code>, <code>utm_content</code></td><td>Read strictly from the current page URL without writing to browser storage, and forwarded to Cakto checkout links/requests even without marketing opt-in or with GPC active, to identify the campaign source.</td></tr>
+<tr><td>Marketing (opt-in, honors GPC)</td><td>Click identifiers (not persisted in storage by the store)</td><td><code>fbclid</code>, <code>gclid</code>, <code>gbraid</code>, <code>wbraid</code>, <code>sck</code></td><td>Read from the current page URL only and appended to Cakto checkout links/requests only when marketing is permitted without GPC.</td></tr>
 </tbody>
 </table>
 </div>
