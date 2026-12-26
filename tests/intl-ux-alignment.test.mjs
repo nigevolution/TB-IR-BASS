@@ -16,7 +16,7 @@ const LOCALES = {
     ariaPrefix: 'Hear the transformation for ',
     meterTotal: '30% OFF your total',
     support24: /24 business hours/i,
-    support7d: /7-day/i,
+    support14d: /14-day/i,
     supportStrings: /fresh or lightly used strings/i,
     compatWav: /Immediate release/i,
     compat14d: /After 14 days/i
@@ -27,7 +27,7 @@ const LOCALES = {
     ariaPrefix: 'Escucha la transformación de ',
     meterTotal: '30% de descuento en el total',
     support24: /24 horas hábiles/i,
-    support7d: /7 días/i,
+    support14d: /14 días/i,
     supportStrings: /cuerdas nuevas o seminuevas/i,
     compatWav: /Liberación inmediata/i,
     compat14d: /A los 14 días/i
@@ -38,7 +38,7 @@ const LOCALES = {
     ariaPrefix: 'Ouve a transformação de ',
     meterTotal: '30% de desconto no total',
     support24: /24 horas úteis/i,
-    support7d: /7 dias/i,
+    support14d: /14 dias/i,
     supportStrings: /cordas novas ou pouco usadas/i,
     compatWav: /Libertação imediata/i,
     compat14d: /Após 14 dias/i
@@ -168,9 +168,8 @@ for (const [localeKey, cfg] of Object.entries(LOCALES)) {
     assert.match(strip, /tb-compat-card is-nam/);
     assert.match(strip, cfg.compatWav);
     assert.match(strip, cfg.compat14d);
-    const htmlWithoutSupport = html.replace(extractSection(html, 'section', 'suporte-pos-compra'), '');
-    assert.doesNotMatch(htmlWithoutSupport, /(?<!\d)7\s*(days|días|dias)\b/i, `${localeKey} não deve manter 7 dias fora da seção de reembolso`);
-    assert.doesNotMatch(storeIntlSrc, /(?<!\d)7\s*(days|días|dias)\b/i, `store-intl.js não deve manter 7 dias`);
+    assert.doesNotMatch(html, /(?<!\d)7-?\s*(days|day|días|día|dias|dia)\b/i, `${localeKey} não deve manter 7 dias em nenhum trecho da loja internacional`);
+    assert.doesNotMatch(storeIntlSrc, /(?<!\d)7-?\s*(days|day|días|día|dias|dia)\b/i, `store-intl.js não deve manter 7 dias`);
     assert.match(strip, /M-EFCS/);
     assert.match(strip, /CubeSuite/);
     assert.doesNotMatch(strip, /Zoom B1 Four|Zoom B3n/i);
@@ -200,7 +199,8 @@ for (const [localeKey, cfg] of Object.entries(LOCALES)) {
     const support = extractSection(html, 'section', 'suporte-pos-compra');
     assert.ok(support, `${localeKey} deve possuir #suporte-pos-compra`);
     assert.match(support, cfg.support24);
-    assert.match(support, cfg.support7d);
+    assert.match(support, cfg.support14d);
+    assert.doesNotMatch(support, /(?<!\d)7-?\s*(days|day|días|día|dias|dia)\b/i, `${localeKey} #suporte-pos-compra não deve manter 7 dias`);
     assert.match(support, cfg.supportStrings);
     assert.match(support, /href="\/politica-de-devolucao\/"/);
     assert.match(support, /href="#tbFooterSupport"/);
