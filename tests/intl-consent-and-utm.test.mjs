@@ -397,16 +397,15 @@ test("páginas informativas de privacidade/cookies têm zero rastreamento, zero 
     assert.equal(fs.existsSync(path.join(ROOT, "public", loc, "legal")), false, `public/${loc}/legal não deve existir`);
   }
 
-  const AUTH_LEGAL_NAME = "46.599.827 ELBS FERREIRA NOBRE";
-  const AUTH_CNPJ = "46.599.827/0001-64";
-
   const forbiddenCommon = [
+    /\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/,
+    /\b\d{2}\.\d{3}\.\d{3}\s+[A-ZÀ-Ý]{2,}/,
     /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/,
     /\[PREENCHER|\[CONFIRMAR|\[DEFINIR|\[DRAFT\]/i,
     /RASCUNHO|BORRADOR/i,
     /a confirmar|por confirmar|to be confirmed|\bpendente\b|\bpendiente\b|\bpending\b/i,
     /nota-interna|Nota interna|Internal tax review|Mandatory internal review/i,
-    /TB[-\s]?BASS\s+IR\s+Ltda\.?|\bLtda\.?\b/i,
+    /raz[aã]o\s+social|raz[oó]n\s+social|legal\s+entity|legal\s+name/i,
     /conformidade\s+completa|em\s+conformidade\s+com|fully\s+compliant|cumple\s+plenamente|GDPR\s+compliant|RGPD\s+compliant/i,
     /nigevolution|45%|10%|fees_international_retrieve|internationalTaxAbsorbed|EUA_SEM_AVISO/i,
     /ajuda\/116|ajuda\/36|ajuda\/153|Minhas Vendas|PT 6%/i,
@@ -463,36 +462,6 @@ test("páginas informativas de privacidade/cookies têm zero rastreamento, zero 
     for (const rx of mustHaveCommon) {
       assert.match(html, rx, `${loc}/${slug} deve documentar: ${rx}`);
     }
-    const cnpjMatches = html.match(/\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/g) || [];
-    assert.deepEqual(cnpjMatches, [AUTH_CNPJ], `${loc}/${slug} deve conter exclusivamente o CNPJ autorizado`);
-    assert.ok(html.includes(AUTH_LEGAL_NAME), `${loc}/${slug} deve conter a razão social oficial autorizada`);
-    assert.match(html, /TB Bass IR|TB-BASS IR/, `${loc}/${slug} deve manter TB Bass IR como marca`);
-    assert.doesNotMatch(html, /(?:raz[aã]o\s+social|raz[oó]n\s+social|legal\s+name)[^<\n]{0,40}TB[-\s]?BASS\s+IR/i, `${loc}/${slug} não deve chamar a marca de razão social`);
-  }
-});
-
-test("rodapés internacionais exibem exclusivamente marca TB Bass IR, razão social e CNPJ brasileiro autorizados", () => {
-  const AUTH_LEGAL_NAME = "46.599.827 ELBS FERREIRA NOBRE";
-  const AUTH_CNPJ = "46.599.827/0001-64";
-  const locales = [
-    { key: "pt-pt", label: /Razão social:.*46\.599\.827 ELBS FERREIRA NOBRE/, cnpjLabel: /CNPJ \(registo empresarial brasileiro\):.*46\.599\.827\/0001-64/ },
-    { key: "es", label: /Razón social:.*46\.599\.827 ELBS FERREIRA NOBRE/, cnpjLabel: /CNPJ \(registro empresarial brasileño\):.*46\.599\.827\/0001-64/ },
-    { key: "en", label: /Official legal name:.*46\.599\.827 ELBS FERREIRA NOBRE/, cnpjLabel: /CNPJ \(Brazilian business registration\):.*46\.599\.827\/0001-64/ }
-  ];
-  for (const cfg of locales) {
-    const html = fs.readFileSync(path.join(ROOT, "public", cfg.key, "index.html"), "utf8");
-    const entityBlock = html.match(/<div class="tb-footer-legal-entity">([\s\S]*?)<\/div>/)?.[1] || "";
-    assert.ok(entityBlock, `${cfg.key} deve conter bloco discreto .tb-footer-legal-entity no rodapé`);
-    assert.match(entityBlock, /TB Bass IR/);
-    assert.match(entityBlock, cfg.label);
-    assert.match(entityBlock, cfg.cnpjLabel);
-    assert.doesNotMatch(entityBlock, /Ltda\.?/i);
-    assert.doesNotMatch(entityBlock, /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/);
-    assert.doesNotMatch(entityBlock, /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
-    const allCnpjs = html.match(/\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/g) || [];
-    assert.deepEqual(allCnpjs, [AUTH_CNPJ], `${cfg.key} deve conter exclusivamente o CNPJ autorizado`);
-    assert.ok(html.includes(AUTH_LEGAL_NAME));
-    assert.doesNotMatch(html, /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/, `${cfg.key} não deve conter CPF`);
   }
 });
 
