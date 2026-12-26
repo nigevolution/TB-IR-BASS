@@ -19,7 +19,7 @@ const LOCALES = {
     support7d: /7-day/i,
     supportStrings: /fresh or lightly used strings/i,
     compatWav: /Immediate release/i,
-    compat7d: /After 7 days/i
+    compat14d: /After 14 days/i
   },
   es: {
     file: path.join(ROOT, 'public', 'es', 'index.html'),
@@ -30,7 +30,7 @@ const LOCALES = {
     support7d: /7 días/i,
     supportStrings: /cuerdas nuevas o seminuevas/i,
     compatWav: /Liberación inmediata/i,
-    compat7d: /A los 7 días/i
+    compat14d: /A los 14 días/i
   },
   'pt-pt': {
     file: path.join(ROOT, 'public', 'pt-pt', 'index.html'),
@@ -41,7 +41,7 @@ const LOCALES = {
     support7d: /7 dias/i,
     supportStrings: /cordas novas ou pouco usadas/i,
     compatWav: /Libertação imediata/i,
-    compat7d: /Após 7 dias/i
+    compat14d: /Após 14 dias/i
   }
 };
 
@@ -167,7 +167,10 @@ for (const [localeKey, cfg] of Object.entries(LOCALES)) {
     assert.match(strip, /tb-compat-card is-am4/);
     assert.match(strip, /tb-compat-card is-nam/);
     assert.match(strip, cfg.compatWav);
-    assert.match(strip, cfg.compat7d);
+    assert.match(strip, cfg.compat14d);
+    const htmlWithoutSupport = html.replace(extractSection(html, 'section', 'suporte-pos-compra'), '');
+    assert.doesNotMatch(htmlWithoutSupport, /(?<!\d)7\s*(days|días|dias)\b/i, `${localeKey} não deve manter 7 dias fora da seção de reembolso`);
+    assert.doesNotMatch(storeIntlSrc, /(?<!\d)7\s*(days|días|dias)\b/i, `store-intl.js não deve manter 7 dias`);
     assert.match(strip, /M-EFCS/);
     assert.match(strip, /CubeSuite/);
     assert.doesNotMatch(strip, /Zoom B1 Four|Zoom B3n/i);

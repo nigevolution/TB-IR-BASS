@@ -12,7 +12,7 @@ const INTL_PAGES = [
   { key: "es", file: path.join(ROOT, "public", "es", "index.html"), expectedLabel: "Comprar ahora" },
   { key: "en", file: path.join(ROOT, "public", "en", "index.html"), expectedLabel: "Buy now" }
 ];
-const EXPECTED_CACHE_BUST = "20261226-mystery-14d-v1";
+const EXPECTED_CACHE_BUST = "20261226-delivery-14d-v1";
 
 function renderCardsHtml(locale) {
   const cards = [];

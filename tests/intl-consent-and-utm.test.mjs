@@ -464,7 +464,7 @@ test("páginas informativas de privacidade/cookies têm zero rastreamento, zero 
     assert.ok(html.includes(`href="${canonical}"`), `${loc} deve definir canonical ${canonical}`);
     assert.ok(html.includes(`href="/${loc}/"`), `${loc} deve linkar de volta para /${loc}/`);
     assert.match(html, /26 de dezembro de 2026|26 de diciembre de 2026|December 26, 2026/, `${loc}/${slug} deve atualizar data`);
-    assert.match(html, /14 dias|14 días|14 days/, `${loc}/${slug} deve documentar IR Misterioso em 14 dias`);
+    assert.match(html, /AM4Data, NAM e IR Misterioso de brinde ao fim de 14 dias|AM4Data, NAM e IR Misterioso de regalo a los 14 días|AM4Data, NAM and the bonus Mystery IR unlocked after 14 days/, `${loc}/${slug} deve documentar AM4Data, NAM e IR Misterioso em 14 dias`);
     assert.match(html, /utm_source[\s\S]*fbclid/, `${loc}/${slug} deve separar utm_* dos IDs de clique`);
     assert.doesNotMatch(html, /não são anexados aos links nem aos pedidos|no se añaden a los enlaces ni a las solicitudes|are not appended to checkout links or requests/i, `${loc}/${slug} não deve dizer que utm_* é bloqueado`);
     for (const rx of forbiddenCommon) {
