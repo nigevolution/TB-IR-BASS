@@ -462,3 +462,30 @@ for (const [localeKey, expectedChips] of Object.entries(EXPECTED_INTL_SPECS)) {
     }
   });
 }
+
+const EXPECTED_FOOTER_CONTACT = {
+  en: { label: 'TB-BASS IR contact person:', emailLabel: 'Business email:' },
+  es: { label: 'Contacto responsable TB-BASS IR:', emailLabel: 'Correo comercial:' },
+  'pt-pt': { label: 'Contacto responsável TB-BASS IR:', emailLabel: 'Email comercial:' }
+};
+
+for (const [localeKey, expected] of Object.entries(EXPECTED_FOOTER_CONTACT)) {
+  test(`${localeKey}: rodapé exibe somente contato responsável autorizado sem alegar vendedor jurídico nem revelar loja BR`, () => {
+    const html = fs.readFileSync(LOCALES[localeKey].file, 'utf8');
+    const footer = html.match(/<footer>([\s\S]*?)<\/footer>/i)?.[1] || '';
+    assert.ok(footer, `${localeKey} deve possuir <footer>`);
+
+    const block = footer.match(/<div class="tb-footer-contact"[^>]*>([\s\S]*?)<\/div>/i)?.[1] || '';
+    assert.ok(block, `${localeKey} rodapé deve exibir .tb-footer-contact`);
+    assert.ok(block.includes(expected.label), `${localeKey} deve usar rótulo localizado "${expected.label}"`);
+    assert.ok(block.includes(expected.emailLabel), `${localeKey} deve usar rótulo localizado "${expected.emailLabel}"`);
+    assert.ok(block.includes('Silas Marinho de Souza'), `${localeKey} deve incluir Silas Marinho de Souza`);
+    assert.ok(block.includes('href="mailto:tbbassir@gmail.com"'), `${localeKey} deve linkar mailto:tbbassir@gmail.com`);
+    assert.ok(block.includes('>tbbassir@gmail.com</a>'), `${localeKey} deve exibir tbbassir@gmail.com`);
+
+    // Proibido alegar vendedor jurídico/beneficiário, incluir outros dados pessoais ou revelar loja BR
+    assert.doesNotMatch(block, /vendedor\s+jur[ií]dico|legal\s+seller|legal\s+entity|merchant\s+of\s+record|benefici[aá]rio|beneficiary|raz[aã]o\s+social|raz[oó]n\s+social|cnpj|cpf|endere[cç]o|direcci[oó]n|address|cakto|elbs|loja\s+br|loja\s+brasileira|brazil\s+store|tienda\s+brasile/i);
+    const emails = [...new Set([...footer.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)].map((m) => m[0].toLowerCase()))];
+    assert.deepEqual(emails, ['tbbassir@gmail.com'], `${localeKey} rodapé deve conter somente tbbassir@gmail.com`);
+  });
+}
