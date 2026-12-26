@@ -16,7 +16,7 @@ function pos(text, token){
 test('hero comunica resultado e oferece dois caminhos claros', () => {
   assert.match(html, /id="conversionHero"/);
   assert.match(html, /O timbre de baixos premium direto na sua pedaleira\./);
-  assert.match(html, />Ver os timbres</);
+  assert.match(html, />Escolher meu timbre</);
   assert.match(html, />Testar meu baixo grátis</);
 });
 

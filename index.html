@@ -4391,6 +4391,7 @@
     }
     /* TB-THEME-STUDIO-END */
   </style>
+<link rel="stylesheet" href="/js/br-conversion-refinements.css?v=20261226">
 </head>
 
 <body>
@@ -4468,26 +4469,26 @@
   <div class="conversion-left">
     <span class="conversion-kicker"><img class="tb-xmas-tree--mini" src="/assets/natal-tree-real.png" alt="" width="405" height="640" aria-hidden="true" decoding="async"> TB-BASS IR • WAV 24-BIT • AM4DATA • NAM</span>
     <h1>O timbre de baixos premium direto na sua pedaleira.</h1>
-    <p class="conversion-copy">Capturas de 20 contrabaixos de referência em WAV 24-bit, AM4Data (M-VAVE AM4) e NAM. Leve o caráter de cada timbre direto para a sua pedaleira ou plugin.</p>
+    <p class="conversion-copy">Escolha entre 20 timbres de contrabaixos de referência. Carregue os arquivos na sua pedaleira ou plugin compatível e descubra novas possibilidades para tocar e gravar.</p>
 
     <!-- LISTA DE DESTAQUES PREMIUM -->
-    <div class="hero-feature-list">
+    <div class="tb-conv-value" hidden><div><span>IRs individuais a partir de</span><strong id="tbConvStartingPrice">R$ 39<span>,00</span></strong></div><a href="#kit-vitrine"><span id="tbConvPromoLabel">DESCONTO PROGRESSIVO</span><b id="tbConvPromoTitle">Monte seu Kit Livre →</b></a></div><div class="hero-feature-list">
       <div class="hero-feature-item">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff9a3c" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-        <span>WAV 24-bit / 48 kHz mono, AM4Data (M-VAVE AM4) e NAM (v0.7.0 / 48 kHz)</span>
+        <span>3 formatos inclusos: WAV, AM4Data e NAM.</span>
       </div>
       <div class="hero-feature-item">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff9a3c" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-        <span>WAV IR p/ pedaleiras/plugins; AM4Data p/ linha M-VAVE AM4; NAM p/ DAW/hosts compatíveis</span>
+        <span>Use os formatos compatíveis com o seu equipamento.</span>
       </div>
       <div class="hero-feature-item">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff9a3c" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-        <span>Envio imediato do IR (.WAV 24-bit); AM4Data e NAM liberados após 7 dias na Cakto</span>
+        <span>Receba o WAV na hora; AM4Data e NAM em 7 dias.</span>
       </div>
     </div>
 
     <div class="conversion-actions">
-      <a class="conversion-primary" href="#produtos">Ver os timbres</a>
+      <a class="conversion-primary" href="#produtos">Escolher meu timbre</a>
       <a class="conversion-secondary" href="#video-demo"><span aria-hidden="true">▶</span> Ouvir demonstração dos timbres</a>
       <button type="button" class="conversion-secondary tb-test-hidden" hidden aria-hidden="true" onclick="openIRTestSupport('', 'TB-BASS IR')">Testar meu baixo grátis</button>
     </div>
@@ -5001,7 +5002,7 @@
     <p id="kitSubcopy">Sem combo fechado: escolha 2 IRs (10% OFF), 3 IRs (20% OFF) ou 4+ IRs. A partir de 4 IRs, ganhe 40% de desconto no total na Oferta de Natal (até 25/12/2026).</p>
   </div>
 
-  <div id="tbKitTierGrid" class="kit-tier-grid">
+  <div class="tb-conv-saving" hidden><div><span>EXEMPLO REAL • 4 MAIS VENDIDOS</span><strong><del id="tbConvExampleOld"></del> <b id="tbConvExampleTotal"></b></strong></div><div class="tb-conv-save-badge">Economize <b id="tbConvExampleSaving"></b><small id="tbConvExampleDiscount"></small></div></div><div id="tbKitTierGrid" class="kit-tier-grid">
     <article class="kit-tier-card" data-tier="2">
       <div class="kit-tier-top">
         <span class="kit-tier-count">2 IRs</span>
@@ -5040,7 +5041,7 @@
     </div>
     <progress id="tbKitProgress" class="tb-kit-progress" max="4" value="0" aria-labelledby="tbKitMeterStatus"></progress>
     <div class="kit-cta-row">
-      <a class="tb-kit-cta-primary" href="#produtos">Escolher meus IRs abaixo ↓</a>
+      <a class="tb-kit-cta-primary" href="#produtos">Montar meu kit com desconto ↓</a>
       <button type="button" id="tbKitQuickFillBtn" class="tb-kit-cta-secondary">⚡ Testar 4 mais vendidos (ver 40% OFF)</button>
     </div>
   </div>
@@ -5452,5 +5453,6 @@ document.addEventListener('click', function(e){
   })();
 </script>
 
+<script src="/js/br-conversion-refinements.js?v=20261226"></script>
 </body>
 </html>
