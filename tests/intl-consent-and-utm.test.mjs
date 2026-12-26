@@ -381,19 +381,21 @@ test("consent-intl.js remove UTMify completamente (mantendo apenas limpeza de ch
   assert.match(src, /STORAGE_MARKETING_RE[\s\S]*utmify/i, "limpeza de storage pode remover restos legados de visitas antigas");
 });
 
-test("rodapés internacionais apontam privacidade/cookies para páginas informativas próprias e preservam links existentes de reembolso/termos", () => {
+test("rodapés internacionais apontam privacidade, cookies, reembolso e termos para páginas internacionais próprias", () => {
   const specs = [
-    { key: "pt-pt", priv: "/pt-pt/privacidade/", cookies: "/pt-pt/privacidade/#cookies" },
-    { key: "es", priv: "/es/privacidad/", cookies: "/es/privacidad/#cookies" },
-    { key: "en", priv: "/en/privacy/", cookies: "/en/privacy/#cookies" }
+    { key: "pt-pt", priv: "/pt-pt/privacidade/", cookies: "/pt-pt/privacidade/#cookies", refund: "/pt-pt/reembolso/", terms: "/pt-pt/termos/" },
+    { key: "es", priv: "/es/privacidad/", cookies: "/es/privacidad/#cookies", refund: "/es/reembolso/", terms: "/es/terminos/" },
+    { key: "en", priv: "/en/privacy/", cookies: "/en/privacy/#cookies", refund: "/en/refund/", terms: "/en/terms/" }
   ];
   for (const sp of specs) {
     const html = fs.readFileSync(path.join(ROOT, "public", sp.key, "index.html"), "utf8");
     assert.ok(html.includes(`href="${sp.priv}"`), `${sp.key} deve linkar privacidade para ${sp.priv}`);
     assert.ok(html.includes(`href="${sp.cookies}"`), `${sp.key} deve linkar cookies para ${sp.cookies}`);
+    assert.ok(html.includes(`href="${sp.refund}"`), `${sp.key} deve linkar reembolso para ${sp.refund}`);
+    assert.ok(html.includes(`href="${sp.terms}"`), `${sp.key} deve linkar termos para ${sp.terms}`);
     assert.ok(!html.includes('href="/politica-de-privacidade/"'), `${sp.key} não deve mais linkar para /politica-de-privacidade/ BR`);
-    assert.ok(html.includes('href="/politica-de-devolucao/"'), `${sp.key} deve preservar link existente /politica-de-devolucao/`);
-    assert.ok(html.includes('href="/termos-de-uso/"'), `${sp.key} deve preservar link existente /termos-de-uso/`);
+    assert.ok(!html.includes('href="/politica-de-devolucao/"'), `${sp.key} não deve mais linkar para /politica-de-devolucao/ BR`);
+    assert.ok(!html.includes('href="/termos-de-uso/"'), `${sp.key} não deve mais linkar para /termos-de-uso/ BR`);
     assert.doesNotMatch(html, /\/legal\//, `${sp.key} não deve apontar para rascunhos /legal/`);
   }
 });
@@ -427,8 +429,8 @@ test("páginas informativas de privacidade/cookies têm zero rastreamento, zero 
     /TB-BASS IR/,
     /wa\.me\/message\/3QND546Y75L3M1/,
     /instagram\.com\/silasmarinhobx/,
-    /href="\/politica-de-devolucao\/"/,
-    /href="\/termos-de-uso\/"/,
+    /href="\/(?:pt-pt\/reembolso|es\/reembolso|en\/refund)\/"/,
+    /href="\/(?:pt-pt\/termos|es\/terminos|en\/terms)\/"/,
     /tbbass_cart_usd_v1/,
     /tb_consent_v1/,
     /tb_lang/,
@@ -463,6 +465,8 @@ test("páginas informativas de privacidade/cookies têm zero rastreamento, zero 
     const html = fs.readFileSync(file, "utf8");
     assert.ok(html.includes(`href="${canonical}"`), `${loc} deve definir canonical ${canonical}`);
     assert.ok(html.includes(`href="/${loc}/"`), `${loc} deve linkar de volta para /${loc}/`);
+    assert.ok(!html.includes('href="/politica-de-devolucao/"'), `${loc}/${slug} não deve mais linkar para /politica-de-devolucao/ BR`);
+    assert.ok(!html.includes('href="/termos-de-uso/"'), `${loc}/${slug} não deve mais linkar para /termos-de-uso/ BR`);
     assert.match(html, /26 de dezembro de 2026|26 de diciembre de 2026|December 26, 2026/, `${loc}/${slug} deve atualizar data`);
     assert.match(html, /AM4Data, NAM e IR Misterioso de brinde ao fim de 14 dias|AM4Data, NAM e IR Misterioso de regalo a los 14 días|AM4Data, NAM and the bonus Mystery IR unlocked after 14 days/, `${loc}/${slug} deve documentar AM4Data, NAM e IR Misterioso em 14 dias`);
     assert.match(html, /utm_source[\s\S]*fbclid/, `${loc}/${slug} deve separar utm_* dos IDs de clique`);

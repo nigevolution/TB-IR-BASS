@@ -19,7 +19,8 @@ const LOCALES = {
     support14d: /14-day/i,
     supportStrings: /fresh or lightly used strings/i,
     compatWav: /Immediate release/i,
-    compat14d: /After 14 days/i
+    compat14d: /After 14 days/i,
+    refundHref: '/en/refund/'
   },
   es: {
     file: path.join(ROOT, 'public', 'es', 'index.html'),
@@ -30,7 +31,8 @@ const LOCALES = {
     support14d: /14 días/i,
     supportStrings: /cuerdas nuevas o seminuevas/i,
     compatWav: /Liberación inmediata/i,
-    compat14d: /A los 14 días/i
+    compat14d: /A los 14 días/i,
+    refundHref: '/es/reembolso/'
   },
   'pt-pt': {
     file: path.join(ROOT, 'public', 'pt-pt', 'index.html'),
@@ -41,7 +43,8 @@ const LOCALES = {
     support14d: /14 dias/i,
     supportStrings: /cordas novas ou pouco usadas/i,
     compatWav: /Libertação imediata/i,
-    compat14d: /Após 14 dias/i
+    compat14d: /Após 14 dias/i,
+    refundHref: '/pt-pt/reembolso/'
   }
 };
 
@@ -202,7 +205,8 @@ for (const [localeKey, cfg] of Object.entries(LOCALES)) {
     assert.match(support, cfg.support14d);
     assert.doesNotMatch(support, /(?<!\d)7-?\s*(days|day|días|día|dias|dia)\b/i, `${localeKey} #suporte-pos-compra não deve manter 7 dias`);
     assert.match(support, cfg.supportStrings);
-    assert.match(support, /href="\/politica-de-devolucao\/"/);
+    assert.ok(support.includes(`href="${cfg.refundHref}"`), `${localeKey} #suporte-pos-compra deve linkar ${cfg.refundHref}`);
+    assert.ok(!support.includes('href="/politica-de-devolucao/"'), `${localeKey} #suporte-pos-compra não deve linkar página BR`);
     assert.match(support, /href="#tbFooterSupport"/);
     assert.doesNotMatch(support, /CDC|Art\.\s*49/i);
     assert.match(html, /id="tbFooterSupport"/);
@@ -487,5 +491,39 @@ for (const [localeKey, expected] of Object.entries(EXPECTED_FOOTER_CONTACT)) {
     assert.doesNotMatch(block, /vendedor\s+jur[ií]dico|legal\s+seller|legal\s+entity|merchant\s+of\s+record|benefici[aá]rio|beneficiary|raz[aã]o\s+social|raz[oó]n\s+social|cnpj|cpf|endere[cç]o|direcci[oó]n|address|cakto|elbs|loja\s+br|loja\s+brasileira|brazil\s+store|tienda\s+brasile/i);
     const emails = [...new Set([...footer.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)].map((m) => m[0].toLowerCase()))];
     assert.deepEqual(emails, ['tbbassir@gmail.com'], `${localeKey} rodapé deve conter somente tbbassir@gmail.com`);
+  });
+}
+
+const INTL_LEGAL_PAGES = [
+  { file: 'public/pt-pt/reembolso/index.html', canonical: 'https://tbbassir.com.br/pt-pt/reembolso/', store: '/pt-pt/', other: '/pt-pt/termos/', priv: '/pt-pt/privacidade/', re14: /14 dias/i },
+  { file: 'public/pt-pt/termos/index.html', canonical: 'https://tbbassir.com.br/pt-pt/termos/', store: '/pt-pt/', other: '/pt-pt/reembolso/', priv: '/pt-pt/privacidade/', re14: /14 dias/i },
+  { file: 'public/es/reembolso/index.html', canonical: 'https://tbbassir.com.br/es/reembolso/', store: '/es/', other: '/es/terminos/', priv: '/es/privacidad/', re14: /14 días/i },
+  { file: 'public/es/terminos/index.html', canonical: 'https://tbbassir.com.br/es/terminos/', store: '/es/', other: '/es/reembolso/', priv: '/es/privacidad/', re14: /14 días/i },
+  { file: 'public/en/refund/index.html', canonical: 'https://tbbassir.com.br/en/refund/', store: '/en/', other: '/en/terms/', priv: '/en/privacy/', re14: /14(?:-|\s+calendar-?|\s+)days?/i },
+  { file: 'public/en/terms/index.html', canonical: 'https://tbbassir.com.br/en/terms/', store: '/en/', other: '/en/refund/', priv: '/en/privacy/', re14: /14(?:-|\s+calendar-?|\s+)days?/i }
+];
+
+for (const pg of INTL_LEGAL_PAGES) {
+  test(`página internacional ${pg.file} é limpa, 14 dias, sem rastreamento, sem dados proibidos e sem links BR`, () => {
+    const abs = path.join(ROOT, pg.file);
+    assert.ok(fs.existsSync(abs), `${pg.file} deve existir`);
+    const html = fs.readFileSync(abs, 'utf8');
+    assert.ok(html.includes(`<link rel="canonical" href="${pg.canonical}">`), `${pg.file} canonical`);
+    assert.ok(html.includes('content="index,follow"'), `${pg.file} index,follow`);
+    assert.ok(html.includes(`href="${pg.store}"`), `${pg.file} link de volta para loja`);
+    assert.ok(html.includes(`href="${pg.other}"`), `${pg.file} link cruzado reembolso/termos`);
+    assert.ok(html.includes(`href="${pg.priv}"`), `${pg.file} link privacidade`);
+    assert.match(html, pg.re14, `${pg.file} deve exibir 14 dias`);
+    assert.ok(html.includes('Cakto Commerce OÜ'), `${pg.file} deve citar Cakto Commerce OÜ`);
+    assert.ok(html.includes('17429090'), `${pg.file} deve citar Registry code 17429090`);
+    assert.ok(html.includes('Silas Marinho de Souza'), `${pg.file} deve citar contato responsável`);
+    assert.ok(html.includes('href="mailto:tbbassir@gmail.com"'), `${pg.file} deve linkar mailto:tbbassir@gmail.com`);
+    assert.doesNotMatch(html, /Pr[eé]via local|Vista previa local|Local preview/i);
+    assert.doesNotMatch(html, /<script|<form|<fieldset|netlify-honeypot|utmify|googletagmanager|fbevents/i);
+    assert.doesNotMatch(html, /politica-de-devolucao|politica-de-privacidade|termos-de-uso|loja\s+br|brazil\s+store|tienda\s+brasile/i);
+    assert.doesNotMatch(html, /(garantia|garantía|guarantee|prazo|plazo|window|refund|reembolso).{0,25}(?<!\d)7-?\s*(?:days|day|días|día|dias|dia)\b/i);
+    assert.doesNotMatch(html, /\bPIX\b|Art\.\s*49|\bCDC\b|cnpj|cpf|raz[aã]o\s+social|raz[oó]n\s+social|legal\s+seller|vendedor\s+jur[ií]dico|benefici[aá]rio|beneficiary|endere[cç]o|direcci[oó]n|address|\[PREENCHER|RASCUNHO|BORRADOR|elbs|nigevolution/i);
+    const emails = [...new Set([...html.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)].map((m) => m[0].toLowerCase()))].sort();
+    assert.deepEqual(emails, ['support@cakto.com.br', 'tbbassir@gmail.com'], `${pg.file} deve conter apenas emails oficiais esperados`);
   });
 }
