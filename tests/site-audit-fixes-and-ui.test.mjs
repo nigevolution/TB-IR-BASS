@@ -111,7 +111,7 @@ test('seção #feedbacks-reais exibe vídeo vertical H.264 com preload none, pos
   const sec = html.match(/<section id="feedbacks-reais"[\s\S]*?<\/section>/)?.[0] || '';
   assert.match(sec, /id="tbFeedbackVideo"/);
   assert.match(sec, /preload="none"/);
-  assert.match(sec, /src="\/videos\/premium\/feedbacks-reais\.mp4"/);
+  assert.match(sec, /data-src="\/videos\/premium\/feedbacks-reais\.mp4"/);
   assert.match(sec, /poster="\/videos\/premium\/feedbacks-reais-poster\.jpg"/);
   assert.match(sec, /id="tbFeedbackVideoPlay"/);
   assert.match(sec, /id="tbFeedbackStack"/);

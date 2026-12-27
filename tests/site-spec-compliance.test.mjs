@@ -128,7 +128,7 @@ test('P1-6: mídia oculta inativa e botões ▶ Ver vídeo removidos do DOM', ()
   assert.doesNotMatch(home, /class="ab-player-box"|COMPARATIVO A\/B AO VIVO|heroAbAudio|HERO LIVE A\/B AUDIO CONTROLLER|tbSalesVideoAnterior/);
   assert.doesNotMatch(home, /<a[^>]*tb-whatsapp-direct[^>]*display:none/);
   assert.doesNotMatch(store, /class="video-btn"|▶ Ver vídeo|<audio preload="none"/);
-  assert.match(home, /<video[^>]*id="tbSalesVideo"[^>]*preload="metadata"/);
+  assert.match(home, /<video[^>]*id="tbSalesVideo"[^>]*preload="none"/);
 
   const cssHideTry = home.match(/\.try-ir-btn\s*\{[^}]*display:\s*none\s*!important/i);
   assert.notEqual(cssHideTry, null, '.try-ir-btn deve estar oculto conforme solicitado pelo usuário');

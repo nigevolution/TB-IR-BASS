@@ -303,8 +303,8 @@ test('BR remove afirmações incorretas de AM4Data exclusivo Tank-B e exibe matr
 // 3. Demonstrações dos timbres
 test('demonstrações preservam #video-demo (criativo-1.mp4) e #tbFeedbackVideo (feedbacks-reais.mp4) com mídia válida', () => {
   const videoDemo = extractBalancedById(publicHtml, 'video-demo');
-  assert.match(videoDemo, /src="\/videos\/premium\/criativo-1\.mp4"/);
-  assert.match(publicHtml, /<video\b[^>]*\bid="tbFeedbackVideo"[^>]*src="\/videos\/premium\/feedbacks-reais\.mp4"/i);
+  assert.match(videoDemo, /data-src="\/videos\/premium\/criativo-1\.mp4"/);
+  assert.match(publicHtml, /<video\b[^>]*\bid="tbFeedbackVideo"[^>]*data-src="\/videos\/premium\/feedbacks-reais\.mp4"/i);
 
   for (const rel of [
     'public/videos/premium/criativo-1.mp4',

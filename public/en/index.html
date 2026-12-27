@@ -4887,7 +4887,7 @@
     <div class="tb-feedback-video-col">
       <div class="tb-sales-video-stage tb-feedback-video-stage">
         <div class="tb-sales-video-frame" id="tbFeedbackVideoFrame">
-          <video id="tbFeedbackVideo" class="tb-sales-video-player" controls playsinline preload="metadata" crossorigin="anonymous" poster="/videos/premium/feedbacks-reais-poster.jpg" src="/videos/premium/feedbacks-reais-en.mp4" width="720" height="1280" aria-label="🔊 Real customer audio & messages">
+          <video id="tbFeedbackVideo" class="tb-sales-video-player" controls playsinline preload="none" crossorigin="anonymous" poster="/videos/premium/feedbacks-reais-poster.jpg" data-src="/videos/premium/feedbacks-reais-en.mp4" width="720" height="1280" aria-label="🔊 Real customer audio & messages">
             <track id="tbFbTrackEn" kind="subtitles" srclang="en" label="English" src="/videos/premium/feedbacks-reais-en.vtt">
             <track id="tbFbTrackEs" kind="subtitles" srclang="es" label="Español" src="/videos/premium/feedbacks-reais-es.vtt">
           </video>
@@ -4963,7 +4963,7 @@
   <div class="tb-sales-video-layout">
     <div class="tb-sales-video-stage">
       <div class="tb-sales-video-frame" id="tbSalesVideoFrame">
-        <video id="tbSalesVideo" class="tb-sales-video-player" controls playsinline preload="metadata" crossorigin="anonymous" poster="/videos/premium/criativo-1-poster.jpg" src="/videos/premium/criativo-1-en.mp4">
+        <video id="tbSalesVideo" class="tb-sales-video-player" controls playsinline preload="none" crossorigin="anonymous" poster="/videos/premium/criativo-1-poster.jpg" data-src="/videos/premium/criativo-1-en.mp4">
           <track id="tbDemoTrackEn" kind="subtitles" srclang="en" label="English" src="/videos/premium/criativo-1-en.vtt">
           <track id="tbDemoTrackEs" kind="subtitles" srclang="es" label="Español" src="/videos/premium/criativo-1-es.vtt">
         </video>
@@ -5016,7 +5016,11 @@
   players.forEach(item=>{
     const setPlaying = playing => { item.frame.classList.toggle('is-playing', playing); item.play.hidden = playing; };
     const markStarted = () => { item.frame.classList.add('has-started'); item.play.hidden = true; };
-    item.play.addEventListener('click',()=>{ markStarted(); item.video.play(); });
+    item.play.addEventListener('click',()=>{
+      if (!item.video.getAttribute('src')) item.video.setAttribute('src', item.video.getAttribute('data-src'));
+      const playback = item.video.play();
+      if (playback && typeof playback.catch === 'function') playback.catch(()=>setPlaying(false));
+    });
     item.video.addEventListener('seeking', markStarted, { once: true });
     item.video.addEventListener('play',()=>{
       markStarted();
@@ -5058,7 +5062,13 @@
       btn.addEventListener('click', () => {
         const lang = btn.getAttribute(audioAttr);
         const nextSrc = btn.getAttribute('data-src');
-        if (!nextSrc || videoEl.getAttribute('src') === nextSrc) return;
+        if (!nextSrc || videoEl.getAttribute('data-src') === nextSrc) return;
+        videoEl.setAttribute('data-src', nextSrc);
+        setPressed('[' + audioAttr + ']', audioAttr, lang);
+        const autoCc = lang === 'pt' && (pageLocale === 'en' || pageLocale === 'es') ? pageLocale : 'off';
+        applyTrackMode(videoEl, autoCc);
+        setPressed('[' + ccAttr + ']', ccAttr, autoCc);
+        if (!videoEl.getAttribute('src')) return;
         const prevTime = Number.isFinite(videoEl.currentTime) ? videoEl.currentTime : 0;
         const wasPlaying = !videoEl.paused;
         videoEl.setAttribute('src', nextSrc);
@@ -5069,10 +5079,6 @@
           }
           if (wasPlaying) videoEl.play().catch(() => {});
         }, { once: true });
-        setPressed('[' + audioAttr + ']', audioAttr, lang);
-        const autoCc = lang === 'pt' && (pageLocale === 'en' || pageLocale === 'es') ? pageLocale : 'off';
-        applyTrackMode(videoEl, autoCc);
-        setPressed('[' + ccAttr + ']', ccAttr, autoCc);
       });
     });
   };

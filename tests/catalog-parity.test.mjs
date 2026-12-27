@@ -59,8 +59,8 @@ test('Fender Ultra 2 usa R$59 sem desconto e coincide com o preço de referênci
 
 test('vídeo principal ativo existe localmente e catálogo não renderiza botões ▶ Ver vídeo ocultos', () => {
   const html = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8');
-  const srcMatch = html.match(/<video[^>]*id="tbSalesVideo"[^>]*src="([^"]+)"/);
-  assert.ok(srcMatch, 'video principal deve possuir src');
+  const srcMatch = html.match(/<video[^>]*id="tbSalesVideo"[^>]*data-src="([^"]+)"/);
+  assert.ok(srcMatch, 'video principal deve possuir data-src');
   const videoFile = path.join(root, 'public', srcMatch[1].replace(/^\/+/, ''));
   assert.equal(fs.existsSync(videoFile), true, `${srcMatch[1]} deve existir`);
   assert.ok(fs.statSync(videoFile).size > 0, `${srcMatch[1]} nao pode estar vazio`);
