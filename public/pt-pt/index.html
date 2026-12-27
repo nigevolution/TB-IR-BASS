@@ -1430,6 +1430,18 @@
       background: #020202;
       box-shadow: inset 0 0 0 1px rgba(255,255,255,.07);
     }
+    /* Capa estática independente: evita controles/ícones de mídia vazia no Safari. */
+    #tbFeedbackVideoFrame { background-image: url('/videos/premium/feedbacks-reais-poster.jpg'); }
+    #tbSalesVideoFrame { background-image: url('/videos/premium/criativo-1-poster.jpg'); }
+    #tbFeedbackVideoFrame, #tbSalesVideoFrame {
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+    .tb-sales-video-frame:not(.has-media) .tb-sales-video-player {
+      opacity: 0;
+      pointer-events: none;
+    }
     .tb-sales-video-player {
       display: block;
       width: 100%;
@@ -4887,7 +4899,7 @@
     <div class="tb-feedback-video-col">
       <div class="tb-sales-video-stage tb-feedback-video-stage">
         <div class="tb-sales-video-frame" id="tbFeedbackVideoFrame">
-          <video id="tbFeedbackVideo" class="tb-sales-video-player" controls playsinline preload="none" crossorigin="anonymous" poster="/videos/premium/feedbacks-reais-poster.jpg" data-src="/videos/premium/feedbacks-reais.mp4" width="720" height="1280" aria-label="🔊 Áudios e mensagens reais de clientes">
+          <video id="tbFeedbackVideo" class="tb-sales-video-player" playsinline preload="none" crossorigin="anonymous" poster="/videos/premium/feedbacks-reais-poster.jpg" data-src="/videos/premium/feedbacks-reais.mp4" width="720" height="1280" aria-label="🔊 Áudios e mensagens reais de clientes">
             <track id="tbFbTrackEn" kind="subtitles" srclang="en" label="English" src="/videos/premium/feedbacks-reais-en.vtt">
             <track id="tbFbTrackEs" kind="subtitles" srclang="es" label="Español" src="/videos/premium/feedbacks-reais-es.vtt">
           </video>
@@ -4963,7 +4975,7 @@
   <div class="tb-sales-video-layout">
     <div class="tb-sales-video-stage">
       <div class="tb-sales-video-frame" id="tbSalesVideoFrame">
-        <video id="tbSalesVideo" class="tb-sales-video-player" controls playsinline preload="none" crossorigin="anonymous" poster="/videos/premium/criativo-1-poster.jpg" data-src="/videos/premium/criativo-1.mp4">
+        <video id="tbSalesVideo" class="tb-sales-video-player" playsinline preload="none" crossorigin="anonymous" poster="/videos/premium/criativo-1-poster.jpg" data-src="/videos/premium/criativo-1.mp4">
           <track id="tbDemoTrackEn" kind="subtitles" srclang="en" label="English" src="/videos/premium/criativo-1-en.vtt">
           <track id="tbDemoTrackEs" kind="subtitles" srclang="es" label="Español" src="/videos/premium/criativo-1-es.vtt">
         </video>
@@ -5018,17 +5030,18 @@
     const markStarted = () => { item.frame.classList.add('has-started'); item.play.hidden = true; };
     item.play.addEventListener('click',()=>{
       if (!item.video.getAttribute('src')) item.video.setAttribute('src', item.video.getAttribute('data-src'));
+      item.video.controls = true;
       const playback = item.video.play();
       if (playback && typeof playback.catch === 'function') playback.catch(()=>setPlaying(false));
     });
     item.video.addEventListener('seeking', markStarted, { once: true });
     item.video.addEventListener('play',()=>{
-      markStarted();
       players.forEach(other=>{if(other!==item&&!other.video.paused)other.video.pause();});
       const cardVideo = document.getElementById('tbCardVideoPlayer');
       if(cardVideo && !cardVideo.paused) cardVideo.pause();
       setPlaying(true);
     });
+    item.video.addEventListener('playing',()=>{item.frame.classList.add('has-media'); markStarted();});
     item.video.addEventListener('pause',()=>setPlaying(false));
     item.video.addEventListener('ended',()=>setPlaying(false));
   });
