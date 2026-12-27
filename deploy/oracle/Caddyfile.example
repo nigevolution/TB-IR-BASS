@@ -1,0 +1,47 @@
+# Template Caddyfile for TB Bass IR Oracle RPC reverse proxy.
+# Replace rpc.example.invalid with your DNS hostname before enabling.
+# No secrets, real IPs, or raw request/header access logs.
+
+rpc.example.invalid {
+	tls {
+		protocols tls1.3
+	}
+
+	log {
+		output discard
+	}
+
+	request_body {
+		max_size 64KiB
+	}
+
+	@health {
+		method GET
+		path /healthz
+	}
+	handle @health {
+		reverse_proxy 127.0.0.1:8787 {
+			transport http {
+				dial_timeout 3s
+				response_header_timeout 5s
+			}
+		}
+	}
+
+	@rpc {
+		method POST
+		path /rpc/v1
+	}
+	handle @rpc {
+		reverse_proxy 127.0.0.1:8787 {
+			transport http {
+				dial_timeout 3s
+				response_header_timeout 9s
+			}
+		}
+	}
+
+	handle {
+		respond "not found" 404
+	}
+}

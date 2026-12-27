@@ -147,10 +147,52 @@ export async function sendGa4Purchase(order, options = {}) {
   const apiSecret = options.apiSecret || process.env.GA4_API_SECRET;
   if (!measurementId || !apiSecret) return { skipped: true, reason: 'ga4_not_configured' };
   const fetchImpl = options.fetchImpl || fetch;
-  const response = await fetchImpl(buildGa4CollectUrl(measurementId, apiSecret, options.debug), {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(buildGa4PurchasePayload(order))
-  });
-  return { skipped: false, ok: response.ok, status: response.status, response };
+  const timeoutMs = Number(options.timeoutMs);
+  const useTimeout = Number.isFinite(timeoutMs) && timeoutMs > 0;
+  let controller;
+  let timer;
+  let timedOut = false;
+  let onExternalAbort;
+  let signal = options.signal;
+
+  if (useTimeout) {
+    controller = new AbortController();
+    signal = controller.signal;
+    if (options.signal) {
+      if (options.signal.aborted) {
+        controller.abort(options.signal.reason);
+      } else {
+        onExternalAbort = () => controller.abort(options.signal.reason);
+        options.signal.addEventListener('abort', onExternalAbort, { once: true });
+      }
+    }
+    timer = setTimeout(() => {
+      timedOut = true;
+      const err = new Error('ga4_purchase_timeout');
+      err.isTimeout = true;
+      controller.abort(err);
+    }, Math.max(100, Math.floor(timeoutMs)));
+  }
+
+  try {
+    const response = await fetchImpl(buildGa4CollectUrl(measurementId, apiSecret, options.debug), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(buildGa4PurchasePayload(order)),
+      ...(signal ? { signal } : {})
+    });
+    return { skipped: false, ok: response.ok, status: response.status, response };
+  } catch (err) {
+    if (timedOut) {
+      const timeoutErr = new Error('ga4_purchase_timeout');
+      timeoutErr.isTimeout = true;
+      throw timeoutErr;
+    }
+    throw err;
+  } finally {
+    if (timer) clearTimeout(timer);
+    if (onExternalAbort && options.signal) {
+      options.signal.removeEventListener('abort', onExternalAbort);
+    }
+  }
 }

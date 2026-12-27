@@ -77,7 +77,7 @@ test('store checkout bridge forwards GA client and session identifiers', () => {
 
 test('Cakto webhook sends paid orders to GA4 and supports current OAuth env names', () => {
   const source = fs.readFileSync(path.join(root, 'netlify', 'functions', 'cakto-webhook.js'), 'utf8');
-  assert.match(source, /sendGa4Purchase\(order\)/);
+  assert.match(source, /sendGa4Purchase\(order(?:,\s*opts)?\)/);
   assert.match(source, /CACKTO_CLIENT_ID/);
   assert.match(source, /CACKTO_CLIENT_SECRET/);
   assert.match(source, /public_api\/token\//);

@@ -1,29 +1,101 @@
+import { createHash } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import { getDatabase } from '@netlify/database';
+import pg from 'pg';
+import { getEnv } from './env.mjs';
+import { makeTaggedPgSql, parseLocalPgConfig, resolveDatabaseBackend } from './oracle-local-sql.mjs';
+
+export { getEnv } from './env.mjs';
 
 let cachedSql = null;
-let schemaReadyPromise = null;
+let cachedPool = null;
+let cachedKey = null;
+let schemaReadyBySql = new WeakMap();
 
-export function getEnv(name, fallback = '') {
-  if (typeof globalThis.Netlify !== 'undefined' && globalThis.Netlify?.env?.get) {
-    const val = globalThis.Netlify.env.get(name);
-    if (val !== undefined && val !== '') return val;
-  }
-  return process.env[name] || fallback;
+function hashUrl(url) {
+  return createHash('sha256').update(String(url)).digest('hex');
 }
 
-export function getSqlClient() {
-  if (cachedSql) return cachedSql;
-  const netlifyDbUrl = getEnv('NETLIFY_DB_URL');
-  if (netlifyDbUrl) {
-    cachedSql = getDatabase({ connectionString: netlifyDbUrl }).sql;
+function resolveOraclePoolMax() {
+  const parsed = Number.parseInt(getEnv('TB_ORACLE_PG_POOL_MAX', ''), 10);
+  if (!Number.isFinite(parsed)) return 3;
+  return Math.min(4, Math.max(1, parsed));
+}
+
+function invalidateCache(nextKey = null) {
+  const prevPool = cachedPool;
+  cachedSql = null;
+  cachedPool = null;
+  cachedKey = nextKey;
+  schemaReadyBySql = new WeakMap();
+  prevPool?.end?.().catch(() => {});
+}
+
+export async function closeSqlClient() {
+  const prevPool = cachedPool;
+  cachedSql = null;
+  cachedPool = null;
+  cachedKey = null;
+  schemaReadyBySql = new WeakMap();
+  if (prevPool && typeof prevPool.end === 'function') {
+    await prevPool.end().catch(() => {});
+  }
+}
+
+export function resetSchemaReadyCache(sql) {
+  if (sql) {
+    schemaReadyBySql.delete(sql);
+    return;
+  }
+  schemaReadyBySql = new WeakMap();
+}
+
+export function getSqlClient({ allowLocalPg = false, backend: selectedBackend } = {}) {
+  const backend = resolveDatabaseBackend(selectedBackend ?? getEnv('TB_SQL_BACKEND'));
+  if (backend === 'oracle-local') {
+    if (!allowLocalPg && (getEnv('TB_ORACLE_SERVICE_URL') || getEnv('NETLIFY'))) {
+      invalidateCache(`${backend}:rpc-required`);
+      throw new Error('oracle-local requires authenticated HTTPS RPC on Netlify; local PostgreSQL pool is only allowed inside oracle-rpc-daemon');
+    }
+    const rawUrl = getEnv('TB_ORACLE_PG_URL');
+    const nextKey = rawUrl ? `${backend}:${hashUrl(rawUrl)}` : `${backend}:none`;
+    if (cachedSql && cachedKey === nextKey) return cachedSql;
+    invalidateCache(nextKey);
+    const config = parseLocalPgConfig(rawUrl);
+    const pool = new pg.Pool({
+      ...config,
+      max: resolveOraclePoolMax(),
+      connectionTimeoutMillis: 3000,
+      query_timeout: 6000,
+      statement_timeout: 5500,
+      lock_timeout: 3000,
+      idle_in_transaction_session_timeout: 10000,
+      idleTimeoutMillis: 10000,
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 5000,
+      allowExitOnIdle: true
+    });
+    pool.on('error', (err) => {
+      console.error('[oracle-local-pg] idle connection error', String(err?.code || 'connection_error').replace(/[^a-zA-Z0-9_-]/g, ''));
+    });
+    cachedPool = pool;
+    cachedSql = makeTaggedPgSql(pool);
+    cachedKey = nextKey;
     return cachedSql;
   }
-  const dbUrl = getEnv('NETLIFY_DATABASE_URL');
+  const netlifyDbUrl = getEnv('NETLIFY_DB_URL');
+  const dbUrl = netlifyDbUrl || getEnv('NETLIFY_DATABASE_URL');
   if (!dbUrl) {
+    invalidateCache(`${backend}:none`);
     throw new Error('NETLIFY_DB_URL or NETLIFY_DATABASE_URL not configured');
   }
-  cachedSql = neon(dbUrl);
+  const nextKey = `${backend}:${hashUrl(dbUrl)}`;
+  if (cachedSql && cachedKey === nextKey) return cachedSql;
+  invalidateCache(nextKey);
+  cachedSql = netlifyDbUrl
+    ? getDatabase({ connectionString: netlifyDbUrl }).sql
+    : neon(dbUrl);
+  cachedKey = nextKey;
   return cachedSql;
 }
 
@@ -31,9 +103,8 @@ export function getSqlClient() {
  * Ensures cache and webhook idempotency tables exist idempotently.
  */
 export async function ensureCartSchema(sql) {
-  if (schemaReadyPromise && sql === cachedSql) {
-    return schemaReadyPromise;
-  }
+  const existing = schemaReadyBySql.get(sql);
+  if (existing) return existing;
   const run = async () => {
     await sql`
       CREATE TABLE IF NOT EXISTS cart_checkouts (
@@ -91,14 +162,12 @@ export async function ensureCartSchema(sql) {
       )
     `;
   };
-  if (sql === cachedSql) {
-    schemaReadyPromise = run().catch((err) => {
-      schemaReadyPromise = null;
-      throw err;
-    });
-    return schemaReadyPromise;
-  }
-  return run();
+  const promise = run().catch((err) => {
+    schemaReadyBySql.delete(sql);
+    throw err;
+  });
+  schemaReadyBySql.set(sql, promise);
+  return promise;
 }
 
 export async function findCachedCheckout(sql, cartKey, priceCents) {
@@ -188,6 +257,7 @@ export async function releaseWebhookOrderClaim(sql, orderId) {
   await sql`
     DELETE FROM cakto_webhook_orders
     WHERE order_id = ${orderId}
+      AND (enrollment_status IS NULL OR COALESCE(enrollment_status->>'status', '') = 'processing')
   `;
 }
 

@@ -1,0 +1,43 @@
+[Unit]
+Description=TB Bass IR Oracle RPC Daemon (loopback-only)
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=tbbass
+Group=tbbass
+WorkingDirectory=/opt/tb-bass
+EnvironmentFile=/etc/tb-oracle-rpc.env
+Environment=NODE_OPTIONS=--max-old-space-size=64
+Environment=TB_SQL_BACKEND=oracle-local
+ExecStart=/usr/bin/node /opt/tb-bass/tools/oracle-rpc-daemon.mjs
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+
+# Resource guards for 1GB RAM VPS
+MemoryHigh=96M
+MemoryMax=140M
+TasksMax=64
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/var/lib/tb-oracle-rpc
+StateDirectory=tb-oracle-rpc
+StateDirectoryMode=0700
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

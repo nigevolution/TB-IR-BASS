@@ -34,7 +34,7 @@ describe('Task 1: cakto-webhook.js ESM fix', () => {
   });
 
   test('chama sendGa4Purchase(order)', () => {
-    assert.match(src, /sendGa4Purchase\(order\)/);
+    assert.match(src, /sendGa4Purchase\(order(?:,\s*opts)?\)/);
   });
 
   test('usa endpoint OAuth oficial /public_api/token/ e não /oauth/token', () => {

@@ -1,4 +1,4 @@
-import { getEnv } from './db.mjs';
+import { getEnv } from './env.mjs';
 
 export const DEFAULT_BRL_CAKTO_API_BASE = 'https://api.cakto.com.br/public_api';
 export const DEFAULT_BRL_HTTP_TIMEOUT_MS = 4000;

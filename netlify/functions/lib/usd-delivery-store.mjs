@@ -440,6 +440,7 @@ export async function checkpointAreasState(sql, { orderId, leaseToken, areasStat
         updated_at = NOW()
     WHERE order_id = ${orderId}
       AND lease_token = ${leaseToken}::uuid
+      AND (lease_expires_at IS NOT NULL AND lease_expires_at > NOW())
     RETURNING order_id
   `;
   const saved = Boolean(rows?.length > 0);
@@ -475,6 +476,7 @@ export async function saveJobOutcome(
         updated_at = NOW()
     WHERE order_id = ${orderId}
       AND lease_token = ${leaseToken}::uuid
+      AND (lease_expires_at IS NOT NULL AND lease_expires_at > NOW())
     RETURNING order_id, overall_status
   `;
   const saved = Boolean(rows?.length > 0);

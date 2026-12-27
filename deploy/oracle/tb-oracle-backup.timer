@@ -1,0 +1,14 @@
+[Unit]
+Description=Schedule TB Bass IR Oracle Automatic Backup every 15min
+
+[Timer]
+# Como o script pula o upload quando o journal nao muda, executa ~96 checks/dia
+# (~5.760 GETs/mês: 2 GETs por check x 96/dia x 30 dias << 50.000 reqs/mes do OCI Always Free Tier).
+OnBootSec=3min
+OnUnitActiveSec=15min
+RandomizedDelaySec=60
+Persistent=true
+Unit=tb-oracle-backup.service
+
+[Install]
+WantedBy=timers.target

@@ -11,7 +11,7 @@ function isJsonBody(raw) {
   return trimmed.startsWith("{") || trimmed.startsWith("[")
 }
 
-export default async function caktoWebhook(req) {
+export async function handleCaktoWebhookRequest(req, deps = {}) {
   const method = String(req?.method || "POST").toUpperCase()
   const baseHeaders = {
     "x-fn-runtime": "v2",
@@ -29,12 +29,20 @@ export default async function caktoWebhook(req) {
     ? Object.fromEntries(req.headers.entries())
     : (req?.headers || {})
 
-  const saveLegacyLicense = createDefaultBrlLegacyLicenseWriter()
+  const saveLegacyLicense = deps.saveLegacyLicense !== undefined
+    ? deps.saveLegacyLicense
+    : createDefaultBrlLegacyLicenseWriter()
 
-  const sendGa4 = async (order) => {
-    const { sendGa4Purchase } = await import("./lib/ga4-purchase.mjs")
-    return sendGa4Purchase(order)
-  }
+  const sendGa4 = deps.sendGa4 !== undefined
+    ? deps.sendGa4
+    : async (order, opts) => {
+        const { sendGa4Purchase } = await import("./lib/ga4-purchase.mjs")
+        return sendGa4Purchase(order, opts)
+      }
+
+  const markWake = deps.markWake !== undefined
+    ? deps.markWake
+    : (opts) => markDeliveryWake('brl', opts)
 
   const result = await processCaktoWebhookEvent(
     {
@@ -45,7 +53,8 @@ export default async function caktoWebhook(req) {
     },
     {
       getAccessToken: (timeoutMs = 3500) => getBrlCaktoAccessToken(fetch, { timeoutMs }),
-      markWake: () => markDeliveryWake('brl'),
+      ...deps,
+      markWake,
       saveLegacyLicense,
       sendGa4
     }
@@ -60,4 +69,8 @@ export default async function caktoWebhook(req) {
     status: result?.statusCode || 200,
     headers: { ...baseHeaders, "content-type": contentType }
   })
+}
+
+export default async function caktoWebhook(req) {
+  return handleCaktoWebhookRequest(req)
 }

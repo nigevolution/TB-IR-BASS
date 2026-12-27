@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { safeDbErrorTag } from './brl-delivery-store.mjs';
 
 export const DEFAULT_CHECKOUT_RL_WINDOW_SECONDS = 600;
 export const DEFAULT_CHECKOUT_RL_MAX_REQUESTS = 15;
@@ -69,7 +70,7 @@ export async function consumeRateLimit(
   };
 }
 
-export async function evaluateCheckoutRateLimit(req, sql, bucket, injectedCheck) {
+export async function evaluateCheckoutRateLimit(req, sql, bucket, injectedCheck, options = {}) {
   const ip = extractClientIp(req);
   if (typeof injectedCheck === 'function') {
     return injectedCheck({ bucket, ip, sql });
@@ -85,7 +86,11 @@ export async function evaluateCheckoutRateLimit(req, sql, bucket, injectedCheck)
       maxRequests: DEFAULT_CHECKOUT_RL_MAX_REQUESTS
     });
   } catch (err) {
-    console.error('[rate-limit]', bucket, err?.message || err);
-    return { allowed: true, count: 0, retryAfterSeconds: DEFAULT_CHECKOUT_RL_WINDOW_SECONDS };
+    const tag = safeDbErrorTag(err);
+    console.error('[rate-limit]', bucket, tag);
+    if (options?.failClosed === true) {
+      return { allowed: false, count: 0, retryAfterSeconds: 60, failedClosed: true, error: tag };
+    }
+    return { allowed: true, count: 0, retryAfterSeconds: DEFAULT_CHECKOUT_RL_WINDOW_SECONDS, degraded: true };
   }
 }

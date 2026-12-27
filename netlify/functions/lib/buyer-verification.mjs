@@ -1,8 +1,9 @@
 import crypto from 'node:crypto';
 import { getCaktoAccessToken } from './cakto-client.mjs';
-import { getEnv } from './db.mjs';
+import { getEnv } from './env.mjs';
 
 const CAKTO_API_BASE = 'https://api.cakto.com.br/public_api';
+const DEFAULT_BUYER_HTTP_TIMEOUT_MS = 5000;
 const ACTIVE_STATUSES = new Set(['paid', 'approved', 'active']);
 const REVOKED_STATUSES = new Set(['refunded', 'chargedback', 'chargeback', 'canceled', 'cancelled']);
 
@@ -87,20 +88,39 @@ function parseJsonBody(rawBody) {
   }
 }
 
-async function fetchCaktoOrdersBySearch(token, searchTerm, fetchFn = fetch) {
+async function fetchCaktoOrdersBySearch(token, searchTerm, fetchFn = fetch, timeoutMs = DEFAULT_BUYER_HTTP_TIMEOUT_MS) {
   const url = `${CAKTO_API_BASE}/orders/?search=${encodeURIComponent(searchTerm)}&limit=50`;
-  const res = await fetchFn(url, {
-    method: 'GET',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json'
+  const safeTimeout = Math.max(50, Math.floor(Number(timeoutMs) || DEFAULT_BUYER_HTTP_TIMEOUT_MS));
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    const err = new Error('Cakto orders search timed out');
+    err.isTimeout = true;
+    controller.abort(err);
+  }, safeTimeout);
+  try {
+    const res = await fetchFn(url, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json'
+      },
+      signal: controller.signal
+    });
+    if (!res.ok) {
+      throw new Error(`Cakto orders search failed (${res.status})`);
     }
-  });
-  if (!res.ok) {
-    throw new Error(`Cakto orders search failed (${res.status})`);
+    const data = await res.json();
+    return Array.isArray(data?.results) ? data.results : [];
+  } catch (err) {
+    if (err?.isTimeout || err?.name === 'AbortError' || controller.signal.aborted) {
+      const timeoutErr = new Error('Cakto orders search timed out');
+      timeoutErr.isTimeout = true;
+      throw timeoutErr;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
   }
-  const data = await res.json();
-  return Array.isArray(data?.results) ? data.results : [];
 }
 
 /**
@@ -204,7 +224,7 @@ export async function handleVerifyBuyerRequest(event = {}, deps = {}) {
 
   const getAccessToken = deps.getAccessToken || getCaktoAccessToken;
   const fetchOrdersBySearch = deps.fetchOrdersBySearch
-    || ((token, term) => fetchCaktoOrdersBySearch(token, term, deps.fetchFn));
+    || ((token, term) => fetchCaktoOrdersBySearch(token, term, deps.fetchFn, deps.timeoutMs));
 
   try {
     const token = await getAccessToken();

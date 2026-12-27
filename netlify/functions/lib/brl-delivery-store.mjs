@@ -374,7 +374,10 @@ export async function claimBrlJobForWebhook(
         areas_state AS prev_areas_state,
         order_verified_paid AS prev_order_verified_paid,
         ga4_sent AS prev_ga4_sent,
+        ga4_skipped AS prev_ga4_skipped,
         legacy_license_sent AS prev_legacy_license_sent,
+        legacy_license_skipped AS prev_legacy_license_skipped,
+        side_effects_attempts AS prev_side_effects_attempts,
         attempt_count AS prev_attempt_count,
         poll_count AS prev_poll_count,
         max_attempts AS prev_max_attempts,
@@ -400,11 +403,17 @@ export async function claimBrlJobForWebhook(
       t.item_ids,
       t.order_verified_paid,
       t.ga4_sent,
+      t.ga4_skipped,
       t.legacy_license_sent,
+      t.legacy_license_skipped,
+      t.side_effects_attempts,
       t.lease_token,
       t.lease_expires_at,
       prev.prev_status,
       prev.prev_areas_state,
+      prev.prev_ga4_skipped,
+      prev.prev_legacy_license_skipped,
+      prev.prev_side_effects_attempts,
       prev.prev_attempt_count,
       prev.prev_poll_count,
       prev.prev_max_attempts,
@@ -529,6 +538,7 @@ export async function checkpointBrlAreasState(sql, { orderId, leaseToken, areasS
         updated_at = NOW()
     WHERE order_id = ${orderId}
       AND lease_token = ${leaseToken}::uuid
+      AND (lease_expires_at IS NOT NULL AND lease_expires_at > NOW())
     RETURNING order_id
   `;
   const saved = Boolean(rows?.length > 0);
@@ -545,6 +555,7 @@ export async function markBrlOrderVerifiedPaid(sql, { orderId, leaseToken }) {
         updated_at = NOW()
     WHERE order_id = ${orderId}
       AND lease_token = ${leaseToken}::uuid
+      AND (lease_expires_at IS NOT NULL AND lease_expires_at > NOW())
     RETURNING order_id
   `;
   const saved = Boolean(rows?.length > 0);
@@ -561,6 +572,7 @@ export async function updateBrlJobCustomerEmail(sql, { orderId, leaseToken, cust
         updated_at = NOW()
     WHERE order_id = ${orderId}
       AND lease_token = ${leaseToken}::uuid
+      AND (lease_expires_at IS NOT NULL AND lease_expires_at > NOW())
     RETURNING order_id
   `;
   const saved = Boolean(rows?.length > 0);
@@ -576,6 +588,7 @@ export async function getBrlJobSideEffectState(sql, { orderId, leaseToken }) {
     FROM brl_delivery_jobs
     WHERE order_id = ${orderId}
       AND lease_token = ${leaseToken}::uuid
+      AND (lease_expires_at IS NOT NULL AND lease_expires_at > NOW())
     LIMIT 1
   `;
   if (!rows?.length) {
@@ -604,6 +617,7 @@ export async function markBrlSideEffects(sql, { orderId, leaseToken, ga4Sent, ga
         updated_at = NOW()
     WHERE order_id = ${orderId}
       AND lease_token = ${leaseToken}::uuid
+      AND (lease_expires_at IS NOT NULL AND lease_expires_at > NOW())
     RETURNING order_id
   `;
   const saved = Boolean(rows?.length > 0);
@@ -643,7 +657,13 @@ export async function saveBrlJobOutcome(
         ga4_skipped = ga4_skipped OR ${Boolean(ga4Skipped)},
         legacy_license_sent = legacy_license_sent OR ${Boolean(legacyLicenseSent)},
         legacy_license_skipped = legacy_license_skipped OR ${Boolean(legacyLicenseSkipped)},
-        side_effects_attempts = ${Number(sideEffectsAttempts || 0)},
+        side_effects_attempts = CASE
+          WHEN ${overallStatus} = 'enrolled_v3'
+            AND (ga4_sent OR ${Boolean(ga4Sent)} OR ga4_skipped OR ${Boolean(ga4Skipped)})
+            AND (legacy_license_sent OR ${Boolean(legacyLicenseSent)} OR legacy_license_skipped OR ${Boolean(legacyLicenseSkipped)})
+          THEN 0
+          ELSE GREATEST(side_effects_attempts, ${Number(sideEffectsAttempts || 0)})
+        END,
         side_effects_next_retry_at = ${sideEffectsNextRetryAt}::timestamptz,
         lease_token = NULL,
         lease_expires_at = NULL,
@@ -651,6 +671,7 @@ export async function saveBrlJobOutcome(
         updated_at = NOW()
     WHERE order_id = ${orderId}
       AND lease_token = ${leaseToken}::uuid
+      AND (lease_expires_at IS NOT NULL AND lease_expires_at > NOW())
     RETURNING order_id, overall_status
   `;
   const saved = Boolean(rows?.length > 0);

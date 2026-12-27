@@ -1363,7 +1363,8 @@ test("re-revisão: MEDIUM-1 (side effects retry + budget warning), MEDIUM-2 (ref
   assert.equal(recTokFail.ok, false);
   assert.equal(recEnrolledSaved?.overallStatus, "enrolled_v3");
   assert.equal(recEnrolledSaved?.nextRetryAt, null);
-  assert.equal(recEnrolledSaved?.sideEffectsAttempts, 2);
+  // P1-9: isolated OAuth outage must NOT burn sideEffectsAttempts budget
+  assert.equal(recEnrolledSaved?.sideEffectsAttempts, 1);
   assert.equal(recEnrolledSaved?.legacyLicenseSent, true);
   assert.ok(recEnrolledSaved?.sideEffectsNextRetryAt, "must keep retrying side effects after getToken failure on enrolled_v3");
 

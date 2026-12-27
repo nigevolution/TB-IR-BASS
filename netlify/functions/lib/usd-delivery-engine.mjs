@@ -7,6 +7,39 @@ export const PREFLIGHT_GRACE_MS = 120_000;
 export const DEADLINE_DEFER_SECONDS = 60;
 export const MIN_HTTP_BUDGET_MS = 1000;
 export const DEFAULT_ENGINE_HTTP_TIMEOUT_MS = 4000;
+export const MAX_AREA_CONCURRENCY = 4;
+
+async function mapWithConcurrency(items, limit, worker) {
+  const cap = Math.max(1, Math.min(items.length, Math.floor(Number(limit) || MAX_AREA_CONCURRENCY)));
+  if (items.length === 0) return [];
+  const results = new Array(items.length);
+  let cursor = 0;
+  const runners = Array.from({ length: cap }, async () => {
+    while (cursor < items.length) {
+      const current = cursor;
+      cursor += 1;
+      results[current] = await worker(items[current], current);
+    }
+  });
+  await Promise.all(runners);
+  return results;
+}
+
+async function mapSettledWithConcurrency(items, limit, worker) {
+  return mapWithConcurrency(items, limit, async (item, idx) => {
+    try {
+      return { status: 'fulfilled', value: await worker(item, idx) };
+    } catch (reason) {
+      return { status: 'rejected', reason };
+    }
+  });
+}
+
+export function isInvitationExpired(expiresAt, nowMs = Date.now()) {
+  if (!expiresAt) return false;
+  const parsed = Date.parse(String(expiresAt));
+  return Number.isFinite(parsed) && parsed <= nowMs;
+}
 
 const TERMINAL_INVITE_STATUSES = new Set(['refused', 'expired', 'revoked', 'deleted']);
 const TERMINAL_ENROLLMENT_STATUSES = new Set(['blocked', 'deleted']);
@@ -15,6 +48,8 @@ const NON_CONSUMING_ERRORS = new Set([
   'deadline_before_import',
   'deadline_before_poll'
 ]);
+const SKIPPED_DEADLINE = Symbol('deadline_before_import');
+const SKIPPED_OWNER_LOST = Symbol('owner_lost');
 
 export function computeErrorBackoffSeconds(attemptNumber) {
   const n = Math.max(1, Math.floor(Number(attemptNumber) || 1));
@@ -160,7 +195,7 @@ function getBoundedTimeout(deadlineAt, httpTimeoutMs) {
 
 async function runReadOnlyAreaCheck(
   area,
-  { token, email, checkEnrollment, checkInvitation, readDeadlineAt, nowIso }
+  { token, email, checkEnrollment, checkInvitation, readDeadlineAt, nowMs, nowIso }
 ) {
   const firstBudget = readDeadlineAt - Date.now();
   if (firstBudget <= 100) {
@@ -211,7 +246,7 @@ async function runReadOnlyAreaCheck(
 
   let invitation;
   try {
-    invitation = await checkInvitation(token, area.memberAreaId, email, secondBudget);
+    invitation = await checkInvitation(token, area.memberAreaId, email, secondBudget, nowMs);
   } catch (err) {
     return {
       kind: 'get_error',
@@ -233,6 +268,21 @@ async function runReadOnlyAreaCheck(
           inviteId: invitation.invitationId || area.inviteId || null,
           inviteExpiresAt: invitation.expiresAt || area.inviteExpiresAt || null,
           lastError: `invite_${invitation.status}`,
+          updatedAt: nowIso
+        }
+      };
+    }
+    if (invitation.status === 'active' && isInvitationExpired(invitation.expiresAt, nowMs)) {
+      return {
+        kind: 'resolved',
+        entry: {
+          ...area,
+          status: 'invite_manual_required',
+          inviteSent: true,
+          inviteSentAt: area.inviteSentAt || nowIso,
+          inviteId: invitation.invitationId || area.inviteId || null,
+          inviteExpiresAt: invitation.expiresAt || area.inviteExpiresAt || null,
+          lastError: 'invite_expired',
           updatedAt: nowIso
         }
       };
@@ -270,7 +320,8 @@ async function resolveReadOnlyAndPreflight({
   nowMs,
   nowIso,
   checkEnrollment,
-  checkInvitation
+  checkInvitation,
+  forcePreflight = false
 }) {
   const nextState = areasState.map((a) => ({ ...a }));
   const eligibleToPostIdx = [];
@@ -281,7 +332,7 @@ async function resolveReadOnlyAndPreflight({
     if (area.status === 'enrolled_active' || area.status === 'invite_manual_required') return;
     if (area.status === 'invited_pending' || area.inviteSent === true) {
       invitedCheckIdx.push(idx);
-    } else if (area.postDispatchedAt) {
+    } else if (area.postDispatchedAt || forcePreflight) {
       preflightIdx.push(idx);
     } else {
       eligibleToPostIdx.push(idx);
@@ -308,10 +359,12 @@ async function resolveReadOnlyAndPreflight({
     }
 
     const readDeadlineAt = Math.min(deadlineAt - 250, Date.now() + readTimeout);
-    const results = await Promise.all(
-      allReadOnlyIdx.map((idx) => runReadOnlyAreaCheck(nextState[idx], {
-        token, email, checkEnrollment, checkInvitation, readDeadlineAt, nowIso
-      }))
+    const results = await mapWithConcurrency(
+      allReadOnlyIdx,
+      MAX_AREA_CONCURRENCY,
+      (idx) => runReadOnlyAreaCheck(nextState[idx], {
+        token, email, checkEnrollment, checkInvitation, readDeadlineAt, nowMs, nowIso
+      })
     );
 
     allReadOnlyIdx.forEach((idx, pos) => {
@@ -347,6 +400,10 @@ async function resolveReadOnlyAndPreflight({
       }
       if (outcome.kind === 'ambiguous_status') {
         nextState[idx] = { ...area, status: 'error', lastError: `preflight_${outcome.code}`, updatedAt: nowIso };
+        return;
+      }
+      if (!area.postDispatchedAt) {
+        eligibleToPostIdx.push(idx);
         return;
       }
       const dispatchedAtMs = Date.parse(area.postDispatchedAt);
@@ -549,6 +606,8 @@ export async function executeDeliveryJob({
   deadlineAt,
   httpTimeoutMs = DEFAULT_ENGINE_HTTP_TIMEOUT_MS,
   nowMs = Date.now(),
+  forcePreflight = false,
+  assertStillOwner = null,
   checkpointAreas,
   importEmail,
   checkEnrollment,
@@ -565,7 +624,8 @@ export async function executeDeliveryJob({
     nowMs,
     nowIso,
     checkEnrollment,
-    checkInvitation
+    checkInvitation,
+    forcePreflight: Boolean(forcePreflight)
   });
   const { nextState, eligibleToPostIdx, invitePollClean, sawInviteGetError } = pre;
   let sawUnauthorized = pre.sawUnauthorized;
@@ -578,6 +638,18 @@ export async function executeDeliveryJob({
         nextState[idx] = { ...nextState[idx], status: 'error', lastError: 'deadline_before_import', updatedAt: nowIso };
       }
     } else {
+      if (typeof assertStillOwner === 'function') {
+        let stillOwner = false;
+        try {
+          stillOwner = Boolean(await assertStillOwner());
+        } catch (_err) {
+          stillOwner = false;
+        }
+        if (!stillOwner) {
+          if (sawUnauthorized && typeof onUnauthorized === 'function') onUnauthorized();
+          return { fencedOut: true, ownerLost: true, sawUnauthorized, areasState: nextState };
+        }
+      }
       for (const idx of eligibleToPostIdx) {
         nextState[idx] = { ...nextState[idx], postDispatchedAt: nowIso, updatedAt: nowIso };
       }
@@ -587,13 +659,45 @@ export async function executeDeliveryJob({
         return { fencedOut: true, sawUnauthorized, areasState: nextState };
       }
 
-      const outcomes = await Promise.allSettled(
-        eligibleToPostIdx.map((idx) => importEmail(token, nextState[idx].memberAreaId, job.customerEmail, postTimeout))
+      let ownerLost = false;
+      const outcomes = await mapSettledWithConcurrency(
+        eligibleToPostIdx,
+        MAX_AREA_CONCURRENCY,
+        async (idx) => {
+          if (ownerLost) return SKIPPED_OWNER_LOST;
+          if (typeof assertStillOwner === 'function') {
+            let stillOwner = false;
+            try {
+              stillOwner = Boolean(await assertStillOwner());
+            } catch (_err) {
+              stillOwner = false;
+            }
+            if (!stillOwner) {
+              ownerLost = true;
+              return SKIPPED_OWNER_LOST;
+            }
+          }
+          const itemTimeout = getBoundedTimeout(deadlineAt, httpTimeoutMs);
+          if (itemTimeout === null) return SKIPPED_DEADLINE;
+          return importEmail(token, nextState[idx].memberAreaId, job.customerEmail, itemTimeout);
+        }
       );
 
       eligibleToPostIdx.forEach((idx, pos) => {
         const area = nextState[idx];
         const outcome = outcomes[pos];
+        if (outcome.status === 'fulfilled' && outcome.value === SKIPPED_OWNER_LOST) {
+          return;
+        }
+        if (outcome.status === 'fulfilled' && outcome.value === SKIPPED_DEADLINE) {
+          nextState[idx] = {
+            ...area,
+            status: 'error',
+            lastError: 'deadline_before_import',
+            updatedAt: nowIso
+          };
+          return;
+        }
         if (outcome.status === 'rejected') {
           const code = sanitizeErrorCode(outcome.reason);
           const status = Number(outcome.reason?.status);
@@ -646,6 +750,11 @@ export async function executeDeliveryJob({
           };
         }
       });
+
+      if (ownerLost) {
+        if (sawUnauthorized && typeof onUnauthorized === 'function') onUnauthorized();
+        return { fencedOut: true, ownerLost: true, sawUnauthorized, areasState: nextState };
+      }
     }
   }
 

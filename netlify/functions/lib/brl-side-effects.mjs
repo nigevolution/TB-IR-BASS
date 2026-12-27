@@ -17,31 +17,85 @@ export function deriveLifecycleEventFromOrderStatus(orderStatus) {
 
 export function withTimeout(promiseFactory, timeoutMs, label = 'side_effect_timeout') {
   const safeMs = Math.max(100, Math.floor(Number(timeoutMs) || DEFAULT_SIDE_EFFECT_TIMEOUT_MS));
+  const controller = new AbortController();
   let timer;
   const timeoutPromise = new Promise((_resolve, reject) => {
     timer = setTimeout(() => {
       const err = new Error(label);
       err.isTimeout = true;
+      controller.abort(err);
       reject(err);
     }, safeMs);
   });
-  return Promise.race([
-    Promise.resolve().then(() => promiseFactory(safeMs)),
-    timeoutPromise
-  ]).finally(() => clearTimeout(timer));
+  const work = Promise.resolve().then(() => promiseFactory(safeMs, controller.signal));
+  work.catch(() => {});
+  return Promise.race([work, timeoutPromise]).finally(() => clearTimeout(timer));
 }
 
-export function createDefaultBrlLegacyLicenseWriter({ clientFactory = createClient } = {}) {
-  return async (record) => {
+function isMissingOrderIdColumnError(error) {
+  const code = String(error?.code || '');
+  if (code === '42703' || code === 'PGRST204') return true;
+  return /order_id/i.test(String(error?.message || '')) && /(does not exist|schema cache|unknown column)/i.test(String(error?.message || ''));
+}
+
+function markUncertainIfAmbiguousError(error, signal) {
+  const status = Number(error?.status ?? error?.statusCode ?? 0);
+  const isAmbiguous = status >= 500
+    || error?.isTimeout === true
+    || error?.name === 'AbortError'
+    || signal?.aborted === true
+    || /fetch|network|timeout|ECONN|socket/i.test(String(error?.message || ''));
+  if (isAmbiguous && error && typeof error === 'object') {
+    error.uncertain = true;
+  }
+  return error;
+}
+
+function executeLicenseInsert(supabase, payload, signal) {
+  const builder = supabase.from('ir_licenses').insert(payload);
+  if (signal && builder && typeof builder.abortSignal === 'function') {
+    return builder.abortSignal(signal);
+  }
+  return builder;
+}
+
+export function createDefaultBrlLegacyLicenseWriter({ clientFactory = createClient, hasOrderIdColumn = true } = {}) {
+  return async (record, opts = {}) => {
     const supabaseUrl = String(getEnv('SUPABASE_URL', '')).trim();
     const supabaseKey = String(getEnv('SUPABASE_SERVICE_ROLE_KEY', '')).trim();
     if (!supabaseUrl || !supabaseKey) {
       return { skipped: true, reason: 'supabase_not_configured' };
     }
+    const signal = opts?.signal;
     const supabase = clientFactory(supabaseUrl, supabaseKey);
-    const { error } = await supabase.from('ir_licenses').insert(record);
+    const hasOrderId = hasOrderIdColumn !== false && Boolean(record && 'order_id' in record && record.order_id);
+    const payload = hasOrderId ? record : (() => {
+      if (!record || !('order_id' in record)) return record;
+      const { order_id: _ignored, ...rest } = record;
+      return rest;
+    })();
+    let error;
+    try {
+      ({ error } = await executeLicenseInsert(supabase, payload, signal));
+    } catch (thrownErr) {
+      throw markUncertainIfAmbiguousError(thrownErr, signal);
+    }
     if (error) {
-      throw error;
+      if (hasOrderId && String(error?.code || '') === '23505') {
+        return { skipped: false, ok: true, deduplicated: true };
+      }
+      if (hasOrderId && isMissingOrderIdColumnError(error)) {
+        const { order_id: _ignored, ...fallbackPayload } = record;
+        let fallbackError;
+        try {
+          ({ error: fallbackError } = await executeLicenseInsert(supabase, fallbackPayload, signal));
+        } catch (thrownFallbackErr) {
+          throw markUncertainIfAmbiguousError(thrownFallbackErr, signal);
+        }
+        if (fallbackError) throw markUncertainIfAmbiguousError(fallbackError, signal);
+        return { skipped: false, ok: true };
+      }
+      throw markUncertainIfAmbiguousError(error, signal);
     }
     return { skipped: false, ok: true };
   };
@@ -54,11 +108,12 @@ export function computeSideEffectsRetryPlan({
   ga4Skipped = false,
   legacyLicenseSent = false,
   legacyLicenseSkipped = false,
+  ambiguous = false,
   prevAttempts = 0,
   maxAttempts = 8,
   nowMs = Date.now()
 }) {
-  if (!orderIsPaid) {
+  if (!orderIsPaid || ambiguous) {
     return { sideEffectsAttempts: Number(prevAttempts || 0), sideEffectsNextRetryAt: null };
   }
   const missingGa4 = !ga4Sent && !ga4Skipped;
@@ -142,6 +197,7 @@ export async function runBrlOrderSideEffects({
   sendGa4 = null,
   markSideEffects = null,
   getSideEffectState = null,
+  assertStillOwner = null,
   deadlineAt = null,
   httpTimeoutMs = DEFAULT_SIDE_EFFECT_TIMEOUT_MS,
   logPrefix = '[cakto-webhook]'
@@ -150,17 +206,32 @@ export async function runBrlOrderSideEffects({
     if (!Number.isFinite(deadlineAt)) return httpTimeoutMs;
     return Math.min(httpTimeoutMs, deadlineAt - Date.now() - 150);
   };
+  const checkOwner = async () => {
+    if (typeof assertStillOwner !== 'function') return true;
+    try {
+      return Boolean(await assertStillOwner());
+    } catch (_err) {
+      return false;
+    }
+  };
 
   let ga4Sent = Boolean(initialGa4Sent);
   let ga4Skipped = Boolean(initialGa4Skipped);
   let legacyLicenseSent = Boolean(initialLegacySent);
   let legacyLicenseSkipped = Boolean(initialLegacySkipped);
+  let legacyLicenseAmbiguous = false;
+  let ga4Ambiguous = false;
+  let markFailed = false;
 
   // Fence BEFORE writing cakto_buyer_directory, ir_licenses, or GA4.
   if (claimKey && leaseToken && typeof getSideEffectState === 'function') {
     const state = await getSideEffectState(sql, { orderId: claimKey, leaseToken });
     if (state?.fencedOut) {
-      return { ga4Sent, ga4Skipped, legacyLicenseSent, legacyLicenseSkipped, fencedOut: true };
+      return {
+        ga4Sent, ga4Skipped, legacyLicenseSent, legacyLicenseSkipped,
+        legacyLicenseAmbiguous, ga4Ambiguous, markFailed, ambiguous: false,
+        fencedOut: true
+      };
     }
     if (state?.found) {
       ga4Sent = ga4Sent || Boolean(state.ga4Sent);
@@ -168,6 +239,14 @@ export async function runBrlOrderSideEffects({
       legacyLicenseSent = legacyLicenseSent || Boolean(state.legacyLicenseSent);
       legacyLicenseSkipped = legacyLicenseSkipped || Boolean(state.legacyLicenseSkipped);
     }
+  }
+
+  if (!(await checkOwner())) {
+    return {
+      ga4Sent, ga4Skipped, legacyLicenseSent, legacyLicenseSkipped,
+      legacyLicenseAmbiguous, ga4Ambiguous, markFailed, ambiguous: false,
+      fencedOut: true, ownerLost: true
+    };
   }
 
   await persistBrlBuyerDirectoryEntry({
@@ -184,6 +263,13 @@ export async function runBrlOrderSideEffects({
   if (!saveLegacyLicense) {
     legacyLicenseSkipped = true;
   } else if (!legacyLicenseSent && !legacyLicenseSkipped) {
+    if (!(await checkOwner())) {
+      return {
+        ga4Sent, ga4Skipped, legacyLicenseSent, legacyLicenseSkipped,
+        legacyLicenseAmbiguous, ga4Ambiguous, markFailed, ambiguous: false,
+        fencedOut: true, ownerLost: true
+      };
+    }
     const budget = getRemainingBudget();
     if (budget < 150) {
       console.warn(`${logPrefix} side_effect_budget_exhausted: legacy_license`, rawOrderId);
@@ -191,15 +277,17 @@ export async function runBrlOrderSideEffects({
       const productLabel = resolvedItems.length > 0
         ? resolvedItems.map((item) => item.item_name).join(', ')
         : (order?.product?.name || order?.items?.map((i) => i.name).join(', ') || 'IR Combo');
+      const record = {
+        ...(rawOrderId ? { order_id: String(rawOrderId) } : {}),
+        email: fallbackEmail,
+        product: productLabel,
+        token: crypto.randomUUID(),
+        used: false,
+        expires_at: new Date(Date.now() + 1000 * 60 * 30).toISOString()
+      };
       try {
         const res = await withTimeout(
-          () => saveLegacyLicense({
-            email: fallbackEmail,
-            product: productLabel,
-            token: crypto.randomUUID(),
-            used: false,
-            expires_at: new Date(Date.now() + 1000 * 60 * 30).toISOString()
-          }),
+          (_ms, signal) => saveLegacyLicense(record, { signal }),
           budget,
           'legacy_license_timeout'
         );
@@ -213,7 +301,16 @@ export async function runBrlOrderSideEffects({
           legacyLicenseSent = true;
         }
       } catch (err) {
-        console.error(`${logPrefix} legacy license insert failed:`, rawOrderId, safeDbErrorTag(err));
+        if (err?.isTimeout === true || err?.uncertain === true) {
+          legacyLicenseAmbiguous = true;
+          console.error('[brl-delivery-alert]', JSON.stringify({
+            code: 'side_effect_ambiguous_no_replay',
+            sideEffect: 'legacy_license',
+            orderId: rawOrderId
+          }));
+        } else {
+          console.error(`${logPrefix} legacy license insert failed:`, rawOrderId, safeDbErrorTag(err));
+        }
       }
     }
   }
@@ -221,6 +318,14 @@ export async function runBrlOrderSideEffects({
   if (!sendGa4) {
     ga4Skipped = true;
   } else if (!ga4Sent && !ga4Skipped) {
+    if (!(await checkOwner())) {
+      return {
+        ga4Sent, ga4Skipped, legacyLicenseSent, legacyLicenseSkipped,
+        legacyLicenseAmbiguous, ga4Ambiguous, markFailed,
+        ambiguous: legacyLicenseAmbiguous || ga4Ambiguous || markFailed,
+        fencedOut: true, ownerLost: true
+      };
+    }
     const budget = getRemainingBudget();
     if (budget < 150) {
       console.warn(`${logPrefix} side_effect_budget_exhausted: ga4_purchase`, rawOrderId);
@@ -230,7 +335,7 @@ export async function runBrlOrderSideEffects({
           ? { ...order, resolvedItems }
           : order;
         const ga4Res = await withTimeout(
-          () => sendGa4(ga4Payload),
+          (ms, signal) => sendGa4(ga4Payload, { signal, timeoutMs: ms }),
           budget,
           'ga4_purchase_timeout'
         );
@@ -244,7 +349,16 @@ export async function runBrlOrderSideEffects({
           ga4Sent = Boolean(ga4Res && (ga4Res.ok || (!ga4Res.skipped && ga4Res.status == null)));
         }
       } catch (err) {
-        console.error(`${logPrefix} GA4 purchase error:`, rawOrderId, safeDbErrorTag(err));
+        if (err?.isTimeout === true || err?.uncertain === true) {
+          ga4Ambiguous = true;
+          console.error('[brl-delivery-alert]', JSON.stringify({
+            code: 'side_effect_ambiguous_no_replay',
+            sideEffect: 'ga4_purchase',
+            orderId: rawOrderId
+          }));
+        } else {
+          console.error(`${logPrefix} GA4 purchase error:`, rawOrderId, safeDbErrorTag(err));
+        }
       }
     }
   }
@@ -255,15 +369,44 @@ export async function runBrlOrderSideEffects({
     || (legacyLicenseSkipped && !initialLegacySkipped);
 
   if (claimKey && leaseToken && typeof markSideEffects === 'function' && changed) {
-    await markSideEffects(sql, {
-      orderId: claimKey,
-      leaseToken,
-      ga4Sent,
-      ga4Skipped,
-      legacyLicenseSent,
-      legacyLicenseSkipped
-    }).catch((err) => console.error(`${logPrefix} markSideEffects failed:`, claimKey, safeDbErrorTag(err)));
+    try {
+      const markRes = await markSideEffects(sql, {
+        orderId: claimKey,
+        leaseToken,
+        ga4Sent,
+        ga4Skipped,
+        legacyLicenseSent,
+        legacyLicenseSkipped
+      });
+      if (markRes && markRes.saved === false) {
+        markFailed = true;
+        console.error('[brl-delivery-alert]', JSON.stringify({
+          code: 'side_effect_mark_failed_no_replay',
+          orderId: rawOrderId,
+          fencedOut: Boolean(markRes.fencedOut)
+        }));
+      }
+    } catch (err) {
+      markFailed = true;
+      console.error('[brl-delivery-alert]', JSON.stringify({
+        code: 'side_effect_mark_failed_no_replay',
+        orderId: rawOrderId,
+        errorCode: safeDbErrorTag(err)
+      }));
+      console.error(`${logPrefix} markSideEffects failed:`, claimKey, safeDbErrorTag(err));
+    }
   }
 
-  return { ga4Sent, ga4Skipped, legacyLicenseSent, legacyLicenseSkipped, fencedOut: false };
+  const ambiguous = legacyLicenseAmbiguous || ga4Ambiguous || markFailed;
+  return {
+    ga4Sent,
+    ga4Skipped,
+    legacyLicenseSent,
+    legacyLicenseSkipped,
+    legacyLicenseAmbiguous,
+    ga4Ambiguous,
+    markFailed,
+    ambiguous,
+    fencedOut: false
+  };
 }

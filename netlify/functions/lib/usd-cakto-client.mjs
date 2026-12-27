@@ -1,4 +1,4 @@
-import { getEnv } from './db.mjs';
+import { getEnv } from './env.mjs';
 
 export const DEFAULT_CAKTO_API_BASE = 'https://api.cakto.com.br/public_api';
 export const DEFAULT_USD_HTTP_TIMEOUT_MS = 4000;
@@ -254,6 +254,27 @@ export async function checkUsdMemberEnrollment(
   return best || { found: false };
 }
 
+function isInvitationExpired(expiresAt, nowMs = Date.now()) {
+  if (!expiresAt) return false;
+  const parsed = Date.parse(String(expiresAt));
+  return Number.isFinite(parsed) && parsed <= nowMs;
+}
+
+function isBetterInvitationCandidate(candidate, currentBest, nowMs) {
+  if (!currentBest) return true;
+  if (candidate.rank !== currentBest.rank) return candidate.rank > currentBest.rank;
+  if (candidate.status === 'active' && currentBest.status === 'active') {
+    const candMs = candidate.expiresAt ? Date.parse(String(candidate.expiresAt)) : NaN;
+    const bestMs = currentBest.expiresAt ? Date.parse(String(currentBest.expiresAt)) : NaN;
+    const candExpired = isInvitationExpired(candidate.expiresAt, nowMs);
+    const bestExpired = isInvitationExpired(currentBest.expiresAt, nowMs);
+    if (candExpired !== bestExpired) return !candExpired;
+    if (Number.isFinite(candMs) && Number.isFinite(bestMs)) return candMs > bestMs;
+    if (!Number.isFinite(candMs) && Number.isFinite(bestMs)) return true;
+  }
+  return false;
+}
+
 export async function checkUsdMemberInvitation(
   token,
   areaId,
@@ -261,7 +282,8 @@ export async function checkUsdMemberInvitation(
   fetchFn = fetch,
   {
     timeoutMs = DEFAULT_USD_HTTP_TIMEOUT_MS,
-    baseUrl = DEFAULT_CAKTO_API_BASE
+    baseUrl = DEFAULT_CAKTO_API_BASE,
+    nowMs = Date.now()
   } = {}
 ) {
   const targetEmail = String(email || '').trim().toLowerCase();
@@ -269,7 +291,6 @@ export async function checkUsdMemberInvitation(
 
   const deadlineAt = Date.now() + Math.max(50, Math.floor(Number(timeoutMs) || DEFAULT_USD_HTTP_TIMEOUT_MS));
   let best = null;
-  let bestRank = -1;
   let truncated = false;
   for (let page = 1; page <= MAX_LOOKUP_PAGES; page += 1) {
     const remaining = deadlineAt - Date.now();
@@ -285,15 +306,15 @@ export async function checkUsdMemberInvitation(
       const invEmail = String(inv?.email || '').trim().toLowerCase();
       if (invEmail !== targetEmail) continue;
       const status = String(inv?.status || '').trim().toLowerCase();
-      const rank = INVITATION_STATUS_PRIORITY[status] || 0;
-      if (rank > bestRank) {
-        bestRank = rank;
-        best = {
-          found: true,
-          status: status || 'unknown',
-          invitationId: inv?.id || null,
-          expiresAt: inv?.expires_at || null
-        };
+      const candidate = {
+        found: true,
+        status: status || 'unknown',
+        rank: INVITATION_STATUS_PRIORITY[status] || 0,
+        invitationId: inv?.id || null,
+        expiresAt: inv?.expires_at || null
+      };
+      if (isBetterInvitationCandidate(candidate, best, nowMs)) {
+        best = candidate;
       }
     }
     if (best?.status === 'accepted') break;
@@ -301,7 +322,13 @@ export async function checkUsdMemberInvitation(
     if (page === MAX_LOOKUP_PAGES) truncated = true;
   }
   if (truncated) throw buildTruncatedLookupError();
-  return best || { found: false };
+  if (!best) return { found: false };
+  return {
+    found: true,
+    status: best.status,
+    invitationId: best.invitationId,
+    expiresAt: best.expiresAt
+  };
 }
 
 export async function importUsdMemberEmail(

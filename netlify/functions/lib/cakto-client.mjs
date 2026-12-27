@@ -1,13 +1,36 @@
 import { resolveBrlCaktoCredentials } from './brl-cakto-client.mjs';
 
 const CAKTO_API_BASE = 'https://api.cakto.com.br/public_api';
+const DEFAULT_CAKTO_HTTP_TIMEOUT_MS = 5000;
 
 const tokenCacheByKey = new Map();
+
+function buildTimeoutError(message = 'Cakto request timed out') {
+  const err = new Error(message);
+  err.isTimeout = true;
+  return err;
+}
+
+async function fetchWithTimeout(url, init, fetchFn, timeoutMs = DEFAULT_CAKTO_HTTP_TIMEOUT_MS) {
+  const safeTimeout = Math.max(50, Math.floor(Number(timeoutMs) || DEFAULT_CAKTO_HTTP_TIMEOUT_MS));
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(buildTimeoutError()), safeTimeout);
+  try {
+    return await fetchFn(url, { ...init, signal: controller.signal });
+  } catch (err) {
+    if (err?.isTimeout || err?.name === 'AbortError' || controller.signal.aborted) {
+      throw buildTimeoutError();
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /**
  * Authenticates against Cakto OAuth2 endpoint and caches token briefly per credential scope.
  */
-export async function getCaktoAccessToken(fetchFn = fetch, credentials = null) {
+export async function getCaktoAccessToken(fetchFn = fetch, credentials = null, timeoutMs = DEFAULT_CAKTO_HTTP_TIMEOUT_MS) {
   const { staticToken, clientId, clientSecret } = resolveBrlCaktoCredentials(credentials);
   if (staticToken) return staticToken;
   if (!clientId || !clientSecret) {
@@ -21,14 +44,14 @@ export async function getCaktoAccessToken(fetchFn = fetch, credentials = null) {
     return entry.token;
   }
 
-  const res = await fetchFn(`${CAKTO_API_BASE}/token/`, {
+  const res = await fetchWithTimeout(`${CAKTO_API_BASE}/token/`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       client_id: clientId,
       client_secret: clientSecret
     }).toString()
-  });
+  }, fetchFn, timeoutMs);
 
   if (!res.ok) {
     throw new Error(`Cakto OAuth failed with HTTP ${res.status}`);
@@ -43,7 +66,7 @@ export async function getCaktoAccessToken(fetchFn = fetch, credentials = null) {
   return data.access_token;
 }
 
-async function caktoRequest(path, { method = 'GET', token, body }, fetchFn = fetch) {
+async function caktoRequest(path, { method = 'GET', token, body, timeoutMs = DEFAULT_CAKTO_HTTP_TIMEOUT_MS }, fetchFn = fetch) {
   const headers = {
     Authorization: `Bearer ${token}`,
     Accept: 'application/json'
@@ -53,7 +76,7 @@ async function caktoRequest(path, { method = 'GET', token, body }, fetchFn = fet
     headers['Content-Type'] = 'application/json';
     init.body = JSON.stringify(body);
   }
-  const res = await fetchFn(`${CAKTO_API_BASE}${path}`, init);
+  const res = await fetchWithTimeout(`${CAKTO_API_BASE}${path}`, init, fetchFn, timeoutMs);
   if (!res.ok) {
     const snippet = (await res.text().catch(() => '')).slice(0, 240);
     const err = new Error(`Cakto ${method} ${path} failed (${res.status}): ${snippet}`);
@@ -177,8 +200,8 @@ export async function syncProductToWebhook(token, webhookId, productId, fetchFn 
   return { updated: true, productCount: nextProducts.length };
 }
 
-export async function fetchCaktoOrder(token, orderId, fetchFn = fetch) {
-  return caktoRequest(`/orders/${encodeURIComponent(orderId)}/`, { method: 'GET', token }, fetchFn);
+export async function fetchCaktoOrder(token, orderId, fetchFn = fetch, timeoutMs = DEFAULT_CAKTO_HTTP_TIMEOUT_MS) {
+  return caktoRequest(`/orders/${encodeURIComponent(orderId)}/`, { method: 'GET', token, timeoutMs }, fetchFn);
 }
 
 const DEFAULT_ACCESS_PLAN_TTL_MS = 10 * 60 * 1000;
