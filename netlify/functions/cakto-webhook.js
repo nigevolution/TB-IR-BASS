@@ -1,3 +1,4 @@
+import { markDeliveryWake } from './lib/delivery-wake-gate.mjs'
 import { processCaktoWebhookEvent } from "./lib/cakto-webhook-processor.mjs"
 import { getBrlCaktoAccessToken } from "./lib/brl-cakto-client.mjs"
 import { createDefaultBrlLegacyLicenseWriter } from "./lib/brl-side-effects.mjs"
@@ -44,6 +45,7 @@ export default async function caktoWebhook(req) {
     },
     {
       getAccessToken: (timeoutMs = 3500) => getBrlCaktoAccessToken(fetch, { timeoutMs }),
+      markWake: () => markDeliveryWake('brl'),
       saveLegacyLicense,
       sendGa4
     }

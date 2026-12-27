@@ -1,3 +1,5 @@
+import { runGatedReconciliation } from './lib/delivery-wake-gate.mjs';
+import { nextBrlDeliveryDue } from './lib/delivery-next-due.mjs';
 import { getSqlClient, ensureCartSchema, upsertBuyerDirectoryRecord } from './lib/db.mjs';
 import {
   clearBrlCaktoTokenCache,
@@ -509,7 +511,7 @@ export async function reconcileBrlDeliveries(deps = {}) {
 
 export default async function handler() {
   try {
-    const report = await reconcileBrlDeliveries();
+    const report = await runGatedReconciliation({market:'brl',run:()=>reconcileBrlDeliveries(),nextDue:()=>nextBrlDeliveryDue(getSqlClient())});
     return json(report, report.ok ? 200 : 500);
   } catch (err) {
     console.error('[reconcile-brl] fatal error:', safeDbErrorTag(err));

@@ -1,3 +1,5 @@
+import { runGatedReconciliation } from './lib/delivery-wake-gate.mjs';
+import { nextUsdDeliveryDue } from './lib/delivery-next-due.mjs';
 import { getEnv, getSqlClient, ensureCartSchema } from './lib/db.mjs';
 import {
   clearUsdCaktoTokenCache,
@@ -220,7 +222,7 @@ export async function reconcileUsdDeliveries(deps = {}) {
 
 export default async function handler() {
   try {
-    const report = await reconcileUsdDeliveries();
+    const report = await runGatedReconciliation({market:'usd',run:()=>reconcileUsdDeliveries(),nextDue:()=>nextUsdDeliveryDue(getSqlClient())});
     return json(report, report.ok ? 200 : 500);
   } catch (err) {
     console.error('[reconcile-usd] fatal error:', safeDbErrorTag(err));

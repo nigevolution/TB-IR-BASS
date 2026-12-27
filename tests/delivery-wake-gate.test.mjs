@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {runGatedReconciliation,markDeliveryWake,SAFETY_INTERVAL_MS} from '../netlify/functions/lib/delivery-wake-gate.mjs';
+const t=1_800_000_000_000;
+function memory(initial=null){let data=initial,etag=initial?'a':null;let n=0;return {async getWithMetadata(){return data===null?null:{data:structuredClone(data),etag}},async setJSON(k,v,opts={}){if(opts.onlyIfMatch&&opts.onlyIfMatch!==etag||opts.onlyIfNew&&data!==null)return{modified:false}; data=structuredClone(v);etag=String(++n);return{modified:true,etag}},get data(){return data}}}
+function setup(store,over={}) {let calls=0;let dueCalls=0;return {params:{market:'usd',store,nowMs:t,run:async()=>{calls++;return{ok:true,claimed:0}},nextDue:async()=>{dueCalls++;return null},...over},counts:()=>[calls,dueCalls]}}
+const record=(nextDueAt=null,lastScanAt=t-1000)=>({version:1,nextDueAt,lastScanAt,armedAt:null,nonce:'n'});
+test('idle queue skips postgres',async()=>{let a=setup(memory(record()));let r=await runGatedReconciliation(a.params);assert.equal(r.skipped,'idle');assert.deepEqual(a.counts(),[0,0])});
+test('future due skips postgres',async()=>{let a=setup(memory(record(t+10000)));assert.equal((await runGatedReconciliation(a.params)).skipped,'not_due');assert.deepEqual(a.counts(),[0,0])});
+test('first run reconciles and records idle',async()=>{let s=memory();let a=setup(s);await runGatedReconciliation(a.params);assert.deepEqual(a.counts(),[1,1]);assert.equal(s.data.nextDueAt,null);assert.equal(s.data.lastScanAt,t)});
+test('safety fallback recovers forgotten marker',async()=>{let a=setup(memory(record(null,t-SAFETY_INTERVAL_MS)));await runGatedReconciliation(a.params);assert.deepEqual(a.counts(),[1,1])});
+test('due job executes and records upcoming retry',async()=>{let s=memory(record(t));let a=setup(s,{nextDue:async()=>t+600000});await runGatedReconciliation(a.params);assert.equal(s.data.nextDueAt,t+600000);assert.equal(a.counts()[0],1)});
+test('new authorized webhook wakes idle queue; recent mutation cannot be settled',async()=>{let s=memory(record());await markDeliveryWake('usd',{store:s,nowMs:t});let a=setup(s);await runGatedReconciliation(a.params);assert.equal(s.data.nextDueAt,t);assert.equal(s.data.armedAt,t);assert.equal(a.counts()[0],1)});
+test('webhook concurrent with reconciliation never loses its wake',async()=>{let s=memory(record(t));await runGatedReconciliation(setup(s,{run:async()=>{await markDeliveryWake('usd',{store:s,nowMs:t+100});return{ok:true,claimed:0}}}).params);assert.equal(s.data.armedAt,t+100);assert.equal(s.data.nextDueAt,t+100)});
+test('storage unavailable fails open',async()=>{let a=setup({async getWithMetadata(){throw Error('offline')}});await runGatedReconciliation(a.params);assert.deepEqual(a.counts(),[1,0])});
+test('failed reconciliation does not clear pending marker',async()=>{let s=memory(record(t));let a=setup(s,{run:async()=>({ok:false})});await runGatedReconciliation(a.params);assert.equal(s.data.nextDueAt,t)});
+test('storage write error does not interrupt an authenticated purchase',async()=>{assert.equal(await markDeliveryWake('brl',{store:{async setJSON(){throw Error('offline')}},nowMs:t}),false)});
+
+import {databaseScope} from '../netlify/functions/lib/delivery-wake-gate.mjs';
+import {nextUsdDeliveryDue,nextBrlDeliveryDue} from '../netlify/functions/lib/delivery-next-due.mjs';
+import {processCaktoWebhookEvent} from '../netlify/functions/lib/cakto-webhook-processor.mjs';
+import {processUsdWebhookRequest} from '../netlify/functions/cakto-webhook-usd.js';
+import {createHmac} from 'node:crypto';
+test('database namespaces separate production and preview without password',()=>{assert.equal(databaseScope('postgres://user:secret@prod.db/neondb'),databaseScope('postgres://user:other@prod.db/neondb'));assert.notEqual(databaseScope('postgres://user:secret@prod.db/neondb'),databaseScope('postgres://user:secret@preview.db/neondb'))});
+test('next due queries use correct market and include BRL unresolved side effects only',async()=>{let q=[];let sql=async(strings)=>{q.push(strings.join(''));return [{next_due_ms:'1800000000000'}]};assert.equal(await nextUsdDeliveryDue(sql),t);assert.equal(await nextBrlDeliveryDue(sql),t);assert.match(q[0],/FROM usd_delivery_jobs/);assert.match(q[1],/FROM brl_delivery_jobs/);assert.match(q[1],/side_effects_next_retry_at/);assert.doesNotMatch(q[0],/side_effects_next_retry_at/);assert.equal(await nextBrlDeliveryDue(async()=>[{next_due_ms:null}]),null)});
+test('authenticated BRL and USD events wake before accessing database; unauthenticated cannot wake',async()=>{const secret='test-key-only';const stamp=1798000000;const payload=JSON.stringify({event:'purchase_approved',data:{id:'test_order'}});const sig='v1='+createHmac('sha256',secret).update(stamp+'.'+payload).digest('hex');const headers={'content-type':'application/json','x-cakto-timestamp':String(stamp),'x-cakto-signature':sig};for(const market of ['brl','usd']){let calls=[];const deps={secret,nowSeconds:stamp,markWake:async()=>{calls.push('wake')},getSql:()=>{calls.push('db');throw Error('mock db')}};const call=h=>market==='brl'?processCaktoWebhookEvent({httpMethod:'POST',body:payload,headers:h},deps):processUsdWebhookRequest(new Request('https://example.test',{method:'POST',body:payload,headers:h}),deps);await call({...headers,'x-cakto-signature':'invalid'});assert.deepEqual(calls,[]);await call(headers);assert.deepEqual(calls,['wake','db'])}});
+

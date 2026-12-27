@@ -1,3 +1,4 @@
+import { markDeliveryWake } from './lib/delivery-wake-gate.mjs';
 import { verifyCaktoWebhookOrigin } from './lib/cakto-webhook-processor.mjs';
 import {
   resolveUsdIrIdsFromOfferName,
@@ -372,6 +373,8 @@ export async function processUsdWebhookRequest(req, deps = {}) {
     return json({ ok: true, skipped: 'empty_data' }, 200);
   }
 
+  // Wake is sent only after the purchase webhook has been authenticated.
+  if (deps.markWake) await deps.markWake();
   let sql;
   try {
     sql = (deps.getSql || getSqlClient)();
@@ -478,5 +481,5 @@ export async function processUsdWebhookRequest(req, deps = {}) {
 }
 
 export default async function handler(req) {
-  return processUsdWebhookRequest(req);
+  return processUsdWebhookRequest(req, { markWake: () => markDeliveryWake('usd') });
 }

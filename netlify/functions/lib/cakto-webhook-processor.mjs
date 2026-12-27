@@ -914,6 +914,8 @@ export async function processCaktoWebhookEvent(event = {}, deps = {}) {
     return { statusCode: 200, body: 'ignored' };
   }
 
+  // Wake after origin verification and before any DB mutation.
+  if (deps.markWake) await deps.markWake();
   let sql;
   try {
     const getSql = deps.getSql || getSqlClient;

@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
+    "@netlify/blobs": "^11.1.15",
     "@netlify/database": "^2.0.4",
     "@supabase/supabase-js": "^2.39.5"
   }
