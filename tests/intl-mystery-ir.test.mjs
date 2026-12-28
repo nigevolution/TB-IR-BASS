@@ -256,7 +256,11 @@ test("security & brand guardrails: zero DMARK, zero R$/BRL/PIX/CAPI token, cakto
     for (const re of forbidden) {
       assert.doesNotMatch(html, re, `Forbidden ${re} found in ${key}/index.html`);
     }
-    const htmlCaktoCount = (html.match(/cakto/gi) || []).length;
-    assert.ok(htmlCaktoCount <= 9, `${key}/index.html cakto count must be <= 9 (found ${htmlCaktoCount})`);
+    const footer = html.match(/<div class="tb-footer-contact"[^>]*>([\s\S]*?)<\/div>/i)?.[1] || "";
+    assert.match(footer, /(?:Sold by|Vendido por) Cakto Commerce OÜ/);
+    assert.match(footer, /Merchant of Record/);
+    const htmlWithoutSellerDisclosure = html.replace(/(<div class="tb-footer-contact"[^>]*>\s*<p>(?:Sold by|Vendido por)) Cakto Commerce OÜ/, "$1");
+    const htmlCaktoCount = (htmlWithoutSellerDisclosure.match(/cakto/gi) || []).length;
+    assert.ok(htmlCaktoCount <= 9, `${key}/index.html: Cakto mentions outside seller disclosure must be <= 9 (found ${htmlCaktoCount})`);
   }
 });

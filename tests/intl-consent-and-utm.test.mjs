@@ -467,7 +467,8 @@ test("páginas informativas de privacidade/cookies têm zero rastreamento, zero 
     assert.ok(html.includes(`href="/${loc}/"`), `${loc} deve linkar de volta para /${loc}/`);
     assert.ok(!html.includes('href="/politica-de-devolucao/"'), `${loc}/${slug} não deve mais linkar para /politica-de-devolucao/ BR`);
     assert.ok(!html.includes('href="/termos-de-uso/"'), `${loc}/${slug} não deve mais linkar para /termos-de-uso/ BR`);
-    assert.match(html, /26 de dezembro de 2026|26 de diciembre de 2026|December 26, 2026/, `${loc}/${slug} deve atualizar data`);
+    assert.ok(html.includes("https://cakto.me/privacypolicy") && html.includes("Oracle Cloud"), "deve identificar a política da Cakto e a infraestrutura de dados");
+    assert.match(html, /28 de dezembro de 2026|28 de diciembre de 2026|December 28, 2026/, `${loc}/${slug} deve atualizar data`);
     assert.match(html, /AM4Data, NAM e IR Misterioso de brinde ao fim de 14 dias|AM4Data, NAM e IR Misterioso de regalo a los 14 días|AM4Data, NAM and the bonus Mystery IR unlocked after 14 days/, `${loc}/${slug} deve documentar AM4Data, NAM e IR Misterioso em 14 dias`);
     assert.match(html, /utm_source[\s\S]*fbclid/, `${loc}/${slug} deve separar utm_* dos IDs de clique`);
     assert.doesNotMatch(html, /não são anexados aos links nem aos pedidos|no se añaden a los enlaces ni a las solicitudes|are not appended to checkout links or requests/i, `${loc}/${slug} não deve dizer que utm_* é bloqueado`);

@@ -232,10 +232,14 @@ for (const [localeKey, cfg] of Object.entries(LOCALES)) {
     assert.notEqual(scriptMatch[1], '20261221-usd-cart-v2', `${localeKey} deve atualizar cache-bust de store-intl.js`);
   });
 
-  test(`${localeKey}: zero menções novas à Cakto (<= 9) e zero alegações de parceria`, () => {
+  test(`${localeKey}: identificação da Cakto como vendedora, sem novas menções fora da identificação e sem alegações de parceria`, () => {
     const html = fs.readFileSync(cfg.file, 'utf8');
-    const caktoCount = (html.match(/cakto/gi) || []).length;
-    assert.ok(caktoCount <= 9, `${localeKey} não deve adicionar novas menções à Cakto (encontrado: ${caktoCount})`);
+    const footer = html.match(/<div class="tb-footer-contact"[^>]*>([\s\S]*?)<\/div>/i)?.[1] || "";
+    assert.match(footer, /(?:Sold by|Vendido por) Cakto Commerce OÜ/);
+    assert.match(footer, /Merchant of Record/);
+    const outsideSellerDisclosure = html.replace(/(<div class="tb-footer-contact"[^>]*>\s*<p>(?:Sold by|Vendido por)) Cakto Commerce OÜ/, "$1");
+    const caktoCount = (outsideSellerDisclosure.match(/cakto/gi) || []).length;
+    assert.ok(caktoCount <= 9, `${localeKey} mantém as menções à Cakto fora da identificação da vendedora (encontrado: ${caktoCount})`);
     assert.doesNotMatch(html, /\b(partner|partners|partnership|parceiro|parceiros|parceria|socio|sócio|socios|sócios)\b/i);
   });
 }
@@ -479,12 +483,16 @@ for (const [localeKey, expected] of Object.entries(EXPECTED_FOOTER_CONTACT)) {
     const block = footer.match(/<div class="tb-footer-contact"[^>]*>([\s\S]*?)<\/div>/i)?.[1] || '';
     assert.ok(block.includes(expected.label) && block.includes(expected.emailLabel));
     assert.ok(block.includes('Elbs Ferreira Nobre') && block.includes('Silas Marinho de Souza'));
+    assert.match(block, /(?:Sold by|Vendido por) Cakto Commerce OÜ/);
+    assert.doesNotMatch(block, /(?:Sold by|Vendido por) Elbs Ferreira Nobre/);
     assert.ok(block.includes('href="mailto:tbbassir@gmail.com"'));
     assert.ok(block.includes(`href="/${localeKey}/legal/#${expected.seller}"`));
     assert.ok(block.includes(`href="/${localeKey}/legal/#${expected.cancel}"`));
     assert.doesNotMatch(footer, /\b(?:CPF|CNPJ)\b|Rua do Girassol|loja\s+brasileira|brazil\s+store|tienda\s+brasile/i);
     const legal = fs.readFileSync(path.join(ROOT, 'public', localeKey, 'legal', 'index.html'), 'utf8');
     assert.ok(legal.includes('Elbs Ferreira Nobre') && legal.includes('Silas Marinho de Souza') && legal.includes('Rua do Girassol'));
+    assert.ok(legal.includes('Cakto Commerce OÜ') && legal.includes('17429090') && legal.includes('EE102971545'));
+    assert.ok(legal.includes('https://cakto.me/buyers') && legal.includes('https://cakto.me/privacypolicy') && legal.includes('privacy@cakto.com.br'));
     assert.doesNotMatch(legal, /\b(?:CPF|CNPJ)\b|\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}|\d{3}\.\d{3}\.\d{3}-\d{2}|PRÉVIA PRIVADA|127\.0\.0\.1/i);
     assert.match(legal, /data-netlify="true"/);
     assert.match(legal, /type="submit"/);
